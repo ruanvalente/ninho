@@ -1,0 +1,105 @@
+# Ninho — Architecture Overview
+
+## 1. Purpose
+
+O Ninho é um aplicativo mobile de apoio, atividades, rotina e desenvolvimento de habilidades para crianças e adolescentes com TEA, com participação de pais/responsáveis (`PRODUCT.md` §1). É uma ferramenta complementar: não diagnostica, não substitui profissionais e não promete evolução clínica.
+
+Este documento descreve a arquitetura em alto nível. Decisões de produto ficam em `PRODUCT.md` e regras visuais no `DESIGN.md`. A estrutura adotada é **MVVM**, conforme [ADR-0001](../adr/0001-mvvm-architecture.md) — decisão explícita do owner que prevalece sobre a sugestão feature-first de `PRODUCT.md` §7.
+
+## 2. Goals
+
+- Limites claros entre as camadas View, ViewModel e Model (`ADR-0001`).
+- Tipagem estrita em Dart e manutenibilidade.
+- UI desacoplada das regras de negócio (`PRODUCT.md` §7.1).
+- Mobile-first, WCAG 2.2 AA e baixa estimulação (`PRODUCT.md` §44, §6.3).
+- Privacidade por padrão: nenhum dado clínico no núcleo do MVP (`PRODUCT.md` §45).
+- Offline-first: atividades funcionam sem conexão (`PRODUCT.md` §47).
+- Simplicidade de MVP, sem abstrações prematuras.
+
+## 3. Stack atual
+
+| Camada | Tecnologia |
+| --- | --- |
+| Framework | Flutter (`sdk: ^3.14.0`) |
+| Linguagem | Dart (strict) |
+| UI | Material 3 com Design System próprio (Serene Nest) |
+| Estado | ViewModels expõem estado observável; mecanismo/notifier a definir na fase técnica |
+| Persistência | local no MVP, atrás de repositórios em `models/` (ADR-0002) |
+| Testes | `flutter test` (unitários para Model/ViewModel e de widget para Views) |
+| Quality gates | `flutter analyze`, `flutter test`, builds disponíveis |
+
+Nenhuma integração remota é feita no MVP. Supabase está adiado por ADR-0003. Nenhuma biblioteca de estado é adicionada sem aprovação explícita.
+
+## 4. Estrutura MVVM
+
+```text
+lib/
+├── app/                 # casca da aplicação
+│   ├── app.dart
+│   ├── router/
+│   └── theme/
+├── core/                # primitivos compartilhados, sem regra de negócio
+│   ├── accessibility/
+│   ├── constants/
+│   ├── design_system/
+│   ├── storage/
+│   └── utils/
+├── models/              # MODEL — dados e regras
+│   ├── entities/
+│   ├── repositories/
+│   └── datasources/
+├── viewmodels/          # VIEWMODEL — estado e ações da tela
+└── views/               # VIEW — telas e widgets
+    ├── screens/
+    └── widgets/
+```
+
+O fluxo é unidirecional:
+
+```text
+View (evento) → ViewModel (ação) → Model (regra/repositório)
+              → ViewModel (novo estado) → View (rebuild)
+```
+
+| Camada | Permissões | Proibições |
+| --- | --- | --- |
+| `views/` | renderizar estado, encaminhar eventos, usar tokens de design | chamar repositório, calcular regra de negócio |
+| `viewmodels/` | manter estado, interpretar ações, chamar repositórios | importar widgets ou `BuildContext`, conhecer rotas |
+| `models/` | entidades, regras puras, contratos e implementação local | importar `views/` ou `viewmodels/` |
+| `core/` | primitivos reutilizados de fato | conter regra de negócio |
+| `app/` | bootstrap, tema, rotas, wiring | conter regra de domínio |
+
+Diretórios vazios não são criados antecipadamente. Detalhes por camada e o mapeamento das áreas do produto em [`layers.md`](layers.md).
+
+## 5. Navegação e fluxo
+
+Navegação principal: **Início · Atividades · Rotina · Progresso · Perfil**, com ícone + texto (`PRODUCT.md` §8). Rotas ficam em `app/router/`; a View sinaliza eventos e a navegação é disparada fora da View.
+
+Fluxo geral do MVP (`PRODUCT.md` §9):
+
+```text
+Splash → Onboarding → Seleção de perfil → Login/Cadastro
+      → Configuração do perfil → Preferências sensoriais → Home
+```
+
+A partir da Home: atividades (detalhes → execução → resultado), rotina (criar/editar), progresso e perfil (criança, acessibilidade, notificações).
+
+## 6. Dados e privacidade
+
+- Entidades em `PRODUCT.md` §11; detalhes em [`data-model-mvp.md`](data-model-mvp.md).
+- Persistência local atrás de repositórios em `models/`; a transição futura não reescreve `views/` nem o contrato dos `viewmodels/` (`PRODUCT.md` §46).
+- Nenhum dado médico, diagnóstico ou inferência clínica; LGPD e consentimento do responsável desde o início (`PRODUCT.md` §45).
+- Progresso mede participação, nunca evolução médica (`PRODUCT.md` §29).
+- Perfil profissional existe no modelo, mas não há dashboard ativo no MVP (`PRODUCT.md` §5.3).
+
+## 7. Áreas funcionais
+
+Onboarding, autenticação, perfil, atividades, rotina, progresso, conquistas, conteúdo, ajustes e home são **áreas do produto**, não pastas. Cada uma se distribui entre View, ViewModel e Model — veja o mapeamento em [`layers.md`](layers.md) e a lista em `PRODUCT.md` §7.2.
+
+## 8. Fora do MVP
+
+Diagnóstico, classificação de TEA, avaliação clínica, terapia, prescrição, promessa de melhora, comparação/ranking, dados médicos desnecessários, IA clínica, rede social, marketplace e acompanhamento profissional completo (`PRODUCT.md` §4). A arquitetura não cria placeholders para eles (ADR-0004).
+
+## 9. Sistema de atividades
+
+Cada atividade implementa uma interface conceitual comum: `metadata`, `instructions`, `start`, `interaction`, `feedback` e `result` (`PRODUCT.md` §41). Isso permite adicionar novas atividades sem alterar o restante do aplicativo. A execução é coordenada pelo `ActivitySessionViewModel`; as entidades e regras ficam em `models/`. As atividades iniciais estão em `PRODUCT.md` §42.

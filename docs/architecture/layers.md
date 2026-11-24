@@ -1,0 +1,77 @@
+# Ninho — MVVM Layers
+
+Organização de `lib/` por camadas MVVM, conforme [ADR-0001](../adr/0001-mvvm-architecture.md). Áreas do produto (`PRODUCT.md` §7.2) **não** são pastas: elas se distribuem entre View, ViewModel e Model.
+
+## 1. Visão geral
+
+| Camada | Pasta | Papel | Pode depender de |
+| --- | --- | --- | --- |
+| View | `lib/views/` | renderizar estado e encaminhar eventos | ViewModel, `core/`, Flutter |
+| ViewModel | `lib/viewmodels/` | estado da tela, ações do usuário, chamadas a repositórios | Model, `core/`, SDK |
+| Model | `lib/models/` | entidades, regras, repositórios, persistência | `core/` e pacotes puros |
+| App | `lib/app/` | bootstrap, tema, rotas, wiring | todas as camadas |
+| Core | `lib/core/` | primitivos compartilhados sem regra de negócio | SDK e pacotes |
+
+Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/`. `models/` nunca importa `viewmodels/` ou `views/`.
+
+## 2. View (`lib/views/`)
+
+- `screens/`: uma tela por fluxo (onboarding, login, home, catálogo, execução de atividade, rotina, progresso, ajustes etc.).
+- `widgets/`: componentes de apresentação reutilizáveis, inclusive os de domínio (`ActivityCard`, `RoutineCard`, `ProgressCard`, `AchievementCard`).
+- A View recebe o estado pronto e callbacks do ViewModel. Não acessa repositório, não formata regra de negócio e não decide cálculo de progresso.
+- Estados de loading, empty e error são renderizados aqui, com mensagens humanas em pt-BR (`PRODUCT.md` §38, §39).
+- Respeita `DESIGN.md`: Plus Jakarta Sans, tokens Serene Nest, alvos de toque generosos, baixa estimulação e WCAG 2.2 AA.
+
+## 3. ViewModel (`lib/viewmodels/`)
+
+- Um ViewModel por tela ou fluxo, com nome que termina em `ViewModel` — por exemplo `HomeViewModel`, `ActivitiesViewModel`, `RoutineViewModel`.
+- Expõe estado observável e ações (`load`, `startActivity`, `completeRoutineItem`, `updatePreferences`). A View apenas chama essas ações e reconstrói a partir do estado.
+- Converte erro de repositório em estado de erro legível; nunca vaza stack trace ou detalhe técnico (`PRODUCT.md` §39).
+- Não importa widgets, não usa `BuildContext` e não conhece rotas. Navegação fica em `app/router/`, disparada por evento/estado da View.
+- Testável sem Flutter: basta injetar repositórios falsos (`PRODUCT.md` §48).
+
+## 4. Model (`lib/models/`)
+
+- `entities/`: `User`, `ChildProfile`, `UserPreferences`, `Activity`, `ActivitySession`, `Routine`, `RoutineItem`, `Achievement` (`PRODUCT.md` §11).
+- `repositories/`: contratos e implementação local no MVP. É a única camada que sabe onde os dados são persistidos (ADR-0002).
+- `datasources/`: fonte local de persistência; a biblioteca concreta é decidida na fase técnica, sem dependência nova sem aprovação.
+- Regras puras (duração, conclusão de atividade, desbloqueio de conquista, preferências) vivem aqui, ou em entidades/serviços do Model, e não dependem de Flutter.
+
+## 5. App e Core
+
+- `app/`: `app.dart`, `router/` e `theme/`. Faz o wiring dos ViewModels com os repositórios e configura tema e navegação.
+- `core/`: `design_system/`, `components/`, `accessibility/`, `storage/`, `utils/` e `constants/`. Só entra aqui código genuinamente compartilhado e sem regra de negócio.
+- Um primitivo só sobe para `core/design_system/` quando há segundo caso de uso real (ADR-0001).
+
+## 6. Áreas do produto nas camadas
+
+| Área (`PRODUCT.md` §7.2) | View (`views/screens/`) | ViewModel (`viewmodels/`) | Model (`models/`) |
+| --- | --- | --- | --- |
+| Onboarding | `onboarding_screen.dart` | `OnboardingViewModel` | `User`, `ChildProfile` |
+| Autenticação | `login_screen.dart`, `signup_screen.dart` | `AuthViewModel` | `User`, repositório local de conta |
+| Perfil da criança | `profile_screen.dart` | `ProfileViewModel` | `ChildProfile`, `UserPreferences` |
+| Atividades | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession` |
+| Rotina | `routine_screen.dart` | `RoutineViewModel` | `Routine`, `RoutineItem` |
+| Progresso | `progress_screen.dart` | `ProgressViewModel` | `ActivitySession`, regras de participação |
+| Conquistas | `achievements_screen.dart` | `AchievementsViewModel` | `Achievement`, regras de desbloqueio |
+| Conteúdo | `content_screen.dart` | `ContentViewModel` | conteúdos educativos (quando modelados) |
+| Ajustes | `settings_screen.dart`, `accessibility_settings_screen.dart` | `SettingsViewModel` | `UserPreferences` |
+| Home | `home_screen.dart` | `HomeViewModel` | composição dos repositórios acima |
+
+Regras por área:
+
+- **Atividades:** resultado nunca é avaliação clínica; a ação "Adicionar à rotina" chama o repositório de rotina via ViewModel (`PRODUCT.md` §26).
+- **Rotina:** a lista visual do dia e a conclusão de etapas são estado do ViewModel, não regra dentro dos widgets.
+- **Progresso:** linguagem de participação, nunca clínica — "Você praticou memória 4 vezes esta semana", nunca "Sua memória melhorou 40%" (`PRODUCT.md` §29).
+- **Conquistas:** desbloqueio por participação; sem pontuação comparativa, ranking ou pressão por sequência (`PRODUCT.md` §43).
+- **Conteúdo:** biblioteca para responsáveis; sem prescrição nem orientação clínica personalizada.
+- **Ajustes:** preferências sensoriais aplicadas de forma previsível; notificações sem culpa (`PRODUCT.md` §20, §36, §37).
+- **Home:** apenas composição e navegação, sem regras de negócio próprias (`PRODUCT.md` §21, §22).
+
+## 7. Limites
+
+- Código de domínio fica em `models/`; estado e ações em `viewmodels/`; apresentação em `views/`.
+- Não duplicar regras entre `models/` e `viewmodels/`, nem entre ViewModel e widget.
+- Não criar diretórios vazios antecipadamente: as áreas acima são previstas, não necessariamente implementadas.
+- Entidades principais em `PRODUCT.md` §11; detalhes em [`data-model-mvp.md`](data-model-mvp.md).
+- [ADR-0001](../adr/0001-mvvm-architecture.md) define as camadas; ADR-0004 define o que fica de fora.

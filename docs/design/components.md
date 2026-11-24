@@ -1,0 +1,65 @@
+# Componentes — Ninho
+
+Regras para criar, organizar e reutilizar componentes visuais. Complementa o `DESIGN.md`; em caso de conflito, o `DESIGN.md` prevalece.
+
+## 1. Organização
+
+| Tipo | Local | Exemplo |
+| --- | --- | --- |
+| Componente de domínio | `lib/views/widgets/` | `ActivityCard`, `RoutineCard`, `ProgressCard` |
+| Primitivo genérico | `lib/core/design_system/` | `NinhoButton`, `NinhoCard`, `NinhoTextField` |
+| Componentes compartilhados | `lib/core/components/` | `TopBar`, `BottomNavigation` (sem regra de negócio) |
+
+Um componente só sobe para camada compartilhada quando há reutilização real. Não criar diretórios vazios antecipadamente nem promover algo "por precaução" (ADR-0001).
+
+## 2. Catálogo do MVP
+
+`Button`, `SecondaryButton`, `IconButton`, `Card`, `ActivityCard`, `RoutineCard`, `ProgressCard`, `AchievementCard`, `Avatar`, `SearchBar`, `FilterChip`, `ProgressBar`, `Toggle`, `Dialog`, `BottomNavigation`, `TopBar`, `EmptyState`, `ErrorState`, `ContentCard` (`PRODUCT.md` §10.3).
+
+`ActivityCard` mostra imagem, nome, categoria, dificuldade e tempo; `RoutineCard` mostra concluídas/total e barra de progresso (`PRODUCT.md` §23, §10).
+
+## 3. Tokens
+
+- Consuma tokens semânticos implementados a partir do `DESIGN.md`; nunca codifique hex diretamente em widgets.
+- Cores com parcimônia: teal para navegação/ações, mint para conclusão, âmbar para conquistas, laranja para atenção e carmesim discreto para erro.
+- Foco sempre visível com contorno persistente; nunca remova o foco sem substituto visível.
+- Estado nunca depende apenas de cor — use texto ou ícone junto (`PRODUCT.md` §44).
+- Tipografia Plus Jakarta Sans: 400 para texto, 600 para rótulos/ações, 700 para títulos. Sem caixa alta em frases e sem alinhamento justificado.
+
+## 4. Composição
+
+- Prefira composição a duplicação e props explícitas a variantes booleanas em cascata.
+- Uma única CTA principal por tela (`DESIGN.md` — Brand & Style). Ações secundárias usam o botão secondary ou ghost.
+- Não embutir regras de negócio em primitivos: um botão não sabe o que é "concluir etapa da rotina".
+- Elementos decorativos não competem com a tarefa: a execução da atividade mostra só o necessário (`PRODUCT.md` §25).
+
+## 5. Dimensões e interação
+
+- Botões primários e secundários: altura mínima de **52px** (ideal 56px), padding horizontal `space-lg` (24px), raio 12px.
+- Checkboxes/radios/switches: área de toque de pelo menos **48×48px**, mesmo com elemento visual de 24px.
+- Chips e filtros: altura 40px, formato pill; selecionado usa mint com checkmark visível.
+- Barras de progresso: altura 12–16px, extremidades arredondadas, transição suave — sem pulso ou saltos bruscos.
+- Campos de formulário: altura mínima 52px, borda 1.5px, foco com halo suave.
+- Alvos adjacentes mantêm distância mínima de `space-sm` (12px) para evitar toques acidentais.
+
+## 6. Estados
+
+Todo componente interativo precisa definir:
+
+- **loading** — indicador discreto, sem saltos de layout;
+- **empty** — nomeia a ausência, explica o motivo e oferece próximo passo:
+  - Atividades: "Você ainda não realizou nenhuma atividade." + **Explorar atividades**
+  - Rotina: "Crie uma rotina para organizar seu dia." + **Criar rotina**
+  - Conquistas: "Suas conquistas aparecerão aqui."
+- **error** — mensagem humana e retry: "Ops, não conseguimos carregar suas atividades." + **Tentar novamente**; nunca stack trace ou erro técnico.
+
+Mensagens em português brasileiro, sentence case, sem culpa (`PRODUCT.md` §38, §39, §37).
+
+## 7. Acessibilidade (WCAG 2.2 AA)
+
+- Use widgets semânticos (`Semantics`, `MergeSemantics`) e rótulos explícitos; ícone sozinho nunca é rótulo de controle.
+- Navegação por teclado/leitores de tela com ordem lógica; Toque e foco com o mesmo destino.
+- Respeite as preferências do sistema e do app: reduzir animações, sons, contraste e tamanho de texto (`PRODUCT.md` §20, §36).
+- Contraste alto sem fadiga visual: texto primário `#0B1C30`, secundário `#3E4947`, nunca preto absoluto em fundo claro.
+- Baixa estimulação: sem blink, confetes agressivos, sombras-chocantes ou gradientes chamativos; comemorações suaves (`PRODUCT.md` §43).
+- Modal de confirmação de saída da atividade com **Continuar atividade** e **Sair**, sem punição (`PRODUCT.md` §40).

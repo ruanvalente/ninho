@@ -1,0 +1,66 @@
+# MVP Data Model — Ninho
+
+> Modelo inicial de `PRODUCT.md` §11. Persistência local no MVP (ADR-0002); tabelas remotas somente após decisão própria (ADR-0003). Nenhuma migration remota executada por agente.
+
+## Guardrails
+
+- **Nenhum dado clínico**: sem diagnóstico, grau de TEA, histórico médico, documentos clínicos, prescrição ou evolução terapêutica (`PRODUCT.md` §4, §45).
+- **Não inferir condição clínica** a partir de sessões, tempo ou acertos.
+- **Progresso é participação**: "Atividades realizadas", nunca "Nível de TEA" (`PRODUCT.md` §29).
+- **Sem ranking nem comparação** entre crianças (`PRODUCT.md` §43).
+- **LGPD**: minimização, consentimento do responsável e controle de exclusão (`PRODUCT.md` §45).
+- `role = professional` pode existir no modelo, mas o dashboard profissional não está ativo no MVP (`PRODUCT.md` §5.3, §11.1).
+- Campos de data/hora em UTC; durações em milissegundos ou segundos de forma consistente.
+
+## Entidades
+
+| Entidade | Campos | Observação |
+| --- | --- | --- |
+| `User` | `id`, `name`, `email`, `role`, `createdAt`, `updatedAt` | `role` ∈ `child`, `guardian`, `professional` |
+| `ChildProfile` | `id`, `name`, `birthDate`, `avatar`, `createdAt`, `updatedAt` | sem campos médicos; pertence ao responsável |
+| `UserPreferences` | `soundEnabled`, `animationMode`, `feedbackMode`, `contrastMode`, `fontScale` | `animationMode` ∈ normal, reduzida, desativada |
+| `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | categorias abaixo |
+| `ActivitySession` | `id`, `activityId`, `startedAt`, `completedAt`, `duration`, `attempts`, `correctAnswers`, `totalQuestions`, `completed` | registro de participação; nunca nota clínica |
+| `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
+| `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
+| `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
+
+### Categorias de atividade
+
+`attention` · `memory` · `emotions` · `communication` · `social` · `autonomy` · `motor` (`PRODUCT.md` §11.4). Interface inclui `sequence` como atividade inicial (`PRODUCT.md` §42); mapeie-a à categoria mais adequada sem criar campos clínicos.
+
+### Relacionamentos
+
+- `User` 1:N `ChildProfile` (guardian) — quando houver múltiplos perfis.
+- `ChildProfile` 1:1 `UserPreferences`.
+- `Activity` 1:N `ActivitySession`.
+- `Routine` 1:N `RoutineItem`.
+- `ChildProfile` N:M `Achievement` (via desbloqueio).
+
+## Atividades iniciais (`PRODUCT.md` §42)
+
+| Atividade | Categoria | Objetivo (não clínico) |
+| --- | --- | --- |
+| Encontre os pares | `memory` | associação visual e memória |
+| Encontre o objeto | `attention` | identificação e atenção seletiva |
+| Como ele está se sentindo? | `emotions` | reconhecimento de emoções em situações simples |
+| O que vem depois? | `sequence` | reconhecimento de padrões |
+| Minha rotina da manhã | `autonomy` | ordenação visual de atividades |
+
+## Persistência local
+
+- Entidades, contratos, regras e implementação em `models/`; `viewmodels/` consome repositórios e expõe estado; `views/` apenas renderiza (ADR-0001).
+- Biblioteca concreta decidida na fase técnica — nenhuma dependência adicionada sem aprovação.
+- Testes unitários cobrem progresso, duração, conclusão, rotina, conquistas e preferências com repositórios falsos (`PRODUCT.md` §48).
+
+## Transição futura (fora do MVP)
+
+```text
+Local Data
+    ↓
+Repository
+    ↓
+Remote Data Source
+```
+
+Se Supabase for adotado: migrations versionadas e revisadas, RLS com posse do responsável, grants mínimos, sem `service_role` no cliente e sem campos clínicos (`docs/ai/supabase.md`). Nenhuma URL ou chave é versionada antes da decisão.
