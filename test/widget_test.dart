@@ -1,30 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:ninho/main.dart';
+import 'package:ninho/app/app.dart';
+import 'package:ninho/models/repositories/startup_repository.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Splash exibe marca e navega para onboarding', (tester) async {
+    await tester.pumpWidget(
+      const NinhoApp(startupRepository: _FakeStartupRepository()),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Ninho'), findsOneWidget);
+    expect(
+      find.text('Aprender, explorar e crescer no seu ritmo.'),
+      findsOneWidget,
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Onboarding em construção.'), findsOneWidget);
   });
+}
+
+class _FakeStartupRepository implements StartupRepository {
+  const _FakeStartupRepository();
+
+  @override
+  Future<StartupDestination> getInitialDestination() async {
+    return StartupDestination.onboarding;
+  }
 }
