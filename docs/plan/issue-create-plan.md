@@ -91,23 +91,23 @@ O workflow (`docs/ai/workflow.md`) usa labels de tracker como `bug`, `P1` etc. P
 | Home criança | Home — Criança (`ccfadbc7...`) | Coberto | P1. |
 | Home responsável | Home — Responsável (`6537bd2f...`) | Coberto | P1. |
 | Biblioteca de atividades | Atividades — Catálogo (`dce13bc9...`) | Coberto | P1. |
-| Detalhes da atividade | — | **Gap no Stitch** | Criar tela no Stitch ou especificar no issue; P1. |
+| Detalhes da atividade | Detalhes da Atividade — Encontre os Pares (`3aa685fbc70d40d0a8d257ac74d6e4e8`) | **Coberto** | P1; tela criada no Stitch. |
 | Execução da atividade | Execução da Atividade — Encontre os Pares (`a2d9b34a...`) | Coberto (exemplo) | P1; generalizar componente de execução. |
 | Resultado | Celebração Serena — Atividade Concluída (`f285bb88...`) | Coberto (nome diferente) | P1; manter tom não clínico. |
 | Minha rotina | Minha Rotina Visual (`49c62928...`) | Coberto | P1. |
-| Criar rotina | — | **Gap no Stitch** | P1; essencial para responsável. |
-| Progresso criança | — | **Gap no Stitch** | P1; plano previa tela específica. |
+| Criar rotina | Criar rotina — Responsável (`5c6b672eac154e6faed65b835b65f5a8`) | **Coberto** | P1; tela criada no Stitch. |
+| Progresso criança | Meu progresso — Criança (`29ac41e08b134ae09287514375631748`) | **Coberto** | P1; tela criada no Stitch. |
 | Progresso responsável | Progresso e Conquistas — Responsável (`91f8ca43...`) | Coberto (combinado) | P1; separar conquistas se necessário. |
-| Conquistas | Combinada em Progresso responsável | **Parcial** | P2; avaliar tela dedicada para criança. |
-| Conteúdos para responsáveis | — | **Gap no Stitch** | P2. |
-| Detalhes do conteúdo | — | **Gap no Stitch** | P2. |
+| Conquistas | Minhas Conquistas — Criança (`325087b767ca40b8964257f8709cc2e2`); combinada também no Progresso responsável | **Coberto** | P2; tela dedicada criada no Stitch. |
+| Conteúdos para responsáveis | Conteúdos para você (`c3578052e7dc49a99409d805f1e1fce8`) | **Coberto** | P2; tela criada no Stitch. |
+| Detalhes do conteúdo | Entendendo rotinas visuais — Conteúdo Educativo (`a6dc6d3eef9b412485e7cfe6ab9c9ea0`) | **Coberto** | P2; tela criada no Stitch. |
 | Perfil | Perfil e Configurações — Família (`0a082519...`) | Coberto | P1. |
 | Perfil da criança (edição) | Parcial em Perfil/Configurações | **Parcial** | P2; definir entrada de edição. |
 | Acessibilidade | Edição de Preferências Sensoriais — Criança (`cdd17d67...`) | Parcial | P1; incluir todas preferências do `PRODUCT.md` §20. |
-| Notificações | — | **Gap no Stitch** | P2. |
-| Empty states (atividades/rotina/conquistas) | — | **Gap no Stitch** | P2. |
-| Erro genérico/carregamento | — | **Gap no Stitch** | P1 (infra de UI). |
-| Modal sair da atividade | — | **Gap no Stitch** | P1. |
+| Notificações | Configurações de Notificações (`18ea5e5ccc0f435983ce812bcd982524`) | **Coberto** | P2; tela criada no Stitch. |
+| Empty states (atividades/rotina/conquistas) | Biblioteca de Atividades — Ninho (`60a19c2334914cc0934cdff8e230151d`), Minha rotina — Estado Vazio (`9e343c73944c4b3fbaca46358fcddf7c`), Minhas Conquistas — Estado Vazio (`9451c76b72bc46858fb5ade3ae72cd71`) | **Coberto** | P2; estados vazios criados no Stitch. |
+| Erro genérico/carregamento | Algo não deu certo — Ninho (`657629b3699547c2a3b7150d0153e618`) | **Coberto** | P1; estado de erro criado no Stitch. |
+| Modal sair da atividade | Modal — Sair da atividade? (`c6765547147c4dea9b191b009d638d68`) | **Coberto** | P1; modal criado no Stitch. |
 | Logout | Ação em Perfil/Configurações | **Parcial** | **P0** junto com Login (auth completa). |
 
 ## 6. Telas no Stitch não previstas no plano original (avaliar)
@@ -205,17 +205,22 @@ O workflow (`docs/ai/workflow.md`) usa labels de tracker como `bug`, `P1` etc. P
 
 ## 10. Lacunas a resolver no Stitch
 
-Telas a criar/ajustar no Stitch antes ou durante implementação:
+Atualizado em 2026-11-24 após criação de telas no Stitch (projeto `2763921125996500636`, Design System Serene Nest `assets/a532f888281a4440a8f147204d6f508c`):
 
-- Detalhes da atividade;
-- Criar/editar rotina;
-- Progresso criança;
-- Conquistas criança (ou justificar combinação);
-- Conteúdos lista + detalhe;
-- Notificações;
-- Empty states (atividades, rotina, conquistas);
-- Erro genérico;
-- Modal sair da atividade;
-- Fluxo de logout (pode ser estado/modal dentro de Perfil).
+| Gap | Status | Screen ID / Observação |
+| --- | --- | --- |
+| Detalhes da atividade | **Criado** | `3aa685fbc70d40d0a8d257ac74d6e4e8` — Detalhes da Atividade — Encontre os Pares |
+| Criar/editar rotina | **Criado** | `5c6b672eac154e6faed65b835b65f5a8` — Criar rotina — Responsável |
+| Progresso criança | **Criado** | `29ac41e08b134ae09287514375631748` — Meu progresso — Criança |
+| Conquistas criança | **Criado** | `325087b767ca40b8964257f8709cc2e2` — Minhas Conquistas — Criança |
+| Conteúdos lista | **Criado** | `c3578052e7dc49a99409d805f1e1fce8` — Conteúdos para você |
+| Conteúdo detalhe | **Criado** | `a6dc6d3eef9b412485e7cfe6ab9c9ea0` — Entendendo rotinas visuais — Conteúdo Educativo |
+| Notificações | **Criado** | `18ea5e5ccc0f435983ce812bcd982524` — Configurações de Notificações |
+| Empty state — atividades | **Criado** | `60a19c2334914cc0934cdff8e230151d` — Biblioteca de Atividades — Ninho (estado vazio) |
+| Empty state — rotina | **Criado** | `9e343c73944c4b3fbaca46358fcddf7c` — Minha rotina — Estado Vazio |
+| Empty state — conquistas | **Criado** | `9451c76b72bc46858fb5ade3ae72cd71` — Minhas Conquistas — Estado Vazio |
+| Erro genérico | **Criado** | `657629b3699547c2a3b7150d0153e618` — Algo não deu certo — Ninho |
+| Modal sair da atividade | **Criado** | `c6765547147c4dea9b191b009d638d68` — Modal — Sair da atividade? |
+| Fluxo de logout | **Pendente (decisão de UI)** | Ação em Perfil/Configurações (`0a082519...`); pode ser modal/confirmação. Sem tela dedicada nova. |
 
-> Criar/editar telas no Stitch é operação de escrita: exige pedido explícito do usuário antes de executar via MCP.
+> Observação: o Stitch também gerou telas/ilustrações auxiliares durante a geração (assets visuais). Os IDs acima apontam para as telas de fluxo/estado relevantes para implementação.
