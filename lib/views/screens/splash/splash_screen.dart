@@ -1,0 +1,129 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/app_colors.dart';
+import '../../../models/repositories/startup_repository.dart';
+import '../../../viewmodels/splash_view_model.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key, required this.viewModel});
+
+  final SplashViewModel viewModel;
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.viewModel.addListener(_onViewModelChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      widget.viewModel.initialize(reduceMotion: reduceMotion);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.viewModel.removeListener(_onViewModelChanged);
+    super.dispose();
+  }
+
+  void _onViewModelChanged() {
+    if (_navigated || !widget.viewModel.isReady || !mounted) return;
+    _navigated = true;
+    final destination = widget.viewModel.destination ?? StartupDestination.onboarding;
+    final route = switch (destination) {
+      StartupDestination.onboarding => '/onboarding',
+      StartupDestination.login => '/login',
+      StartupDestination.home => '/home',
+    };
+    Navigator.of(context).pushReplacementNamed(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: Column(
+            children: [
+              const Spacer(),
+              const _NestMark(),
+              const SizedBox(height: 32),
+              Text(
+                'Ninho',
+                style: textTheme.headlineLarge?.copyWith(color: AppColors.onSurface),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Text(
+                  'Aprender, explorar e crescer no seu ritmo.',
+                  style: textTheme.bodyLarge?.copyWith(color: AppColors.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const Spacer(),
+              Semantics(
+                label: 'Carregando',
+                child: const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: AppColors.primaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NestMark extends StatelessWidget {
+  const _NestMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Logo do Ninho',
+      image: true,
+      child: Container(
+        width: 144,
+        height: 144,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.outlineVariant),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1464748B),
+              blurRadius: 20,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.spa_outlined,
+            size: 72,
+            color: AppColors.primary,
+            semanticLabel: '',
+          ),
+        ),
+      ),
+    );
+  }
+}
