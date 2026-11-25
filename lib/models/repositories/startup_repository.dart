@@ -4,12 +4,12 @@ abstract class StartupRepository {
   Future<StartupDestination> getInitialDestination();
 }
 
+/// Temporary local-test flow: first access starts at login until persistence is wired.
 class DefaultStartupRepository implements StartupRepository {
   const DefaultStartupRepository();
 
   @override
   Future<StartupDestination> getInitialDestination() async {
-    // MVP: sem persistência local conectada ainda; default seguro para primeiro acesso.
-    return StartupDestination.onboarding;
+    return StartupDestination.login;
   }
 }
