@@ -57,7 +57,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 | Conquistas               | `achievements_screen.dart`                                                                                             | `AchievementsViewModel`                           | `Achievement`, regras de desbloqueio                                    |
 | Conteúdo                 | `content_screen.dart`                                                                                                  | `ContentViewModel`                                | conteúdos educativos (quando modelados)                                 |
 | Ajustes                  | `settings_screen.dart`, `accessibility_settings_screen.dart`, `sensory_preferences_screen.dart` (issue #9)             | `SettingsViewModel`, `SensoryPreferencesViewModel` | `SensoryPreferences`, `SensoryPreferencesRepository`, `SensoryPreferencesLocalDataSource` (ADR-0007) |
-| Home                     | `home_screen.dart`                                                                                                     | `HomeViewModel`                                   | composição dos repositórios acima                                       |
+| Home                     | `home_screen.dart` (issue #10)                                                                                         | `HomeViewModel`                                   | `HomeSummary` (read model), `InMemoryHomeRepository` temporário e `ChildProfileRepository` para a saudação |
 
 Regras por área:
 
@@ -67,7 +67,7 @@ Regras por área:
 - **Conquistas:** desbloqueio por participação; sem pontuação comparativa, ranking ou pressão por sequência (`PRODUCT.md` §43).
 - **Conteúdo:** biblioteca para responsáveis; sem prescrição nem orientação clínica personalizada.
 - **Ajustes:** preferências sensoriais aplicadas de forma previsível; notificações sem culpa (`PRODUCT.md` §20, §36, §37).
-- **Home:** apenas composição e navegação, sem regras de negócio próprias (`PRODUCT.md` §21, §22).
+- **Home:** apenas composição e navegação, sem regras de negócio próprias (`PRODUCT.md` §21, §22). O repositório em memória é temporário: ao implementar rotina/atividades/conquistas, o `HomeRepository` passa a compor os repositórios reais sem alterar a View.
 
 ## 7. Limites
 

@@ -24,6 +24,7 @@
 | `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
+| `HomeSummary` | `routine`, `continueActivity`, `suggestions`, `achievement` | read model da Home da criança (issue #10): apenas composição para a View; não é entidade de domínio nem é persistida |
 
 `UsageProfile` é um enum transitório (`child`, `guardian`, `professional`) usado pela seleção de perfil: não é persistido e não substitui `User.role` (`layers.md`).
 
@@ -63,6 +64,12 @@
 - `soundMode` ∈ `enabled`, `silent`; `feedbackMode` ∈ `visualOnly`, `visualAndSound`; `contrastMode` ∈ `soft`, `high`; `textSize` ∈ `normal`, `large`, `veryLarge` com multiplicadores 1.0 / 1.2 / 1.4 aplicados sobre a escala do sistema.
 - Padrões não clínicos: som ativado, animações reduzidas, feedback apenas visual, tons suaves e texto normal. Nenhum som é reproduzido nesta issue (ADR-0007).
 - Escolhas são aplicadas antes da gravação, gravadas em JSON único e carregadas no bootstrap; leitura tolerante a ids desconhecidos e JSON inválido.
+
+### Home da criança (issue #10)
+
+- `HomeSummary` agrupa apenas read models: progresso de rotina, atividade em andamento, sugestões por categoria e uma conquista recente. Não é fonte de verdade de `Routine`, `Activity` ou `Achievement`.
+- `InMemoryHomeRepository` fornece conteúdo de exemplo calmo até as issues de rotina/atividades/conquistas. Não persiste nada, não lê dados da criança e não gera inferência clínica.
+- A saudação usa o nome do `ChildProfile` local e o período do dia; o fallback sem nome permanece acolhedor e sem culpa.
 
 ## Persistência local
 
