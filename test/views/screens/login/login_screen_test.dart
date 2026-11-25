@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, 1);
-    expect(find.text('Onboarding em construção.'), findsOneWidget);
+    expect(find.text('Onboarding'), findsOneWidget);
   });
 
   testWidgets('Login mostra erro humano sem detalhes técnicos', (tester) async {
@@ -79,7 +79,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Exception'), findsNothing);
-    expect(find.text('Onboarding em construção.'), findsNothing);
+    expect(find.text('Onboarding'), findsNothing);
   });
 
   testWidgets('Login associa erro de validação ao campo', (tester) async {
@@ -137,7 +137,7 @@ void main() {
 
     completer.complete(AuthOutcome.signedIn);
     await tester.pumpAndSettle();
-    expect(find.text('Onboarding em construção.'), findsOneWidget);
+    expect(find.text('Onboarding'), findsOneWidget);
   });
 
   testWidgets('Login permite mostrar e ocultar a senha', (tester) async {
@@ -271,7 +271,7 @@ Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
       initialRoute: '/login',
       routes: {
         '/login': (_) => LoginScreen(viewModel: viewModel),
-        '/onboarding': (_) => const Scaffold(body: Text('Onboarding em construção.')),
+        '/onboarding': (_) => const Scaffold(body: Text('Onboarding')),
         '/forgot-password': (_) => const Scaffold(body: Text('Recuperação')),
         '/signup': (_) => const Scaffold(body: Text('Cadastro')),
       },

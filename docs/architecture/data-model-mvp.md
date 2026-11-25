@@ -50,7 +50,7 @@
 ## Persistência local
 
 - Entidades, contratos, regras e implementação em `models/`; `viewmodels/` consome repositórios e expõe estado; `views/` apenas renderiza (ADR-0001).
-- Biblioteca concreta decidida na fase técnica — nenhuma dependência adicionada sem aprovação.
+- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005). O restante das entidades segue sem biblioteca definida até decisão específica.
 - Testes unitários cobrem progresso, duração, conclusão, rotina, conquistas e preferências com repositórios falsos (`PRODUCT.md` §48).
 
 ## Transição futura (fora do MVP)

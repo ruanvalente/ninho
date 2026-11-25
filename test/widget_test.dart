@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/onboarding_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/splash_view_model.dart';
 import 'package:ninho/views/screens/splash/splash_screen.dart';
@@ -12,9 +13,10 @@ import 'package:ninho/views/screens/splash/splash_screen.dart';
 void main() {
   testWidgets('Splash exibe marca e navega para onboarding', (tester) async {
     await tester.pumpWidget(
-      const NinhoApp(
+      NinhoApp(
         startupRepository: _FakeStartupRepository(),
         authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(),
       ),
     );
 
@@ -27,14 +29,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
-    expect(find.text('Onboarding em construção.'), findsOneWidget);
+    expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
   });
 
   testWidgets('Splash direciona o primeiro acesso para login', (tester) async {
     await tester.pumpWidget(
-      const NinhoApp(
+      NinhoApp(
         startupRepository: DefaultStartupRepository(),
         authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(),
       ),
     );
 
@@ -42,6 +45,57 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Que bom ter você de volta.'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding concluído abre seleção de perfil sem repetir etapas',
+      (tester) async {
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: _FakeStartupRepository(),
+        authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(completed: true),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seleção de perfil em construção.'), findsOneWidget);
+    expect(
+      find.text('Um espaço para aprender no seu ritmo'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Login conclui o onboarding e abre seleção de perfil',
+      (tester) async {
+    final onboardingRepository = _FakeOnboardingRepository();
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: DefaultStartupRepository(),
+        authRepository: LocalAuthRepository(),
+        onboardingRepository: onboardingRepository,
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'responsavel@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    for (var step = 0; step < 3; step++) {
+      final label = step == 2 ? 'Começar' : 'Continuar';
+      await tester.tap(find.widgetWithText(FilledButton, label));
+      await tester.pumpAndSettle();
+    }
+
+    expect(onboardingRepository.completed, isTrue);
+    expect(find.text('Seleção de perfil em construção.'), findsOneWidget);
+    expect(find.text('Que bom ter você de volta.'), findsNothing);
   });
 
   for (final size in <Size>[
@@ -110,6 +164,18 @@ class _FakeStartupRepository implements StartupRepository {
   Future<StartupDestination> getInitialDestination() async {
     return StartupDestination.onboarding;
   }
+}
+
+class _FakeOnboardingRepository implements OnboardingRepository {
+  _FakeOnboardingRepository({this.completed = false});
+
+  bool completed;
+
+  @override
+  Future<bool> isCompleted() async => completed;
+
+  @override
+  Future<void> markCompleted() async => completed = true;
 }
 
 class _PendingStartupRepository implements StartupRepository {
