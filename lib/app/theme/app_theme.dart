@@ -264,6 +264,206 @@ abstract final class AppTheme {
     );
   }
 
+  static ThemeData forContrast({required bool enabled}) {
+    return enabled ? highContrast() : light();
+  }
+
+  static ThemeData highContrast() {
+    final base = light();
+    final colorScheme = const ColorScheme.light(
+      primary: Color(0xFF003B37),
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFF004F49),
+      onPrimaryContainer: Colors.white,
+      secondary: Color(0xFF003E2A),
+      onSecondary: Colors.white,
+      secondaryContainer: Color(0xFF00472F),
+      onSecondaryContainer: Colors.white,
+      tertiary: Color(0xFF4A3500),
+      onTertiary: Colors.white,
+      tertiaryContainer: Color(0xFF5C4300),
+      onTertiaryContainer: Colors.white,
+      error: Color(0xFF8E0000),
+      onError: Colors.white,
+      errorContainer: Color(0xFFFFDAD6),
+      onErrorContainer: Color(0xFF410002),
+      surface: Colors.white,
+      onSurface: Colors.black,
+      onSurfaceVariant: Color(0xFF111111),
+      outline: Colors.black,
+      outlineVariant: Color(0xFF4A4A4A),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Color(0xFFF2F2F2),
+      surfaceContainer: Color(0xFFE8E8E8),
+      surfaceContainerHigh: Color(0xFFDDDDDD),
+      surfaceContainerHighest: Color(0xFFD2D2D2),
+      inverseSurface: Color(0xFF111111),
+      onInverseSurface: Colors.white,
+      inversePrimary: Color(0xFF80D5CB),
+      surfaceTint: Colors.transparent,
+    );
+
+    final textTheme = base.textTheme.apply(
+      bodyColor: Colors.black,
+      displayColor: Colors.black,
+    );
+
+    return base.copyWith(
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: Colors.white,
+      canvasColor: Colors.white,
+      textTheme: textTheme,
+      iconTheme: const IconThemeData(color: Colors.black),
+      filledButtonTheme: FilledButtonThemeData(
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: colorScheme.primaryContainer,
+              foregroundColor: colorScheme.onPrimaryContainer,
+              disabledBackgroundColor: colorScheme.surfaceContainerHigh,
+              disabledForegroundColor: colorScheme.onSurfaceVariant,
+              minimumSize: const Size.fromHeight(AppSizes.actionHeight),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              ),
+              textStyle: textTheme.labelLarge,
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ).copyWith(
+              side: _focusOutline(focusColor: colorScheme.onPrimaryContainer),
+              overlayColor: _buttonOverlay(
+                colorScheme.onPrimaryContainer,
+              ),
+            ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style:
+            OutlinedButton.styleFrom(
+              backgroundColor: colorScheme.secondaryContainer,
+              foregroundColor: colorScheme.onSecondaryContainer,
+              disabledBackgroundColor: colorScheme.surfaceContainerHigh,
+              disabledForegroundColor: colorScheme.onSurfaceVariant,
+              minimumSize: const Size.fromHeight(AppSizes.actionHeight),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              ),
+              textStyle: textTheme.labelLarge,
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ).copyWith(
+              side: _focusOutline(
+                baseSide: BorderSide(
+                  color: colorScheme.onSecondaryContainer,
+                  width: 1.5,
+                ),
+              ),
+              overlayColor: _buttonOverlay(colorScheme.onSecondaryContainer),
+            ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style:
+            TextButton.styleFrom(
+              foregroundColor: colorScheme.primary,
+              disabledForegroundColor: colorScheme.onSurfaceVariant,
+              minimumSize: const Size.fromHeight(AppSizes.actionHeight),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              ),
+              textStyle: textTheme.labelLarge,
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ).copyWith(
+              side: _focusOutline(focusColor: colorScheme.primary),
+              overlayColor: _buttonOverlay(colorScheme.primary),
+            ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          side: const BorderSide(color: Colors.black, width: 2),
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: Colors.white,
+        border: _inputBorder(Colors.black, width: 2),
+        enabledBorder: _inputBorder(Colors.black, width: 2),
+        focusedBorder: _inputBorder(colorScheme.primary, width: 2.5),
+        errorBorder: _inputBorder(colorScheme.error, width: 2),
+        focusedErrorBorder: _inputBorder(colorScheme.error, width: 2.5),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: Colors.black),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: const Color(0xFF333333),
+        ),
+        helperStyle: textTheme.bodySmall?.copyWith(
+          color: const Color(0xFF222222),
+        ),
+        errorStyle: textTheme.bodySmall?.copyWith(color: colorScheme.error),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return colorScheme.surfaceContainerHigh;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.onPrimaryContainer;
+          }
+          return colorScheme.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primaryContainer;
+          }
+          return colorScheme.surfaceContainerLow;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return colorScheme.outlineVariant;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primaryContainer;
+          }
+          return colorScheme.outline;
+        }),
+        trackOutlineWidth: WidgetStateProperty.resolveWith<double?>((states) {
+          if (states.contains(WidgetState.focused)) return 2;
+          return 1.5;
+        }),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return colorScheme.surfaceContainerHigh;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primaryContainer;
+          }
+          return colorScheme.surfaceContainerLowest;
+        }),
+        checkColor: WidgetStateProperty.all<Color>(colorScheme.onPrimary),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return BorderSide(color: colorScheme.primary, width: 2);
+          }
+          return BorderSide(color: colorScheme.outline, width: 1.5);
+        }),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colorScheme.primaryContainer,
+        linearTrackColor: colorScheme.surfaceContainerHigh,
+        linearMinHeight: AppSizes.progressHeight,
+        borderRadius: BorderRadius.circular(AppSizes.progressHeight / 2),
+      ),
+      dividerTheme: const DividerThemeData(color: Colors.black, thickness: 1),
+    );
+  }
+
   static WidgetStateProperty<BorderSide?> _focusOutline({
     Color focusColor = AppColors.primary,
     BorderSide? baseSide,

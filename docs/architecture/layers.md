@@ -32,9 +32,9 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 ## 4. Model (`lib/models/`)
 
-- `entities/`: `User`, `ChildProfile`, `UserPreferences`, `Activity`, `ActivitySession`, `Routine`, `RoutineItem`, `Achievement` (`PRODUCT.md` §11).
+- `entities/`: `User`, `ChildProfile`, `SensoryPreferences` (`UserPreferences` no MVP), `Activity`, `ActivitySession`, `Routine`, `RoutineItem`, `Achievement` (`PRODUCT.md` §11, ADR-0007).
 - `repositories/`: contratos e implementação local no MVP. É a única camada que sabe onde os dados são persistidos (ADR-0002).
-- `datasources/`: fonte local de persistência. Flags simples usam `shared_preferences`, aprovada em ADR-0005; o perfil mínimo da criança usa a mesma biblioteca, aprovada em ADR-0006; nenhuma outra dependência sem aprovação explícita.
+- `datasources/`: fonte local de persistência. Flags simples usam `shared_preferences`, aprovada em ADR-0005; o perfil mínimo da criança usa a mesma biblioteca, aprovada em ADR-0006; as preferências sensoriais também, aprovadas em ADR-0007; nenhuma outra dependência sem aprovação explícita.
 - Regras puras (duração, conclusão de atividade, desbloqueio de conquista, preferências) vivem aqui, ou em entidades/serviços do Model, e não dependem de Flutter.
 
 ## 5. App e Core
@@ -50,13 +50,13 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 | Onboarding               | `onboarding_screen.dart`                                                                                               | `OnboardingViewModel`                             | `OnboardingRepository`, `OnboardingLocalDataSource` (flag de conclusão) |
 | Seleção de perfil        | `profile_selection_screen.dart`                                                                                        | `ProfileSelectionViewModel`                       | `UsageProfile` (sem persistência no MVP)                                |
 | Autenticação             | `login_screen.dart`, `sign_up_screen.dart`                                                                            | `LoginViewModel`, `SignUpViewModel`               | `User`, `AuthRepository` local (contas em memória no MVP)                |
-| Perfil da criança        | `child_profile_setup_screen.dart`, `profile_screen.dart` (futuro)                                                      | `ChildProfileSetupViewModel`, `ProfileViewModel` (futuro) | `ChildProfile`, `ChildProfileRepository`, `ChildProfileLocalDataSource`, `UserPreferences` (futuro) |
+| Perfil da criança        | `child_profile_setup_screen.dart`, `profile_screen.dart` (futuro)                                                      | `ChildProfileSetupViewModel`, `ProfileViewModel` (futuro) | `ChildProfile`, `ChildProfileRepository`, `ChildProfileLocalDataSource` (ADR-0006) |
 | Atividades               | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession`                                           |
 | Rotina                   | `routine_screen.dart`                                                                                                  | `RoutineViewModel`                                | `Routine`, `RoutineItem`                                                |
 | Progresso                | `progress_screen.dart`                                                                                                 | `ProgressViewModel`                               | `ActivitySession`, regras de participação                               |
 | Conquistas               | `achievements_screen.dart`                                                                                             | `AchievementsViewModel`                           | `Achievement`, regras de desbloqueio                                    |
 | Conteúdo                 | `content_screen.dart`                                                                                                  | `ContentViewModel`                                | conteúdos educativos (quando modelados)                                 |
-| Ajustes                  | `settings_screen.dart`, `accessibility_settings_screen.dart`                                                           | `SettingsViewModel`                               | `UserPreferences`                                                       |
+| Ajustes                  | `settings_screen.dart`, `accessibility_settings_screen.dart`, `sensory_preferences_screen.dart` (issue #9)             | `SettingsViewModel`, `SensoryPreferencesViewModel` | `SensoryPreferences`, `SensoryPreferencesRepository`, `SensoryPreferencesLocalDataSource` (ADR-0007) |
 | Home                     | `home_screen.dart`                                                                                                     | `HomeViewModel`                                   | composição dos repositórios acima                                       |
 
 Regras por área:

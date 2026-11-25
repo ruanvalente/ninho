@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `User` | `id`, `name`, `email`, `role`, `createdAt`, `updatedAt` | `role` ∈ `child`, `guardian`, `professional` |
 | `ChildProfile` | `id`, `name`, `ageRange`, `avatar`, `favoriteActivities`, `createdAt`, `updatedAt` | setup da issue #8 usa faixa aproximada no lugar de `birthDate`; sem campos médicos; pertence ao responsável (ADR-0006) |
-| `UserPreferences` | `soundEnabled`, `animationMode`, `feedbackMode`, `contrastMode`, `fontScale` | `animationMode` ∈ normal, reduzida, desativada |
+| `UserPreferences` (`SensoryPreferences` no MVP) | `soundMode`, `animationMode`, `feedbackMode`, `contrastMode`, `textSize` | implementada na issue #9; `animationMode` ∈ normal, reduzida (padrão), desativada; `textSize` ∈ normal, grande, muito grande; não clínica (ADR-0007) |
 | `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | categorias abaixo |
 | `ActivitySession` | `id`, `activityId`, `startedAt`, `completedAt`, `duration`, `attempts`, `correctAnswers`, `totalQuestions`, `completed` | registro de participação; nunca nota clínica |
 | `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
@@ -58,10 +58,16 @@
 - `favoriteActivities` referencia as atividades iniciais do MVP listadas acima; não cria categorias clínicas.
 - "Configurar isso mais tarde" grava `name` vazio e listas vazias, preservando minimização de dados; se o perfil já estiver preenchido, a ação não o apaga (ADR-0006).
 
+### Preferências sensoriais (issue #9)
+
+- `soundMode` ∈ `enabled`, `silent`; `feedbackMode` ∈ `visualOnly`, `visualAndSound`; `contrastMode` ∈ `soft`, `high`; `textSize` ∈ `normal`, `large`, `veryLarge` com multiplicadores 1.0 / 1.2 / 1.4 aplicados sobre a escala do sistema.
+- Padrões não clínicos: som ativado, animações reduzidas, feedback apenas visual, tons suaves e texto normal. Nenhum som é reproduzido nesta issue (ADR-0007).
+- Escolhas são aplicadas antes da gravação, gravadas em JSON único e carregadas no bootstrap; leitura tolerante a ids desconhecidos e JSON inválido.
+
 ## Persistência local
 
 - Entidades, contratos, regras e implementação em `models/`; `viewmodels/` consome repositórios e expõe estado; `views/` apenas renderiza (ADR-0001).
-- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005) — e para o perfil mínimo da criança (`child_profile`), atrás de `ChildProfileRepository` (ADR-0006). O restante das entidades segue sem biblioteca definida até decisão específica.
+- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005) — e para o perfil mínimo da criança (`child_profile`), atrás de `ChildProfileRepository` (ADR-0006), além das preferências sensoriais (`sensory_preferences`), atrás de `SensoryPreferencesRepository` (ADR-0007). O restante das entidades segue sem biblioteca definida até decisão específica.
 - Testes unitários cobrem progresso, duração, conclusão, rotina, conquistas e preferências com repositórios falsos (`PRODUCT.md` §48).
 
 ## Transição futura (fora do MVP)

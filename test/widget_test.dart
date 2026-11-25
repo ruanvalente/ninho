@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
+import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
+import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
+import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 import 'package:ninho/viewmodels/splash_view_model.dart';
 import 'package:ninho/views/screens/splash/splash_screen.dart';
 
@@ -20,6 +23,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -42,6 +46,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -59,6 +64,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(completed: true),
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -81,6 +87,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: onboardingRepository,
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -112,6 +119,7 @@ void main() {
         authRepository: authRepository,
         onboardingRepository: _FakeOnboardingRepository(),
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -156,6 +164,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(completed: true),
         childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -181,6 +190,7 @@ void main() {
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(completed: true),
         childProfileRepository: childProfileRepository,
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
       ),
     );
 
@@ -241,6 +251,14 @@ void main() {
   }
 }
 
+SensoryPreferencesViewModel _makeSensoryPreferencesViewModel() {
+  final viewModel = SensoryPreferencesViewModel(
+    repository: _FakeSensoryPreferencesRepository(),
+  );
+  addTearDown(viewModel.dispose);
+  return viewModel;
+}
+
 Future<void> _pumpSplash(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -287,6 +305,19 @@ class _PendingStartupRepository implements StartupRepository {
   @override
   Future<StartupDestination> getInitialDestination() =>
       Completer<StartupDestination>().future;
+}
+
+class _FakeSensoryPreferencesRepository
+    implements SensoryPreferencesRepository {
+  SensoryPreferences preferences = SensoryPreferences.defaults;
+
+  @override
+  Future<SensoryPreferences?> getPreferences() async => preferences;
+
+  @override
+  Future<void> savePreferences(SensoryPreferences preferences) async {
+    this.preferences = preferences;
+  }
 }
 
 class _FakeChildProfileRepository implements ChildProfileRepository {

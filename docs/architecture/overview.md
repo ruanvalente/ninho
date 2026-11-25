@@ -24,7 +24,7 @@ Este documento descreve a arquitetura em alto nível. Decisões de produto ficam
 | Linguagem     | Dart (strict)                                                                                                   |
 | UI            | Material 3 com Design System próprio (Serene Nest)                                                              |
 | Estado        | ViewModels com `ChangeNotifier`, observados pelas Views                                                         |
-| Persistência  | local no MVP, atrás de repositórios em `models/` (ADR-0002); `shared_preferences` para flags simples (ADR-0005) e perfil mínimo da criança (ADR-0006) |
+| Persistência  | local no MVP, atrás de repositórios em `models/` (ADR-0002); `shared_preferences` para flags simples (ADR-0005), perfil mínimo da criança (ADR-0006) e preferências sensoriais (ADR-0007) |
 | Testes        | `flutter test` (unitários para Model/ViewModel e de widget para Views)                                          |
 | Quality gates | `flutter analyze`, `flutter test`, builds disponíveis                                                           |
 
@@ -73,7 +73,7 @@ Diretórios vazios não são criados antecipadamente. Detalhes por camada e o ma
 
 ## 5. Navegação e fluxo
 
-Navegação principal: **Início · Atividades · Rotina · Progresso · Perfil**, com ícone + texto (`PRODUCT.md` §8). Rotas ficam em `app/router/`; a View sinaliza eventos e a navegação é disparada fora da View.
+Navegação principal: **Início · Atividades · Rotina · Progresso · Perfil**, com ícone + texto (`PRODUCT.md` §8). No MVP as rotas ficam em `app/app.dart`; a View encaminha eventos e dispara a navegação com `Navigator`, sem regra de negócio.
 
 Fluxo geral do MVP (`PRODUCT.md` §9):
 
@@ -82,7 +82,7 @@ Splash → Onboarding → Seleção de perfil → Login/Cadastro
       → Configuração do perfil → Preferências sensoriais → Home
 ```
 
-> Fluxo temporário de teste local: `Splash → Login → Onboarding → Seleção de perfil → Setup do perfil da criança → Preferências sensoriais`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). A conclusão do onboarding é persistida localmente: "Começar" e "Já tenho uma conta" registram a flag e saem da tela; um retorno a `/onboarding` com a flag ativa redireciona para `/profile-selection`, evitando repetir as etapas. A seleção de perfil já está implementada: `Criança/adolescente` e `Responsável` abrem `/child-profile-setup`; `Profissional` aparece como "Em breve" e não navega. A escolha da seleção não é persistida. O setup (`PRODUCT.md` §19) permite concluir com nome/apelido ou escolher "Configurar isso mais tarde": ambos persistem um perfil mínimo local (ADR-0006) e abrem o placeholder de preferências sensoriais (#9). A tela de cadastro (`/signup`, acessível pelo link "Criar conta" no login) valida nome, e-mail, senha e confirmação, exige o consentimento de termos/privacidade e cria a conta apenas em memória; após o sucesso vai para `/onboarding`. Substituir o login e o destino reais quando a autenticação e o fluxo principal forem implementados.
+> Fluxo temporário de teste local: `Splash → Login → Onboarding → Seleção de perfil → Setup do perfil da criança → Preferências sensoriais`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). A conclusão do onboarding é persistida localmente: "Começar" e "Já tenho uma conta" registram a flag e saem da tela; um retorno a `/onboarding` com a flag ativa redireciona para `/profile-selection`, evitando repetir as etapas. A seleção de perfil já está implementada: `Criança/adolescente` e `Responsável` abrem `/child-profile-setup`; `Profissional` aparece como "Em breve" e não navega. A escolha da seleção não é persistida. O setup (`PRODUCT.md` §19) permite concluir com nome/apelido ou escolher "Configurar isso mais tarde": ambos persistem um perfil mínimo local (ADR-0006) e abrem as preferências sensoriais (#9). A tela de cadastro (`/signup`, acessível pelo link "Criar conta" no login) valida nome, e-mail, senha e confirmação, exige o consentimento de termos/privacidade e cria a conta apenas em memória; após o sucesso vai para `/onboarding`. As preferências sensoriais (`/preferencias-sensoriais`, issue #9) são carregadas antes do `runApp`, aplicadas de imediato e gravadas localmente; os dois CTAs levam à Home. Substituir o login e o destino reais quando a autenticação e o fluxo principal forem implementados.
 
 A partir da Home: atividades (detalhes → execução → resultado), rotina (criar/editar), progresso e perfil (criança, acessibilidade, notificações).
 
@@ -92,6 +92,7 @@ A partir da Home: atividades (detalhes → execução → resultado), rotina (cr
 - Persistência local atrás de repositórios em `models/`; a transição futura não reescreve `views/` nem o contrato dos `viewmodels/` (`PRODUCT.md` §46).
 - Nenhum dado médico, diagnóstico ou inferência clínica; LGPD e consentimento do responsável desde o início (`PRODUCT.md` §45).
 - O perfil da criança usa faixa etária aproximada em vez de data de nascimento exata e guarda somente preferências não clínicas (ADR-0006).
+- Preferências sensoriais são escolhas de conforto, não dados de saúde; o escalonamento de texto multiplica a configuração do dispositivo sem substituí-la (ADR-0007).
 - Progresso mede participação, nunca evolução médica (`PRODUCT.md` §29).
 - Perfil profissional existe no modelo, mas não há dashboard ativo no MVP (`PRODUCT.md` §5.3).
 

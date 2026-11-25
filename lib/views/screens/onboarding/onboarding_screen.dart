@@ -92,8 +92,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
     final textTheme = Theme.of(context).textTheme;
+    final mediaQuery = MediaQuery.maybeOf(context);
     final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        mediaQuery?.reduceMotion == true || mediaQuery?.disableAnimations == true;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
