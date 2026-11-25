@@ -27,6 +27,8 @@
 
 `UsageProfile` é um enum transitório (`child`, `guardian`, `professional`) usado pela seleção de perfil: não é persistido e não substitui `User.role` (`layers.md`).
 
+`LocalAuthRepository` mantém o usuário de teste e as contas criadas em `/signup` apenas em memória, sem persistência, sem sincronização e sem dados clínicos. O nome informado no cadastro é validado, mas não é armazenado no MVP. É um substituto temporário até a autenticação real (`PRODUCT.md` §45, ADR-0002).
+
 ### Categorias de atividade
 
 `attention` · `memory` · `emotions` · `communication` · `social` · `autonomy` · `motor` (`PRODUCT.md` §11.4). Interface inclui `sequence` como atividade inicial (`PRODUCT.md` §42); mapeie-a à categoria mais adequada sem criar campos clínicos.

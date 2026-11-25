@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/utils/email_validator.dart';
 import '../models/repositories/auth_repository.dart';
 
 enum LoginStatus { idle, loading, success, failure }
@@ -42,7 +43,7 @@ class LoginViewModel extends ChangeNotifier {
     final email = emailController.text.trim();
     final password = passwordController.text;
 
-    if (!_isValidEmail(email)) {
+    if (!EmailValidator.isValid(email)) {
       _fail(emailError: 'Informe um e-mail válido.');
       return;
     }
@@ -71,14 +72,6 @@ class LoginViewModel extends ChangeNotifier {
           : 'Agora não foi possível entrar. Tente novamente em instantes.';
     }
     notifyListeners();
-  }
-
-  bool _isValidEmail(String email) {
-    final parts = email.split('@');
-    return parts.length == 2 &&
-        parts.first.isNotEmpty &&
-        parts.last.contains('.') &&
-        !parts.last.endsWith('.');
   }
 
   void _fail({String? emailError, String? passwordError}) {

@@ -7,7 +7,7 @@ import 'models/repositories/startup_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const NinhoApp(
+  runApp(NinhoApp(
     startupRepository: DefaultStartupRepository(),
     authRepository: LocalAuthRepository(),
     onboardingRepository: DefaultOnboardingRepository(),

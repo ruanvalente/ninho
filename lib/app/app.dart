@@ -6,11 +6,13 @@ import '../models/repositories/startup_repository.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
+import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
 import '../views/screens/profile_selection/profile_selection_screen.dart';
+import '../views/screens/signup/sign_up_screen.dart';
 import '../views/screens/splash/splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -45,7 +47,9 @@ class NinhoApp extends StatelessWidget {
         ),
         '/forgot-password': (_) =>
             const PlaceholderScreen(title: 'Esqueci minha senha'),
-        '/signup': (_) => const PlaceholderScreen(title: 'Criar conta'),
+        '/signup': (_) => SignUpScreen(
+          viewModel: SignUpViewModel(authRepository: authRepository),
+        ),
         '/home': (_) => const PlaceholderScreen(title: 'Início'),
         '/profile-selection': (_) => ProfileSelectionScreen(
           viewModel: ProfileSelectionViewModel(),
