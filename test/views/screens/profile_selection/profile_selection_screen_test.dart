@@ -55,26 +55,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_title), findsOneWidget);
-    expect(find.text('Início'), findsNothing);
+    expect(find.text('Perfil da criança'), findsNothing);
   });
 
-  testWidgets('Criança/adolescente abre o início', (tester) async {
+  testWidgets('Criança/adolescente abre o setup do perfil', (tester) async {
     await _pumpScreen(tester);
 
     await tester.tap(find.text('Criança/adolescente'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Início'), findsOneWidget);
+    expect(find.text('Perfil da criança'), findsOneWidget);
     expect(find.text(_title), findsNothing);
   });
 
-  testWidgets('Responsável abre o início', (tester) async {
+  testWidgets('Responsável abre o setup do perfil', (tester) async {
     await _pumpScreen(tester);
 
     await tester.tap(find.text('Responsável'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Início'), findsOneWidget);
+    expect(find.text('Perfil da criança'), findsOneWidget);
     expect(find.text(_title), findsNothing);
   });
 
@@ -89,7 +89,7 @@ void main() {
     viewModel.select(UsageProfile.child);
     await tester.pumpAndSettle();
 
-    expect(observer.homeReplacements, 1);
+    expect(observer.profileSetupReplacements, 1);
   });
 
   testWidgets('Centraliza o conteúdo em tela alta', (tester) async {
@@ -143,7 +143,8 @@ Future<void> _pumpScreen(
         viewModel: ProfileSelectionViewModel(),
       ),
       routes: {
-        '/home': (_) => const Scaffold(body: Text('Início')),
+        '/child-profile-setup': (_) =>
+            const Scaffold(body: Text('Perfil da criança')),
       },
     ),
   );
@@ -151,11 +152,13 @@ Future<void> _pumpScreen(
 }
 
 class _HomeNavigatorObserver extends NavigatorObserver {
-  int homeReplacements = 0;
+  int profileSetupReplacements = 0;
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    if (newRoute?.settings.name == '/home') homeReplacements += 1;
+    if (newRoute?.settings.name == '/child-profile-setup') {
+      profileSetupReplacements += 1;
+    }
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }
 }

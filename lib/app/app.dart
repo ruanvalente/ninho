@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/repositories/auth_repository.dart';
+import '../models/repositories/child_profile_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
 import '../models/repositories/startup_repository.dart';
+import '../viewmodels/child_profile_setup_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
 import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
+import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
@@ -22,11 +25,13 @@ class NinhoApp extends StatelessWidget {
     required this.startupRepository,
     required this.authRepository,
     required this.onboardingRepository,
+    required this.childProfileRepository,
   });
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
   final OnboardingRepository onboardingRepository;
+  final ChildProfileRepository childProfileRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +59,13 @@ class NinhoApp extends StatelessWidget {
         '/profile-selection': (_) => ProfileSelectionScreen(
           viewModel: ProfileSelectionViewModel(),
         ),
+        '/child-profile-setup': (_) => ChildProfileSetupScreen(
+          viewModel: ChildProfileSetupViewModel(
+            repository: childProfileRepository,
+          ),
+        ),
+        '/preferencias-sensoriais': (_) =>
+            const PlaceholderScreen(title: 'Preferências sensoriais'),
       },
     );
   }

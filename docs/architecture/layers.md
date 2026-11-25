@@ -34,7 +34,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 - `entities/`: `User`, `ChildProfile`, `UserPreferences`, `Activity`, `ActivitySession`, `Routine`, `RoutineItem`, `Achievement` (`PRODUCT.md` §11).
 - `repositories/`: contratos e implementação local no MVP. É a única camada que sabe onde os dados são persistidos (ADR-0002).
-- `datasources/`: fonte local de persistência. Flags simples usam `shared_preferences`, aprovada em ADR-0005; nenhuma outra dependência sem aprovação explícita.
+- `datasources/`: fonte local de persistência. Flags simples usam `shared_preferences`, aprovada em ADR-0005; o perfil mínimo da criança usa a mesma biblioteca, aprovada em ADR-0006; nenhuma outra dependência sem aprovação explícita.
 - Regras puras (duração, conclusão de atividade, desbloqueio de conquista, preferências) vivem aqui, ou em entidades/serviços do Model, e não dependem de Flutter.
 
 ## 5. App e Core
@@ -50,7 +50,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 | Onboarding               | `onboarding_screen.dart`                                                                                               | `OnboardingViewModel`                             | `OnboardingRepository`, `OnboardingLocalDataSource` (flag de conclusão) |
 | Seleção de perfil        | `profile_selection_screen.dart`                                                                                        | `ProfileSelectionViewModel`                       | `UsageProfile` (sem persistência no MVP)                                |
 | Autenticação             | `login_screen.dart`, `sign_up_screen.dart`                                                                            | `LoginViewModel`, `SignUpViewModel`               | `User`, `AuthRepository` local (contas em memória no MVP)                |
-| Perfil da criança        | `profile_screen.dart`                                                                                                  | `ProfileViewModel`                                | `ChildProfile`, `UserPreferences`                                       |
+| Perfil da criança        | `child_profile_setup_screen.dart`, `profile_screen.dart` (futuro)                                                      | `ChildProfileSetupViewModel`, `ProfileViewModel` (futuro) | `ChildProfile`, `ChildProfileRepository`, `ChildProfileLocalDataSource`, `UserPreferences` (futuro) |
 | Atividades               | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession`                                           |
 | Rotina                   | `routine_screen.dart`                                                                                                  | `RoutineViewModel`                                | `Routine`, `RoutineItem`                                                |
 | Progresso                | `progress_screen.dart`                                                                                                 | `ProgressViewModel`                               | `ActivitySession`, regras de participação                               |
