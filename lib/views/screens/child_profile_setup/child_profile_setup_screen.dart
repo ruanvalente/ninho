@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
+import '../../../core/design_system/ninho_selection_card.dart';
 import '../../../core/design_system/ninho_text_field.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/child_profile.dart';
@@ -126,7 +127,7 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                       for (final option in _avatars)
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 146),
-                          child: _buildSelectionCard(
+                          child: NinhoSelectionCard(
                             label: option.avatar.label,
                             icon: option.icon,
                             selected: viewModel.avatar == option.avatar,
@@ -167,7 +168,7 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                       for (final ageRange in ChildAgeRange.values)
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 146),
-                          child: _buildSelectionCard(
+                          child: NinhoSelectionCard(
                             label: ageRange.label,
                             icon: Icons.cake_outlined,
                             selected: viewModel.ageRange == ageRange,
@@ -187,7 +188,7 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   for (final option in _favorites) ...[
-                    _buildSelectionCard(
+                    NinhoSelectionCard(
                       label: option.activity.label,
                       icon: option.icon,
                       selected: viewModel.favoriteActivities
@@ -280,53 +281,6 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleMedium,
-      ),
-    );
-  }
-
-  Widget _buildSelectionCard({
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required bool enabled,
-    required VoidCallback onTap,
-    bool exclusive = false,
-  }) {
-    final action = enabled ? onTap : null;
-    final color = selected ? AppColors.primaryContainer : AppColors.outline;
-
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      selected: selected,
-      inMutuallyExclusiveGroup: exclusive,
-      label: label,
-      onTap: action,
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          onTap: action,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              if (selected)
-                Icon(
-                  Icons.check_circle,
-                  color: AppColors.primaryContainer,
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }
