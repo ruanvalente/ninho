@@ -98,6 +98,50 @@ void main() {
     expect(find.text('Que bom ter você de volta.'), findsNothing);
   });
 
+  testWidgets('Cadastro cria conta em memória e abre o onboarding', (tester) async {
+    final authRepository = LocalAuthRepository();
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: DefaultStartupRepository(),
+        authRepository: authRepository,
+        onboardingRepository: _FakeOnboardingRepository(),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Ana');
+    await tester.enterText(find.byType(TextField).at(1), 'ana@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'senhaSegura123');
+    await tester.enterText(find.byType(TextField).at(3), 'senhaSegura123');
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Criar conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+    expect(find.text('Vamos começar com o básico.'), findsNothing);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/login');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'ana@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senhaSegura123');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+    expect(find.text('Que bom ter você de volta.'), findsNothing);
+  });
+
   testWidgets('Seleção de perfil habilitada abre o início', (tester) async {
     await tester.pumpWidget(
       NinhoApp(

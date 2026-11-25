@@ -1,0 +1,181 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/utils/email_validator.dart';
+import '../models/repositories/auth_repository.dart';
+
+enum SignUpStatus { idle, loading, success, failure }
+
+/// UI state and actions for account creation.
+class SignUpViewModel extends ChangeNotifier {
+  SignUpViewModel({required this._authRepository}) {
+    nameController.addListener(_onInputChanged);
+    emailController.addListener(_onInputChanged);
+    passwordController.addListener(_onInputChanged);
+    confirmPasswordController.addListener(_onInputChanged);
+  }
+
+  final AuthRepository _authRepository;
+
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
+
+  SignUpStatus _status = SignUpStatus.idle;
+  String? _errorMessage;
+  String? _nameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmPasswordError;
+  String? _termsError;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _acceptedTerms = false;
+
+  SignUpStatus get status => _status;
+  String? get errorMessage => _errorMessage;
+  String? get nameError => _nameError;
+  String? get emailError => _emailError;
+  String? get passwordError => _passwordError;
+  String? get confirmPasswordError => _confirmPasswordError;
+  String? get termsError => _termsError;
+  bool get obscurePassword => _obscurePassword;
+  bool get obscureConfirmPassword => _obscureConfirmPassword;
+  bool get acceptedTerms => _acceptedTerms;
+  bool get isLoading => _status == SignUpStatus.loading;
+  bool get isSuccess => _status == SignUpStatus.success;
+
+  bool get canSubmit => !isLoading && !isSuccess;
+  bool get hasValidationErrors =>
+      _errorMessage == null &&
+      (_nameError != null ||
+          _emailError != null ||
+          _passwordError != null ||
+          _confirmPasswordError != null ||
+          _termsError != null);
+
+  void togglePasswordVisibility() {
+    _obscurePassword = !_obscurePassword;
+    notifyListeners();
+  }
+
+  void toggleConfirmPasswordVisibility() {
+    _obscureConfirmPassword = !_obscureConfirmPassword;
+    notifyListeners();
+  }
+
+  void setTermsAccepted(bool value) {
+    _acceptedTerms = value;
+    _onInputChanged();
+  }
+
+  Future<void> signUp() async {
+    if (isLoading || isSuccess) return;
+
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+    final confirmation = confirmPasswordController.text;
+
+    if (!_validate(name: name, email: email, password: password, confirmation: confirmation)) {
+      return;
+    }
+
+    _status = SignUpStatus.loading;
+    _errorMessage = null;
+    notifyListeners();
+
+    SignUpOutcome outcome;
+    try {
+      outcome = await _authRepository.signUp(email: email, password: password);
+    } catch (_) {
+      outcome = SignUpOutcome.unavailable;
+    }
+
+    if (outcome == SignUpOutcome.created) {
+      _status = SignUpStatus.success;
+    } else {
+      _status = SignUpStatus.failure;
+      if (outcome == SignUpOutcome.emailAlreadyInUse) {
+        _emailError = 'Já existe uma conta com este e-mail.';
+        _errorMessage = _emailError;
+      } else {
+        _errorMessage =
+            'Agora não foi possível criar sua conta. Tente novamente em instantes.';
+      }
+    }
+    notifyListeners();
+  }
+
+  bool _validate({
+    required String name,
+    required String email,
+    required String password,
+    required String confirmation,
+  }) {
+    _nameError = null;
+    _emailError = null;
+    _passwordError = null;
+    _confirmPasswordError = null;
+    _termsError = null;
+
+    if (name.isEmpty) _nameError = 'Informe seu nome.';
+    if (!EmailValidator.isValid(email)) {
+      _emailError = 'Informe um e-mail válido.';
+    }
+    if (password.isEmpty) {
+      _passwordError = 'Crie uma senha.';
+    } else if (password.length < 8) {
+      _passwordError = 'Use uma senha com pelo menos 8 caracteres.';
+    }
+    if (confirmation.isEmpty) {
+      _confirmPasswordError = 'Confirme sua senha.';
+    } else if (confirmation != password) {
+      _confirmPasswordError = 'As senhas não coincidem.';
+    }
+    if (!_acceptedTerms) {
+      _termsError =
+          'Confirme que leu e concorda com os termos e a política de privacidade.';
+    }
+
+    final hasErrors =
+        _nameError != null ||
+        _emailError != null ||
+        _passwordError != null ||
+        _confirmPasswordError != null ||
+        _termsError != null;
+    if (hasErrors) {
+      _status = SignUpStatus.failure;
+      notifyListeners();
+      return false;
+    }
+    return true;
+  }
+
+  void _onInputChanged() {
+    if (_status == SignUpStatus.failure) {
+      _status = SignUpStatus.idle;
+      _errorMessage = null;
+      _nameError = null;
+      _emailError = null;
+      _passwordError = null;
+      _confirmPasswordError = null;
+      _termsError = null;
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    nameController.removeListener(_onInputChanged);
+    emailController.removeListener(_onInputChanged);
+    passwordController.removeListener(_onInputChanged);
+    confirmPasswordController.removeListener(_onInputChanged);
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
+}

@@ -120,8 +120,11 @@ abstract final class AppTheme {
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
             ).copyWith(
-              side: _focusOutline(focusColor: AppColors.onPrimary),
-              overlayColor: _buttonOverlay(AppColors.onPrimary),
+              side: _focusOutline(focusColor: AppColors.primary),
+              overlayColor: _buttonOverlay(
+                AppColors.onPrimary,
+                focusAlpha: 0.06,
+              ),
             ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -241,7 +244,12 @@ abstract final class AppTheme {
           return AppColors.surfaceContainerLowest;
         }),
         checkColor: WidgetStateProperty.all<Color>(AppColors.onPrimary),
-        side: const BorderSide(color: AppColors.outline, width: 1.5),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return const BorderSide(color: AppColors.primary, width: 2);
+          }
+          return const BorderSide(color: AppColors.outline, width: 1.5);
+        }),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
@@ -268,14 +276,17 @@ abstract final class AppTheme {
     });
   }
 
-  static WidgetStateProperty<Color?> _buttonOverlay(Color color) {
+  static WidgetStateProperty<Color?> _buttonOverlay(
+    Color color, {
+    double focusAlpha = 0.12,
+  }) {
     return WidgetStateProperty.resolveWith<Color?>((states) {
       if (states.contains(WidgetState.disabled)) return null;
       if (states.contains(WidgetState.pressed)) {
         return color.withValues(alpha: 0.24);
       }
       if (states.contains(WidgetState.focused)) {
-        return color.withValues(alpha: 0.12);
+        return color.withValues(alpha: focusAlpha);
       }
       if (states.contains(WidgetState.hovered)) {
         return color.withValues(alpha: 0.08);

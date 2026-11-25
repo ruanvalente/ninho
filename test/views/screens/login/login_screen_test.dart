@@ -295,6 +295,14 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    return SignUpOutcome.created;
+  }
+
+  @override
   Future<void> signOut() async {}
 }
 
@@ -308,6 +316,14 @@ class PendingAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) => completer.future;
+
+  @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    return SignUpOutcome.created;
+  }
 
   @override
   Future<void> signOut() async {}

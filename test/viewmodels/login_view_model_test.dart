@@ -150,6 +150,14 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    return SignUpOutcome.created;
+  }
+
+  @override
   Future<void> signOut() async {}
 }
 
@@ -158,6 +166,14 @@ class ThrowingAuthRepository implements AuthRepository {
 
   @override
   Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+  }) async {
+    throw StateError('detalhe técnico');
+  }
+
+  @override
+  Future<SignUpOutcome> signUp({
     required String email,
     required String password,
   }) async {

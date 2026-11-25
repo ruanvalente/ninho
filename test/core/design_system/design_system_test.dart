@@ -206,7 +206,7 @@ void main() {
     final focusedSide = style.side!.resolve(const {WidgetState.focused});
     expect(focusedSide, isNotNull);
     expect(focusedSide!.width, 2);
-    expect(focusedSide.color, AppColors.onPrimary);
+    expect(focusedSide.color, AppColors.primary);
 
     final pressedOverlay = style.overlayColor!.resolve(const {
       WidgetState.pressed,
