@@ -1,0 +1,144 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/entities/sensory_preferences.dart';
+import '../models/repositories/auth_repository.dart';
+import '../models/repositories/child_profile_repository.dart';
+import '../models/repositories/guardian_home_repository.dart';
+import '../models/repositories/home_repository.dart';
+import '../models/repositories/onboarding_repository.dart';
+import '../models/repositories/startup_repository.dart';
+import '../viewmodels/child_profile_setup_view_model.dart';
+import '../viewmodels/guardian_home_view_model.dart';
+import '../viewmodels/home_view_model.dart';
+import '../viewmodels/login_view_model.dart';
+import '../viewmodels/onboarding_view_model.dart';
+import '../viewmodels/profile_selection_view_model.dart';
+import '../viewmodels/sensory_preferences_view_model.dart';
+import '../viewmodels/sign_up_view_model.dart';
+import '../viewmodels/splash_view_model.dart';
+import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
+import '../views/screens/guardian_home/guardian_home_screen.dart';
+import '../views/screens/home/home_screen.dart';
+import '../views/screens/login/login_screen.dart';
+import '../views/screens/onboarding/onboarding_screen.dart';
+import '../views/screens/placeholder_screen.dart';
+import '../views/screens/profile_selection/profile_selection_screen.dart';
+import '../views/screens/sensory_preferences/sensory_preferences_screen.dart';
+import '../views/screens/signup/sign_up_screen.dart';
+import '../views/screens/splash/splash_screen.dart';
+import 'sensory_preferences_scope.dart';
+import 'theme/app_theme.dart';
+import 'theme/app_transitions.dart';
+
+class NinhoApp extends StatelessWidget {
+  const NinhoApp({
+    super.key,
+    required this.startupRepository,
+    required this.authRepository,
+    required this.onboardingRepository,
+    required this.childProfileRepository,
+    required this.sensoryPreferencesViewModel,
+    HomeRepository? homeRepository,
+    GuardianHomeRepository? guardianHomeRepository,
+  })  : _homeRepository = homeRepository ?? const InMemoryHomeRepository(),
+        _guardianHomeRepository =
+            guardianHomeRepository ?? const InMemoryGuardianHomeRepository();
+
+  final StartupRepository startupRepository;
+  final AuthRepository authRepository;
+  final OnboardingRepository onboardingRepository;
+  final ChildProfileRepository childProfileRepository;
+  final SensoryPreferencesViewModel sensoryPreferencesViewModel;
+  final HomeRepository _homeRepository;
+  final GuardianHomeRepository _guardianHomeRepository;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: sensoryPreferencesViewModel,
+      builder: (context, _) {
+        final preferences = sensoryPreferencesViewModel.preferences;
+        return SensoryPreferencesScope(
+          viewModel: sensoryPreferencesViewModel,
+          child: MaterialApp(
+            title: 'Ninho',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.forContrast(
+              enabled: preferences.contrastMode == ContrastMode.high,
+            ).copyWith(
+              pageTransitionsTheme: AppTransitions.forAnimationMode(
+                preferences.animationMode,
+              ),
+            ),
+            builder: (context, child) {
+              final mediaQuery = MediaQuery.of(context);
+              final baseScale = mediaQuery.textScaler.scale(16) / 16;
+              return MediaQuery(
+                data: mediaQuery.copyWith(
+                  textScaler: TextScaler.linear(
+                    baseScale * preferences.textSize.scale,
+                  ),
+                  highContrast: preferences.contrastMode == ContrastMode.high,
+                  reduceMotion:
+                      preferences.animationMode != AnimationMode.normal,
+                  disableAnimations:
+                      preferences.animationMode == AnimationMode.disabled,
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+            initialRoute: '/',
+            routes: {
+              '/': (_) => SplashScreen(
+                viewModel: SplashViewModel(startupRepository: startupRepository),
+              ),
+              '/onboarding': (_) => OnboardingScreen(
+                viewModel: OnboardingViewModel(repository: onboardingRepository),
+              ),
+              '/login': (_) => LoginScreen(
+                viewModel: LoginViewModel(authRepository: authRepository),
+              ),
+              '/forgot-password': (_) =>
+                  const PlaceholderScreen(title: 'Esqueci minha senha'),
+              '/signup': (_) => SignUpScreen(
+                viewModel: SignUpViewModel(authRepository: authRepository),
+              ),
+              '/home': (_) => HomeScreen(
+                viewModel: HomeViewModel(
+                  homeRepository: _homeRepository,
+                  childProfileRepository: childProfileRepository,
+                ),
+              ),
+              '/atividade': (_) =>
+                  const PlaceholderScreen(title: 'Atividade'),
+              '/atividades': (_) =>
+                  const PlaceholderScreen(title: 'Atividades'),
+              '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
+              '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
+              '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
+              '/home-responsavel': (_) => GuardianHomeScreen(
+                    viewModel: GuardianHomeViewModel(
+                      repository: _guardianHomeRepository,
+                    ),
+                  ),
+              '/selecao-perfil': (_) =>
+                  const PlaceholderScreen(title: 'Seleção de perfil'),
+              '/historico': (_) => const PlaceholderScreen(title: 'Histórico'),
+              '/profile-selection': (_) => ProfileSelectionScreen(
+                viewModel: ProfileSelectionViewModel(),
+              ),
+              '/child-profile-setup': (_) => ChildProfileSetupScreen(
+                viewModel: ChildProfileSetupViewModel(
+                  repository: childProfileRepository,
+                ),
+              ),
+              '/preferencias-sensoriais': (_) => SensoryPreferencesScreen(
+                viewModel: sensoryPreferencesViewModel,
+              ),
+            },
+          ),
+        );
+      },
+    );
+  }
+}

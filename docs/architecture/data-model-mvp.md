@@ -17,13 +17,19 @@
 | Entidade | Campos | Observação |
 | --- | --- | --- |
 | `User` | `id`, `name`, `email`, `role`, `createdAt`, `updatedAt` | `role` ∈ `child`, `guardian`, `professional` |
-| `ChildProfile` | `id`, `name`, `birthDate`, `avatar`, `createdAt`, `updatedAt` | sem campos médicos; pertence ao responsável |
-| `UserPreferences` | `soundEnabled`, `animationMode`, `feedbackMode`, `contrastMode`, `fontScale` | `animationMode` ∈ normal, reduzida, desativada |
+| `ChildProfile` | `id`, `name`, `ageRange`, `avatar`, `favoriteActivities`, `createdAt`, `updatedAt` | setup da issue #8 usa faixa aproximada no lugar de `birthDate`; sem campos médicos; pertence ao responsável (ADR-0006) |
+| `UserPreferences` (`SensoryPreferences` no MVP) | `soundMode`, `animationMode`, `feedbackMode`, `contrastMode`, `textSize` | implementada na issue #9; `animationMode` ∈ normal, reduzida (padrão), desativada; `textSize` ∈ normal, grande, muito grande; não clínica (ADR-0007) |
 | `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | categorias abaixo |
 | `ActivitySession` | `id`, `activityId`, `startedAt`, `completedAt`, `duration`, `attempts`, `correctAnswers`, `totalQuestions`, `completed` | registro de participação; nunca nota clínica |
 | `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
+| `HomeSummary` | `routine`, `continueActivity`, `suggestions`, `achievement` | read model da Home da criança (issue #10): apenas composição para a View; não é entidade de domínio nem é persistida |
+| `GuardianHomeSummary` | `guardianName`, `childName`, `childAgeLabel`, `intro`, `daySummary`, `notes`, `recentActivities`, `suggestion`, `quickAccess` | read model da Home do responsável (issue #11): visão do dia sem comparação, nota ou inferência clínica; não é persistida |
+
+`UsageProfile` é um enum transitório (`child`, `guardian`, `professional`) usado pela seleção de perfil: não é persistido e não substitui `User.role` (`layers.md`).
+
+`LocalAuthRepository` mantém o usuário de teste e as contas criadas em `/signup` apenas em memória, sem persistência, sem sincronização e sem dados clínicos. O nome informado no cadastro é validado, mas não é armazenado no MVP. É um substituto temporário até a autenticação real (`PRODUCT.md` §45, ADR-0002).
 
 ### Categorias de atividade
 
@@ -47,10 +53,35 @@
 | O que vem depois? | `sequence` | reconhecimento de padrões |
 | Minha rotina da manhã | `autonomy` | ordenação visual de atividades |
 
+### Setup do perfil da criança (issue #8)
+
+- `ageRange` é uma das faixas `4 a 6`, `7 a 9`, `10 a 12` ou `13+`; opcional e aproximada (`PRODUCT.md` §19, ADR-0006).
+- `avatar` usa ids estáveis (`lion`, `child`, `headphones`, `bird`, `star`); ícones e rótulos ficam na View.
+- `favoriteActivities` referencia as atividades iniciais do MVP listadas acima; não cria categorias clínicas.
+- "Configurar isso mais tarde" grava `name` vazio e listas vazias, preservando minimização de dados; se o perfil já estiver preenchido, a ação não o apaga (ADR-0006).
+
+### Preferências sensoriais (issue #9)
+
+- `soundMode` ∈ `enabled`, `silent`; `feedbackMode` ∈ `visualOnly`, `visualAndSound`; `contrastMode` ∈ `soft`, `high`; `textSize` ∈ `normal`, `large`, `veryLarge` com multiplicadores 1.0 / 1.2 / 1.4 aplicados sobre a escala do sistema.
+- Padrões não clínicos: som ativado, animações reduzidas, feedback apenas visual, tons suaves e texto normal. Nenhum som é reproduzido nesta issue (ADR-0007).
+- Escolhas são aplicadas antes da gravação, gravadas em JSON único e carregadas no bootstrap; leitura tolerante a ids desconhecidos e JSON inválido.
+
+### Home da criança (issue #10)
+
+- `HomeSummary` agrupa apenas read models: progresso de rotina, atividade em andamento, sugestões por categoria e uma conquista recente. Não é fonte de verdade de `Routine`, `Activity` ou `Achievement`.
+- `InMemoryHomeRepository` fornece conteúdo de exemplo calmo até as issues de rotina/atividades/conquistas. Não persiste nada, não lê dados da criança e não gera inferência clínica.
+- A saudação usa o nome do `ChildProfile` local e o período do dia; o fallback sem nome permanece acolhedor e sem culpa.
+
+### Home do responsável (issue #11)
+
+- `GuardianHomeSummary` agrupa resumo do dia, atividades recentes, sugestão não clínica e acessos rápidos. Não é fonte de verdade de `Routine`, `ActivitySession` ou `Achievement`.
+- `InMemoryGuardianHomeRepository` fornece nomes e exemplos calmos até as issues de rotina, histórico e autenticação do responsável. Não persiste nada e não compara crianças.
+- Tipos de ícone e destinos ficam na View (`GuardianActivityKind` e `GuardianQuickAccessKind` viram `IconData`/rotas apenas em `views/`), mantendo `models/` independente de Flutter e de navegação.
+
 ## Persistência local
 
 - Entidades, contratos, regras e implementação em `models/`; `viewmodels/` consome repositórios e expõe estado; `views/` apenas renderiza (ADR-0001).
-- Biblioteca concreta decidida na fase técnica — nenhuma dependência adicionada sem aprovação.
+- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005) — e para o perfil mínimo da criança (`child_profile`), atrás de `ChildProfileRepository` (ADR-0006), além das preferências sensoriais (`sensory_preferences`), atrás de `SensoryPreferencesRepository` (ADR-0007). O restante das entidades segue sem biblioteca definida até decisão específica.
 - Testes unitários cobrem progresso, duração, conclusão, rotina, conquistas e preferências com repositórios falsos (`PRODUCT.md` §48).
 
 ## Transição futura (fora do MVP)

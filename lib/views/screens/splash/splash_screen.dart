@@ -1,0 +1,153 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../models/repositories/startup_repository.dart';
+import '../../../viewmodels/splash_view_model.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key, required this.viewModel});
+
+  final SplashViewModel viewModel;
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.viewModel.addListener(_onViewModelChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      widget.viewModel.initialize(reduceMotion: reduceMotion);
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.viewModel.removeListener(_onViewModelChanged);
+    super.dispose();
+  }
+
+  void _onViewModelChanged() {
+    if (_navigated || !widget.viewModel.isReady || !mounted) return;
+    _navigated = true;
+    final destination = widget.viewModel.destination ?? StartupDestination.onboarding;
+    final route = switch (destination) {
+      StartupDestination.onboarding => '/onboarding',
+      StartupDestination.login => '/login',
+      StartupDestination.home => '/home',
+    };
+    Navigator.of(context).pushReplacementNamed(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const _NestMark(),
+                              const SizedBox(height: 32),
+                              Text(
+                                'Ninho',
+                                style: textTheme.headlineLarge?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 320),
+                                child: Text(
+                                  'Aprender, explorar e crescer no seu ritmo.',
+                                  style: textTheme.bodyLarge?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Semantics(
+                  label: 'Carregando',
+                  child: SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: theme.colorScheme.primaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NestMark extends StatelessWidget {
+  const _NestMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Logo do Ninho',
+      image: true,
+      child: Container(
+        width: 144,
+        height: 144,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLowest,
+          shape: BoxShape.circle,
+          border: Border.all(color: colorScheme.outlineVariant),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1464748B),
+              blurRadius: 20,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Icon(
+            Icons.spa_outlined,
+            size: 72,
+            color: colorScheme.primary,
+            semanticLabel: '',
+          ),
+        ),
+      ),
+    );
+  }
+}
