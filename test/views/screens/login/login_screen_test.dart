@@ -1,0 +1,314 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:ninho/app/theme/app_theme.dart';
+import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/viewmodels/login_view_model.dart';
+import 'package:ninho/views/screens/login/login_screen.dart';
+
+void main() {
+  testWidgets('Login expõe campos acessíveis e ação desabilitada', (tester) async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    await _pumpLogin(tester, viewModel);
+
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.bySemanticsLabel('E-mail'), findsOneWidget);
+    expect(find.bySemanticsLabel('Senha'), findsOneWidget);
+    final submitSemantics = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == 'Entrar' &&
+          widget.properties.button == true,
+    );
+    expect(submitSemantics, findsOneWidget);
+    expect(
+      tester.widget<Semantics>(submitSemantics).properties.enabled,
+      isFalse,
+    );
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('Login navega para o onboarding após entrar', (tester) async {
+    final repository = FakeAuthRepository();
+    final viewModel = LoginViewModel(authRepository: repository);
+    await _pumpLogin(tester, viewModel);
+
+    await tester.enterText(find.byType(TextField).at(0), 'responsavel@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+
+    expect(viewModel.canSubmit, isTrue);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, 1);
+    expect(find.text('Onboarding em construção.'), findsOneWidget);
+  });
+
+  testWidgets('Login mostra erro humano sem detalhes técnicos', (tester) async {
+    final viewModel = LoginViewModel(
+      authRepository: FakeAuthRepository(outcome: AuthOutcome.invalidCredentials),
+    );
+    await _pumpLogin(tester, viewModel);
+
+    await tester.enterText(find.byType(TextField).at(0), 'responsavel@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    const message = 'Não foi possível entrar. Confira seus dados e tente novamente.';
+    expect(find.text(message), findsOneWidget);
+    final liveRegion = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics && widget.properties.liveRegion == true,
+    );
+    expect(liveRegion, findsOneWidget);
+    expect(
+      find.descendant(of: liveRegion, matching: find.text(message)),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Exception'), findsNothing);
+    expect(find.text('Onboarding em construção.'), findsNothing);
+  });
+
+  testWidgets('Login associa erro de validação ao campo', (tester) async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    await _pumpLogin(tester, viewModel);
+
+    await tester.enterText(find.byType(TextField).at(0), 'sem-arroba');
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Informe um e-mail válido.'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byType(TextField).at(0))
+          .decoration
+          ?.errorText,
+      'Informe um e-mail válido.',
+    );
+  });
+
+  testWidgets('Login exibe loading e desabilita a ação', (tester) async {
+    final completer = Completer<AuthOutcome>();
+    final viewModel = LoginViewModel(
+      authRepository: PendingAuthRepository(completer),
+    );
+    await _pumpLogin(tester, viewModel);
+
+    await tester.enterText(find.byType(TextField).at(0), 'responsavel@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<TextButton>(
+            find.widgetWithText(TextButton, 'Esqueci minha senha'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Criar conta'))
+          .onPressed,
+      isNull,
+    );
+
+    completer.complete(AuthOutcome.signedIn);
+    await tester.pumpAndSettle();
+    expect(find.text('Onboarding em construção.'), findsOneWidget);
+  });
+
+  testWidgets('Login permite mostrar e ocultar a senha', (tester) async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    await _pumpLogin(tester, viewModel);
+
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.pump();
+
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+  });
+
+  testWidgets('Ações de teclado avançam para a senha e enviam', (tester) async {
+    final repository = FakeAuthRepository();
+    final viewModel = LoginViewModel(authRepository: repository);
+    await _pumpLogin(tester, viewModel);
+
+    final emailField = find.byType(TextField).at(0);
+    await tester.tap(emailField);
+    await tester.enterText(emailField, 'responsavel@example.com');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).focusNode?.hasFocus,
+      isTrue,
+    );
+
+    await tester.enterText(find.byType(TextField).at(1), 'senha123');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, 1);
+  });
+
+  testWidgets('Links de recuperação e cadastro navegam', (tester) async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    await _pumpLogin(tester, viewModel);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recuperação'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cadastro'), findsOneWidget);
+  });
+
+  for (final size in <Size>[
+    const Size(1080, 1920),
+    const Size(720, 1280),
+    const Size(360, 640),
+  ]) {
+    testWidgets(
+      'Login centraliza o formulário em ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+        await _pumpLoginAtSize(tester, viewModel, size);
+
+        final viewportCenterX =
+            tester.view.physicalSize.width / tester.view.devicePixelRatio / 2;
+        final headlineRect = tester.getRect(
+          find.text('Que bom ter você de volta.'),
+        );
+        final lastActionRect = tester.getRect(
+          find.widgetWithText(TextButton, 'Criar conta'),
+        );
+        final safeAreaRect = tester.getRect(
+          find.ancestor(
+            of: find.text('Que bom ter você de volta.'),
+            matching: find.byType(SafeArea),
+          ),
+        );
+        final formRect = Rect.fromLTWH(
+          headlineRect.left,
+          headlineRect.top,
+          headlineRect.width,
+          lastActionRect.bottom - headlineRect.top,
+        );
+
+        expect(formRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(formRect.center.dy, closeTo(safeAreaRect.center.dy, 1));
+        expect(formRect.width, lessThanOrEqualTo(480));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('Login permanece rolável quando o conteúdo não cabe', (tester) async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    await _pumpLoginAtSize(tester, viewModel, const Size(360, 360));
+
+    final scrollableFinder = find.ancestor(
+      of: find.text('Que bom ter você de volta.'),
+      matching: find.byType(Scrollable),
+    );
+    final scrollable = tester.widget<Scrollable>(scrollableFinder);
+    expect(scrollable.controller!.position.maxScrollExtent, greaterThan(0));
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextButton, 'Criar conta'),
+      100,
+      scrollable: scrollableFinder,
+    );
+
+    expect(find.widgetWithText(TextButton, 'Criar conta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _pumpLoginAtSize(
+  WidgetTester tester,
+  LoginViewModel viewModel,
+  Size size,
+) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await _pumpLogin(tester, viewModel);
+}
+
+Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
+  return tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      initialRoute: '/login',
+      routes: {
+        '/login': (_) => LoginScreen(viewModel: viewModel),
+        '/onboarding': (_) => const Scaffold(body: Text('Onboarding em construção.')),
+        '/forgot-password': (_) => const Scaffold(body: Text('Recuperação')),
+        '/signup': (_) => const Scaffold(body: Text('Cadastro')),
+      },
+    ),
+  );
+}
+
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.outcome = AuthOutcome.signedIn});
+
+  final AuthOutcome outcome;
+  int calls = 0;
+
+  @override
+  Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+  }) async {
+    calls++;
+    return outcome;
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class PendingAuthRepository implements AuthRepository {
+  const PendingAuthRepository(this.completer);
+
+  final Completer<AuthOutcome> completer;
+
+  @override
+  Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+  }) => completer.future;
+
+  @override
+  Future<void> signOut() async {}
+}

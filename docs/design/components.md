@@ -4,11 +4,11 @@ Regras para criar, organizar e reutilizar componentes visuais. Complementa o `DE
 
 ## 1. Organização
 
-| Tipo | Local | Exemplo |
-| --- | --- | --- |
-| Componente de domínio | `lib/views/widgets/` | `ActivityCard`, `RoutineCard`, `ProgressCard` |
-| Primitivo genérico | `lib/core/design_system/` | `NinhoButton`, `NinhoCard`, `NinhoTextField` |
-| Componentes compartilhados | `lib/core/components/` | `TopBar`, `BottomNavigation` (sem regra de negócio) |
+| Tipo                       | Local                     | Exemplo                                             |
+| -------------------------- | ------------------------- | --------------------------------------------------- |
+| Componente de domínio      | `lib/views/widgets/`      | `ActivityCard`, `RoutineCard`, `ProgressCard`       |
+| Primitivo genérico         | `lib/core/design_system/` | `NinhoButton`, `NinhoCard`, `NinhoTextField`        |
+| Componentes compartilhados | `lib/core/components/`    | `TopBar`, `BottomNavigation` (sem regra de negócio) |
 
 Um componente só sobe para camada compartilhada quando há reutilização real. Não criar diretórios vazios antecipadamente nem promover algo "por precaução" (ADR-0001).
 
@@ -63,3 +63,11 @@ Mensagens em português brasileiro, sentence case, sem culpa (`PRODUCT.md` §38,
 - Contraste alto sem fadiga visual: texto primário `#0B1C30`, secundário `#3E4947`, nunca preto absoluto em fundo claro.
 - Baixa estimulação: sem blink, confetes agressivos, sombras-chocantes ou gradientes chamativos; comemorações suaves (`PRODUCT.md` §43).
 - Modal de confirmação de saída da atividade com **Continuar atividade** e **Sair**, sem punição (`PRODUCT.md` §40).
+
+## 8. Implementação atual
+
+- Tokens de cor em `lib/app/theme/app_colors.dart`; radius, spacing e tamanhos de toque em `lib/core/design_system/tokens.dart`.
+- Temas de botões, campos, cards, switches, checkboxes e progresso em `lib/app/theme/app_theme.dart`, com indicador de foco persistente de 2px.
+- Primitivos em `lib/core/design_system/`: `NinhoButton`, `NinhoTextField`, `NinhoCard`, `NinhoToggle`/`NinhoCheckbox` (`ninho_toggle.dart`), `NinhoProgress` e `NinhoFocusRing`.
+- Tipografia Plus Jakarta Sans declarada no tema; os arquivos das fontes ainda precisam ser incluídos no projeto.
+- Componentes de domínio (`ActivityCard`, `RoutineCard`, `ProgressCard`) serão implementados em `lib/views/widgets/`.

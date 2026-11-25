@@ -82,6 +82,8 @@ Splash → Onboarding → Seleção de perfil → Login/Cadastro
       → Configuração do perfil → Preferências sensoriais → Home
 ```
 
+> Fluxo temporário de teste local: `Splash → Login → Onboarding`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). Substituir quando a persistência e o destino reais forem conectados.
+
 A partir da Home: atividades (detalhes → execução → resultado), rotina (criar/editar), progresso e perfil (criança, acessibilidade, notificações).
 
 ## 6. Dados e privacidade
