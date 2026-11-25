@@ -34,7 +34,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 - `entities/`: `User`, `ChildProfile`, `UserPreferences`, `Activity`, `ActivitySession`, `Routine`, `RoutineItem`, `Achievement` (`PRODUCT.md` §11).
 - `repositories/`: contratos e implementação local no MVP. É a única camada que sabe onde os dados são persistidos (ADR-0002).
-- `datasources/`: fonte local de persistência; a biblioteca concreta é decidida na fase técnica, sem dependência nova sem aprovação.
+- `datasources/`: fonte local de persistência. Flags simples usam `shared_preferences`, aprovada em ADR-0005; nenhuma outra dependência sem aprovação explícita.
 - Regras puras (duração, conclusão de atividade, desbloqueio de conquista, preferências) vivem aqui, ou em entidades/serviços do Model, e não dependem de Flutter.
 
 ## 5. App e Core
@@ -47,7 +47,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 | Área (`PRODUCT.md` §7.2) | View (`views/screens/`) | ViewModel (`viewmodels/`) | Model (`models/`) |
 | --- | --- | --- | --- |
-| Onboarding | `onboarding_screen.dart` | `OnboardingViewModel` | `User`, `ChildProfile` |
+| Onboarding | `onboarding_screen.dart` | `OnboardingViewModel` | `OnboardingRepository`, `OnboardingLocalDataSource` (flag de conclusão) |
 | Autenticação | `login_screen.dart`, `signup_screen.dart` | `AuthViewModel` | `User`, repositório local de conta |
 | Perfil da criança | `profile_screen.dart` | `ProfileViewModel` | `ChildProfile`, `UserPreferences` |
 | Atividades | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession` |

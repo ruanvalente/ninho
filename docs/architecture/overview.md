@@ -23,8 +23,8 @@ Este documento descreve a arquitetura em alto nível. Decisões de produto ficam
 | Framework | Flutter (`sdk: ^3.14.0`) |
 | Linguagem | Dart (strict) |
 | UI | Material 3 com Design System próprio (Serene Nest) |
-| Estado | ViewModels expõem estado observável; mecanismo/notifier a definir na fase técnica |
-| Persistência | local no MVP, atrás de repositórios em `models/` (ADR-0002) |
+| Estado | ViewModels com `ChangeNotifier`, observados pelas Views |
+| Persistência | local no MVP, atrás de repositórios em `models/` (ADR-0002); `shared_preferences` para flags simples (ADR-0005) |
 | Testes | `flutter test` (unitários para Model/ViewModel e de widget para Views) |
 | Quality gates | `flutter analyze`, `flutter test`, builds disponíveis |
 
@@ -82,7 +82,7 @@ Splash → Onboarding → Seleção de perfil → Login/Cadastro
       → Configuração do perfil → Preferências sensoriais → Home
 ```
 
-> Fluxo temporário de teste local: `Splash → Login → Onboarding`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). Substituir quando a persistência e o destino reais forem conectados.
+> Fluxo temporário de teste local: `Splash → Login → Onboarding → Seleção de perfil`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). A conclusão do onboarding é persistida localmente: "Começar" e "Já tenho uma conta" registram a flag e saem da tela; um retorno a `/onboarding` com a flag ativa redireciona para `/profile-selection`, evitando repetir as etapas. Substituir o login e o destino reais quando a autenticação e a seleção de perfil forem implementadas.
 
 A partir da Home: atividades (detalhes → execução → resultado), rotina (criar/editar), progresso e perfil (criança, acessibilidade, notificações).
 

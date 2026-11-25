@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/repositories/auth_repository.dart';
+import '../models/repositories/onboarding_repository.dart';
 import '../models/repositories/startup_repository.dart';
 import '../viewmodels/login_view_model.dart';
+import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
 import '../views/screens/login/login_screen.dart';
+import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
 import '../views/screens/splash/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -14,10 +17,12 @@ class NinhoApp extends StatelessWidget {
     super.key,
     required this.startupRepository,
     required this.authRepository,
+    required this.onboardingRepository,
   });
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
+  final OnboardingRepository onboardingRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +33,20 @@ class NinhoApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (_) => SplashScreen(
-              viewModel: SplashViewModel(startupRepository: startupRepository),
-            ),
-        '/onboarding': (_) => const PlaceholderScreen(title: 'Onboarding'),
+          viewModel: SplashViewModel(startupRepository: startupRepository),
+        ),
+        '/onboarding': (_) => OnboardingScreen(
+          viewModel: OnboardingViewModel(repository: onboardingRepository),
+        ),
         '/login': (_) => LoginScreen(
-              viewModel: LoginViewModel(authRepository: authRepository),
-            ),
+          viewModel: LoginViewModel(authRepository: authRepository),
+        ),
         '/forgot-password': (_) =>
             const PlaceholderScreen(title: 'Esqueci minha senha'),
         '/signup': (_) => const PlaceholderScreen(title: 'Criar conta'),
         '/home': (_) => const PlaceholderScreen(title: 'Início'),
+        '/profile-selection': (_) =>
+            const PlaceholderScreen(title: 'Seleção de perfil'),
       },
     );
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'models/repositories/auth_repository.dart';
+import 'models/repositories/onboarding_repository.dart';
 import 'models/repositories/startup_repository.dart';
 
 void main() {
@@ -9,5 +10,6 @@ void main() {
   runApp(const NinhoApp(
     startupRepository: DefaultStartupRepository(),
     authRepository: LocalAuthRepository(),
+    onboardingRepository: DefaultOnboardingRepository(),
   ));
 }
