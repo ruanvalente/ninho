@@ -25,6 +25,7 @@
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
 | `HomeSummary` | `routine`, `continueActivity`, `suggestions`, `achievement` | read model da Home da criança (issue #10): apenas composição para a View; não é entidade de domínio nem é persistida |
+| `GuardianHomeSummary` | `guardianName`, `childName`, `childAgeLabel`, `intro`, `daySummary`, `notes`, `recentActivities`, `suggestion`, `quickAccess` | read model da Home do responsável (issue #11): visão do dia sem comparação, nota ou inferência clínica; não é persistida |
 
 `UsageProfile` é um enum transitório (`child`, `guardian`, `professional`) usado pela seleção de perfil: não é persistido e não substitui `User.role` (`layers.md`).
 
@@ -70,6 +71,12 @@
 - `HomeSummary` agrupa apenas read models: progresso de rotina, atividade em andamento, sugestões por categoria e uma conquista recente. Não é fonte de verdade de `Routine`, `Activity` ou `Achievement`.
 - `InMemoryHomeRepository` fornece conteúdo de exemplo calmo até as issues de rotina/atividades/conquistas. Não persiste nada, não lê dados da criança e não gera inferência clínica.
 - A saudação usa o nome do `ChildProfile` local e o período do dia; o fallback sem nome permanece acolhedor e sem culpa.
+
+### Home do responsável (issue #11)
+
+- `GuardianHomeSummary` agrupa resumo do dia, atividades recentes, sugestão não clínica e acessos rápidos. Não é fonte de verdade de `Routine`, `ActivitySession` ou `Achievement`.
+- `InMemoryGuardianHomeRepository` fornece nomes e exemplos calmos até as issues de rotina, histórico e autenticação do responsável. Não persiste nada e não compara crianças.
+- Tipos de ícone e destinos ficam na View (`GuardianActivityKind` e `GuardianQuickAccessKind` viram `IconData`/rotas apenas em `views/`), mantendo `models/` independente de Flutter e de navegação.
 
 ## Persistência local
 

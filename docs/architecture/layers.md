@@ -58,6 +58,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 | Conteúdo                 | `content_screen.dart`                                                                                                  | `ContentViewModel`                                | conteúdos educativos (quando modelados)                                 |
 | Ajustes                  | `settings_screen.dart`, `accessibility_settings_screen.dart`, `sensory_preferences_screen.dart` (issue #9)             | `SettingsViewModel`, `SensoryPreferencesViewModel` | `SensoryPreferences`, `SensoryPreferencesRepository`, `SensoryPreferencesLocalDataSource` (ADR-0007) |
 | Home                     | `home_screen.dart` (issue #10)                                                                                         | `HomeViewModel`                                   | `HomeSummary` (read model), `InMemoryHomeRepository` temporário e `ChildProfileRepository` para a saudação |
+| Home do responsável      | `guardian_home/guardian_home_screen.dart` (issue #11)                                                                  | `GuardianHomeViewModel`                           | `GuardianHomeSummary` (read model) e `InMemoryGuardianHomeRepository` temporário                           |
 
 Regras por área:
 
@@ -68,6 +69,7 @@ Regras por área:
 - **Conteúdo:** biblioteca para responsáveis; sem prescrição nem orientação clínica personalizada.
 - **Ajustes:** preferências sensoriais aplicadas de forma previsível; notificações sem culpa (`PRODUCT.md` §20, §36, §37).
 - **Home:** apenas composição e navegação, sem regras de negócio próprias (`PRODUCT.md` §21, §22). O repositório em memória é temporário: ao implementar rotina/atividades/conquistas, o `HomeRepository` passa a compor os repositórios reais sem alterar a View.
+- **Home do responsável:** visão rápida do dia sem comparar crianças nem transformar participação em avaliação (`PRODUCT.md` §22). O `InMemoryGuardianHomeRepository` é temporário e será substituído pelos repositórios reais de rotina, sessões e histórico; a sugestão permanece não clínica.
 
 ## 7. Limites
 
