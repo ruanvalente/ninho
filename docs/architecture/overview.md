@@ -18,15 +18,15 @@ Este documento descreve a arquitetura em alto nível. Decisões de produto ficam
 
 ## 3. Stack atual
 
-| Camada | Tecnologia |
-| --- | --- |
-| Framework | Flutter (`sdk: ^3.14.0`) |
-| Linguagem | Dart (strict) |
-| UI | Material 3 com Design System próprio (Serene Nest) |
-| Estado | ViewModels com `ChangeNotifier`, observados pelas Views |
-| Persistência | local no MVP, atrás de repositórios em `models/` (ADR-0002); `shared_preferences` para flags simples (ADR-0005) |
-| Testes | `flutter test` (unitários para Model/ViewModel e de widget para Views) |
-| Quality gates | `flutter analyze`, `flutter test`, builds disponíveis |
+| Camada        | Tecnologia                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| Framework     | Flutter (`sdk: ^3.14.0`)                                                                                        |
+| Linguagem     | Dart (strict)                                                                                                   |
+| UI            | Material 3 com Design System próprio (Serene Nest)                                                              |
+| Estado        | ViewModels com `ChangeNotifier`, observados pelas Views                                                         |
+| Persistência  | local no MVP, atrás de repositórios em `models/` (ADR-0002); `shared_preferences` para flags simples (ADR-0005) |
+| Testes        | `flutter test` (unitários para Model/ViewModel e de widget para Views)                                          |
+| Quality gates | `flutter analyze`, `flutter test`, builds disponíveis                                                           |
 
 Nenhuma integração remota é feita no MVP. Supabase está adiado por ADR-0003. Nenhuma biblioteca de estado é adicionada sem aprovação explícita.
 
@@ -61,13 +61,13 @@ View (evento) → ViewModel (ação) → Model (regra/repositório)
               → ViewModel (novo estado) → View (rebuild)
 ```
 
-| Camada | Permissões | Proibições |
-| --- | --- | --- |
-| `views/` | renderizar estado, encaminhar eventos, usar tokens de design | chamar repositório, calcular regra de negócio |
-| `viewmodels/` | manter estado, interpretar ações, chamar repositórios | importar widgets ou `BuildContext`, conhecer rotas |
-| `models/` | entidades, regras puras, contratos e implementação local | importar `views/` ou `viewmodels/` |
-| `core/` | primitivos reutilizados de fato | conter regra de negócio |
-| `app/` | bootstrap, tema, rotas, wiring | conter regra de domínio |
+| Camada        | Permissões                                                   | Proibições                                         |
+| ------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `views/`      | renderizar estado, encaminhar eventos, usar tokens de design | chamar repositório, calcular regra de negócio      |
+| `viewmodels/` | manter estado, interpretar ações, chamar repositórios        | importar widgets ou `BuildContext`, conhecer rotas |
+| `models/`     | entidades, regras puras, contratos e implementação local     | importar `views/` ou `viewmodels/`                 |
+| `core/`       | primitivos reutilizados de fato                              | conter regra de negócio                            |
+| `app/`        | bootstrap, tema, rotas, wiring                               | conter regra de domínio                            |
 
 Diretórios vazios não são criados antecipadamente. Detalhes por camada e o mapeamento das áreas do produto em [`layers.md`](layers.md).
 
@@ -82,7 +82,7 @@ Splash → Onboarding → Seleção de perfil → Login/Cadastro
       → Configuração do perfil → Preferências sensoriais → Home
 ```
 
-> Fluxo temporário de teste local: `Splash → Login → Onboarding → Seleção de perfil`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). A conclusão do onboarding é persistida localmente: "Começar" e "Já tenho uma conta" registram a flag e saem da tela; um retorno a `/onboarding` com a flag ativa redireciona para `/profile-selection`, evitando repetir as etapas. Substituir o login e o destino reais quando a autenticação e a seleção de perfil forem implementadas.
+> Fluxo temporário de teste local: `Splash → Login → Onboarding → Seleção de perfil`, com usuário fictício em memória (`responsavel@example.com` / `senha123`). A conclusão do onboarding é persistida localmente: "Começar" e "Já tenho uma conta" registram a flag e saem da tela; um retorno a `/onboarding` com a flag ativa redireciona para `/profile-selection`, evitando repetir as etapas. A seleção de perfil já está implementada: `Criança/adolescente` e `Responsável` levam ao placeholder de Início; `Profissional` aparece como "Em breve" e não navega. A escolha não é persistida. Substituir o login e o destino reais quando a autenticação e o fluxo principal forem implementados.
 
 A partir da Home: atividades (detalhes → execução → resultado), rotina (criar/editar), progresso e perfil (criança, acessibilidade, notificações).
 

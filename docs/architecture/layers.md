@@ -4,13 +4,13 @@ Organização de `lib/` por camadas MVVM, conforme [ADR-0001](../adr/0001-mvvm-a
 
 ## 1. Visão geral
 
-| Camada | Pasta | Papel | Pode depender de |
-| --- | --- | --- | --- |
-| View | `lib/views/` | renderizar estado e encaminhar eventos | ViewModel, `core/`, Flutter |
-| ViewModel | `lib/viewmodels/` | estado da tela, ações do usuário, chamadas a repositórios | Model, `core/`, SDK |
-| Model | `lib/models/` | entidades, regras, repositórios, persistência | `core/` e pacotes puros |
-| App | `lib/app/` | bootstrap, tema, rotas, wiring | todas as camadas |
-| Core | `lib/core/` | primitivos compartilhados sem regra de negócio | SDK e pacotes |
+| Camada    | Pasta             | Papel                                                     | Pode depender de            |
+| --------- | ----------------- | --------------------------------------------------------- | --------------------------- |
+| View      | `lib/views/`      | renderizar estado e encaminhar eventos                    | ViewModel, `core/`, Flutter |
+| ViewModel | `lib/viewmodels/` | estado da tela, ações do usuário, chamadas a repositórios | Model, `core/`, SDK         |
+| Model     | `lib/models/`     | entidades, regras, repositórios, persistência             | `core/` e pacotes puros     |
+| App       | `lib/app/`        | bootstrap, tema, rotas, wiring                            | todas as camadas            |
+| Core      | `lib/core/`       | primitivos compartilhados sem regra de negócio            | SDK e pacotes               |
 
 Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/`. `models/` nunca importa `viewmodels/` ou `views/`.
 
@@ -45,18 +45,19 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 ## 6. Áreas do produto nas camadas
 
-| Área (`PRODUCT.md` §7.2) | View (`views/screens/`) | ViewModel (`viewmodels/`) | Model (`models/`) |
-| --- | --- | --- | --- |
-| Onboarding | `onboarding_screen.dart` | `OnboardingViewModel` | `OnboardingRepository`, `OnboardingLocalDataSource` (flag de conclusão) |
-| Autenticação | `login_screen.dart`, `signup_screen.dart` | `AuthViewModel` | `User`, repositório local de conta |
-| Perfil da criança | `profile_screen.dart` | `ProfileViewModel` | `ChildProfile`, `UserPreferences` |
-| Atividades | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession` |
-| Rotina | `routine_screen.dart` | `RoutineViewModel` | `Routine`, `RoutineItem` |
-| Progresso | `progress_screen.dart` | `ProgressViewModel` | `ActivitySession`, regras de participação |
-| Conquistas | `achievements_screen.dart` | `AchievementsViewModel` | `Achievement`, regras de desbloqueio |
-| Conteúdo | `content_screen.dart` | `ContentViewModel` | conteúdos educativos (quando modelados) |
-| Ajustes | `settings_screen.dart`, `accessibility_settings_screen.dart` | `SettingsViewModel` | `UserPreferences` |
-| Home | `home_screen.dart` | `HomeViewModel` | composição dos repositórios acima |
+| Área (`PRODUCT.md` §7.2) | View (`views/screens/`)                                                                                                | ViewModel (`viewmodels/`)                         | Model (`models/`)                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| Onboarding               | `onboarding_screen.dart`                                                                                               | `OnboardingViewModel`                             | `OnboardingRepository`, `OnboardingLocalDataSource` (flag de conclusão) |
+| Seleção de perfil        | `profile_selection_screen.dart`                                                                                        | `ProfileSelectionViewModel`                       | `UsageProfile` (sem persistência no MVP)                                |
+| Autenticação             | `login_screen.dart`, `signup_screen.dart`                                                                              | `AuthViewModel`                                   | `User`, repositório local de conta                                      |
+| Perfil da criança        | `profile_screen.dart`                                                                                                  | `ProfileViewModel`                                | `ChildProfile`, `UserPreferences`                                       |
+| Atividades               | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession`                                           |
+| Rotina                   | `routine_screen.dart`                                                                                                  | `RoutineViewModel`                                | `Routine`, `RoutineItem`                                                |
+| Progresso                | `progress_screen.dart`                                                                                                 | `ProgressViewModel`                               | `ActivitySession`, regras de participação                               |
+| Conquistas               | `achievements_screen.dart`                                                                                             | `AchievementsViewModel`                           | `Achievement`, regras de desbloqueio                                    |
+| Conteúdo                 | `content_screen.dart`                                                                                                  | `ContentViewModel`                                | conteúdos educativos (quando modelados)                                 |
+| Ajustes                  | `settings_screen.dart`, `accessibility_settings_screen.dart`                                                           | `SettingsViewModel`                               | `UserPreferences`                                                       |
+| Home                     | `home_screen.dart`                                                                                                     | `HomeViewModel`                                   | composição dos repositórios acima                                       |
 
 Regras por área:
 

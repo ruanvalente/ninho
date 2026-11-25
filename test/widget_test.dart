@@ -60,7 +60,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
-    expect(find.text('Seleção de perfil em construção.'), findsOneWidget);
+    expect(find.text('Como você vai usar o Ninho?'), findsOneWidget);
     expect(
       find.text('Um espaço para aprender no seu ritmo'),
       findsNothing,
@@ -94,8 +94,27 @@ void main() {
     }
 
     expect(onboardingRepository.completed, isTrue);
-    expect(find.text('Seleção de perfil em construção.'), findsOneWidget);
+    expect(find.text('Como você vai usar o Ninho?'), findsOneWidget);
     expect(find.text('Que bom ter você de volta.'), findsNothing);
+  });
+
+  testWidgets('Seleção de perfil habilitada abre o início', (tester) async {
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: _FakeStartupRepository(),
+        authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(completed: true),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Criança/adolescente'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Início em construção.'), findsOneWidget);
+    expect(find.text('Como você vai usar o Ninho?'), findsNothing);
   });
 
   for (final size in <Size>[

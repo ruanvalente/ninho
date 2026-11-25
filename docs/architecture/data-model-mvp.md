@@ -25,6 +25,8 @@
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
 
+`UsageProfile` é um enum transitório (`child`, `guardian`, `professional`) usado pela seleção de perfil: não é persistido e não substitui `User.role` (`layers.md`).
+
 ### Categorias de atividade
 
 `attention` · `memory` · `emotions` · `communication` · `social` · `autonomy` · `motor` (`PRODUCT.md` §11.4). Interface inclui `sequence` como atividade inicial (`PRODUCT.md` §42); mapeie-a à categoria mais adequada sem criar campos clínicos.
