@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
+import '../models/repositories/home_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
 import '../models/repositories/startup_repository.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
+import '../viewmodels/home_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
@@ -13,6 +15,7 @@ import '../viewmodels/sensory_preferences_view_model.dart';
 import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
+import '../views/screens/home/home_screen.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
@@ -32,13 +35,15 @@ class NinhoApp extends StatelessWidget {
     required this.onboardingRepository,
     required this.childProfileRepository,
     required this.sensoryPreferencesViewModel,
-  });
+    HomeRepository? homeRepository,
+  }) : _homeRepository = homeRepository ?? const InMemoryHomeRepository();
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
   final OnboardingRepository onboardingRepository;
   final ChildProfileRepository childProfileRepository;
   final SensoryPreferencesViewModel sensoryPreferencesViewModel;
+  final HomeRepository _homeRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +96,19 @@ class NinhoApp extends StatelessWidget {
               '/signup': (_) => SignUpScreen(
                 viewModel: SignUpViewModel(authRepository: authRepository),
               ),
-              '/home': (_) => const PlaceholderScreen(title: 'Início'),
+              '/home': (_) => HomeScreen(
+                viewModel: HomeViewModel(
+                  homeRepository: _homeRepository,
+                  childProfileRepository: childProfileRepository,
+                ),
+              ),
+              '/atividade': (_) =>
+                  const PlaceholderScreen(title: 'Atividade'),
+              '/atividades': (_) =>
+                  const PlaceholderScreen(title: 'Atividades'),
+              '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
+              '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
+              '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
               '/profile-selection': (_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
               ),
