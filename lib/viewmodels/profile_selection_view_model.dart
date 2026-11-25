@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/usage_profile.dart';
 
-enum ProfileSelectionExit { none, home }
+enum ProfileSelectionExit { none, childProfileSetup }
 
 /// UI state and actions for the profile selection screen.
 class ProfileSelectionViewModel extends ChangeNotifier {
@@ -12,7 +12,7 @@ class ProfileSelectionViewModel extends ChangeNotifier {
 
   void select(UsageProfile profile) {
     if (!profile.isAvailableInMvp) return;
-    _exit = ProfileSelectionExit.home;
+    _exit = ProfileSelectionExit.childProfileSetup;
     notifyListeners();
   }
 }

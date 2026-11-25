@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/app.dart';
+import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/splash_view_model.dart';
@@ -17,6 +19,7 @@ void main() {
         startupRepository: _FakeStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -38,6 +41,7 @@ void main() {
         startupRepository: DefaultStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -54,6 +58,7 @@ void main() {
         startupRepository: _FakeStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(completed: true),
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -75,6 +80,7 @@ void main() {
         startupRepository: DefaultStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: onboardingRepository,
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -105,6 +111,7 @@ void main() {
         startupRepository: DefaultStartupRepository(),
         authRepository: authRepository,
         onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -142,12 +149,13 @@ void main() {
     expect(find.text('Que bom ter você de volta.'), findsNothing);
   });
 
-  testWidgets('Seleção de perfil habilitada abre o início', (tester) async {
+  testWidgets('Seleção de perfil abre o setup da criança', (tester) async {
     await tester.pumpWidget(
       NinhoApp(
         startupRepository: _FakeStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(completed: true),
+        childProfileRepository: _FakeChildProfileRepository(),
       ),
     );
 
@@ -157,8 +165,42 @@ void main() {
     await tester.tap(find.text('Criança/adolescente'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Início em construção.'), findsOneWidget);
+    expect(
+      find.text('Vamos conhecer quem vai usar o Ninho'),
+      findsOneWidget,
+    );
     expect(find.text('Como você vai usar o Ninho?'), findsNothing);
+  });
+
+  testWidgets('Configurar depois leva às preferências e persiste perfil vazio',
+      (tester) async {
+    final childProfileRepository = _FakeChildProfileRepository();
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: _FakeStartupRepository(),
+        authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(completed: true),
+        childProfileRepository: childProfileRepository,
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criança/adolescente'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.widgetWithText(TextButton, 'Configurar isso mais tarde'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Configurar isso mais tarde'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(childProfileRepository.savedProfile?.name, isEmpty);
+    expect(childProfileRepository.savedProfile?.isConfigured, isFalse);
+    expect(find.text('Preferências sensoriais'), findsOneWidget);
   });
 
   for (final size in <Size>[
@@ -245,4 +287,23 @@ class _PendingStartupRepository implements StartupRepository {
   @override
   Future<StartupDestination> getInitialDestination() =>
       Completer<StartupDestination>().future;
+}
+
+class _FakeChildProfileRepository implements ChildProfileRepository {
+  ChildProfile? _profile;
+
+  ChildProfile? get savedProfile => _profile;
+
+  @override
+  Future<ChildProfile?> getProfile() async => _profile;
+
+  @override
+  Future<void> saveProfile(ChildProfile profile) async {
+    _profile = profile;
+  }
+
+  @override
+  Future<void> clearProfile() async {
+    _profile = null;
+  }
 }

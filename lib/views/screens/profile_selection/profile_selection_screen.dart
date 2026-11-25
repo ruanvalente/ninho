@@ -86,7 +86,9 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
       return;
     }
     _navigated = true;
-    unawaited(Navigator.of(context).pushReplacementNamed('/home'));
+    unawaited(
+      Navigator.of(context).pushReplacementNamed('/child-profile-setup'),
+    );
   }
 
   @override
