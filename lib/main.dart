@@ -14,9 +14,7 @@ import 'viewmodels/sensory_preferences_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FirebaseFirestoreDataSource().ensureAvailable();
 
   final authRepository = FirebaseAuthRepository(
@@ -27,11 +25,15 @@ Future<void> main() async {
   );
   await sensoryPreferencesViewModel.load();
 
-  runApp(NinhoApp(
-    startupRepository: DefaultStartupRepository(authRepository: authRepository),
-    authRepository: authRepository,
-    onboardingRepository: DefaultOnboardingRepository(),
-    childProfileRepository: DefaultChildProfileRepository(),
-    sensoryPreferencesViewModel: sensoryPreferencesViewModel,
-  ));
+  runApp(
+    NinhoApp(
+      startupRepository: DefaultStartupRepository(
+        authRepository: authRepository,
+      ),
+      authRepository: authRepository,
+      onboardingRepository: DefaultOnboardingRepository(),
+      childProfileRepository: DefaultChildProfileRepository(),
+      sensoryPreferencesViewModel: sensoryPreferencesViewModel,
+    ),
+  );
 }
