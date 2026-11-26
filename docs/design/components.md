@@ -16,7 +16,7 @@ Um componente só sobe para camada compartilhada quando há reutilização real.
 
 `Button`, `SecondaryButton`, `IconButton`, `Card`, `ActivityCard`, `RoutineCard`, `ProgressCard`, `AchievementCard`, `Avatar`, `SearchBar`, `FilterChip`, `ProgressBar`, `Toggle`, `Dialog`, `BottomNavigation`, `TopBar`, `EmptyState`, `ErrorState`, `ContentCard` (`PRODUCT.md` §10.3).
 
-`ActivityCard` mostra imagem, nome, categoria, dificuldade e tempo; `RoutineCard` mostra concluídas/total e barra de progresso (`PRODUCT.md` §23, §10).
+`ActivityCard` mostra ícone suave (não há assets de ilustração no MVP), nome, categoria, dificuldade e tempo; `RoutineCard` mostra concluídas/total e barra de progresso (`PRODUCT.md` §23, §10).
 
 ## 3. Tokens
 
@@ -48,6 +48,7 @@ Todo componente interativo precisa definir:
 
 - **loading** — indicador discreto, sem saltos de layout;
 - **empty** — nomeia a ausência, explica o motivo e oferece próximo passo:
+  - Catálogo sem resultado (issue #13): "Tudo bem por aqui" + **Ver todas as atividades**; catálogo vazio: "Nenhuma atividade por aqui ainda", sem culpa.
   - Atividades: "Você ainda não realizou nenhuma atividade." + **Explorar atividades**
   - Rotina: "Crie uma rotina para organizar seu dia." + **Criar rotina**
   - Conquistas: "Suas conquistas aparecerão aqui."
@@ -70,4 +71,4 @@ Mensagens em português brasileiro, sentence case, sem culpa (`PRODUCT.md` §38,
 - Temas de botões, campos, cards, switches, checkboxes e progresso em `lib/app/theme/app_theme.dart`, com indicador de foco persistente de 2px.
 - Primitivos em `lib/core/design_system/`: `NinhoButton`, `NinhoTextField`, `NinhoCard`, `NinhoToggle`/`NinhoCheckbox` (`ninho_toggle.dart`), `NinhoProgress` e `NinhoFocusRing`.
 - Tipografia Plus Jakarta Sans declarada no tema; os arquivos das fontes ainda precisam ser incluídos no projeto.
-- Componentes de domínio (`ActivityCard`, `RoutineCard`, `ProgressCard`) serão implementados em `lib/views/widgets/`.
+- `ActivityCard` implementado em `lib/views/widgets/activity_card.dart` (issue #13), com ícone de categoria e rótulo acessível; `RoutineCard` e `ProgressCard` seguem previstos para as issues de rotina/progresso.

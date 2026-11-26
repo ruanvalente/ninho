@@ -52,7 +52,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 | Seleção de perfil        | `profile_selection_screen.dart`                                                                                        | `ProfileSelectionViewModel`                       | `UsageProfile` (sem persistência no MVP)                                |
 | Autenticação             | `login_screen.dart`, `sign_up_screen.dart`                                                                            | `LoginViewModel`, `SignUpViewModel`               | `User`, `AuthRepository` local (contas em memória no MVP)                |
 | Perfil da criança        | `child_profile_setup_screen.dart`, `profile_screen.dart` (futuro)                                                      | `ChildProfileSetupViewModel`, `ProfileViewModel` (futuro) | `ChildProfile`, `ChildProfileRepository`, `ChildProfileLocalDataSource` (ADR-0006) |
-| Atividades               | `activities_screen.dart`, `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel`, `ActivitySessionViewModel` | `Activity`, `ActivitySession`                                           |
+| Atividades               | `activities_screen.dart` (issue #13), `activity_detail_screen.dart`, `activity_session_screen.dart`, `activity_result_screen.dart` | `ActivitiesViewModel` (catálogo), `ActivitySessionViewModel` (futuro) | `Activity`, `ActivityRepository` (issue #13), `ActivitySession` (futuro) |
 | Rotina                   | `routine_screen.dart`                                                                                                  | `RoutineViewModel`                                | `Routine`, `RoutineItem`                                                |
 | Progresso                | `progress_screen.dart`                                                                                                 | `ProgressViewModel`                               | `ActivitySession`, regras de participação                               |
 | Conquistas               | `achievements_screen.dart`                                                                                             | `AchievementsViewModel`                           | `Achievement`, regras de desbloqueio                                    |
@@ -63,7 +63,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 Regras por área:
 
-- **Atividades:** resultado nunca é avaliação clínica; a ação "Adicionar à rotina" chama o repositório de rotina via ViewModel (`PRODUCT.md` §26).
+- **Atividades:** resultado nunca é avaliação clínica; a ação "Adicionar à rotina" chama o repositório de rotina via ViewModel (`PRODUCT.md` §26). No catálogo (issue #13), busca e filtro ficam no ViewModel e não disparam nova leitura do repositório; `Todas` é apenas filtro da View. Detalhe, execução e resultado permanecem fora do escopo até #14–#17.
 - **Rotina:** a lista visual do dia e a conclusão de etapas são estado do ViewModel, não regra dentro dos widgets.
 - **Progresso:** linguagem de participação, nunca clínica — "Você praticou memória 4 vezes esta semana", nunca "Sua memória melhorou 40%" (`PRODUCT.md` §29).
 - **Conquistas:** desbloqueio por participação; sem pontuação comparativa, ranking ou pressão por sequência (`PRODUCT.md` §43).
