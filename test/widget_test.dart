@@ -56,6 +56,29 @@ void main() {
     expect(find.text('Que bom ter você de volta.'), findsOneWidget);
   });
 
+  testWidgets('Rota de recuperação usa o repositório injetado', (tester) async {
+    await tester.pumpWidget(
+      NinhoApp(
+        startupRepository: _FakeStartupRepository(),
+        authRepository: LocalAuthRepository(),
+        onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: _makeSensoryPreferencesViewModel(),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/forgot-password');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Esqueci minha senha'), findsOneWidget);
+    expect(find.text('Enviar instruções'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Onboarding concluído abre seleção de perfil sem repetir etapas',
       (tester) async {
     await tester.pumpWidget(

@@ -18,6 +18,8 @@ Um componente só sobe para camada compartilhada quando há reutilização real.
 
 `ActivityCard` mostra ícone suave (não há assets de ilustração no MVP), nome, categoria, dificuldade e tempo; `RoutineCard` mostra concluídas/total e barra de progresso (`PRODUCT.md` §23, §10).
 
+No login, "Entrar" é a CTA principal; "Entrar com Google" usa `secondary`, com o mesmo alvo de toque e estados de loading/erro. A recuperação de senha (`/forgot-password`) mantém o texto acolhedor e não informa se a conta existe.
+
 ## 3. Tokens
 
 - Consuma tokens semânticos implementados a partir do `DESIGN.md`; nunca codifique hex diretamente em widgets.

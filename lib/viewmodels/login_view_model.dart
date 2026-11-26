@@ -20,6 +20,7 @@ class LoginViewModel extends ChangeNotifier {
   String? _emailError;
   String? _passwordError;
   bool _obscurePassword = true;
+  bool _isGoogleLoading = false;
 
   LoginStatus get status => _status;
   String? get errorMessage => _errorMessage;
@@ -27,6 +28,7 @@ class LoginViewModel extends ChangeNotifier {
   String? get passwordError => _passwordError;
   bool get obscurePassword => _obscurePassword;
   bool get isLoading => _status == LoginStatus.loading;
+  bool get isGoogleLoading => _isGoogleLoading && isLoading;
   bool get isSuccess => _status == LoginStatus.success;
 
   bool get canSubmit =>
@@ -70,6 +72,35 @@ class LoginViewModel extends ChangeNotifier {
       _errorMessage = outcome == AuthOutcome.invalidCredentials
           ? 'Não foi possível entrar. Confira seus dados e tente novamente.'
           : 'Agora não foi possível entrar. Tente novamente em instantes.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> signInWithGoogle() async {
+    if (isLoading) return;
+
+    _status = LoginStatus.loading;
+    _isGoogleLoading = true;
+    _errorMessage = null;
+    _emailError = null;
+    _passwordError = null;
+    notifyListeners();
+
+    AuthOutcome outcome;
+    try {
+      outcome = await _authRepository.signInWithGoogle();
+    } catch (_) {
+      outcome = AuthOutcome.unavailable;
+    }
+    _isGoogleLoading = false;
+
+    if (outcome == AuthOutcome.signedIn) {
+      _status = LoginStatus.success;
+    } else {
+      _status = LoginStatus.failure;
+      _errorMessage = outcome == AuthOutcome.cancelled
+          ? 'Entrada com Google cancelada. Você pode tentar novamente.'
+          : 'Agora não foi possível entrar com o Google. Tente novamente em instantes.';
     }
     notifyListeners();
   }

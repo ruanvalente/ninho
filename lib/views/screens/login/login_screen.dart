@@ -133,9 +133,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     NinhoButton(
                       label: 'Entrar',
                       onPressed: viewModel.canSubmit ? viewModel.signIn : null,
-                      isLoading: viewModel.isLoading,
+                      isLoading: viewModel.isLoading && !viewModel.isGoogleLoading,
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'ou',
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoButton(
+                      label: 'Entrar com Google',
+                      variant: NinhoButtonVariant.secondary,
+                      onPressed: viewModel.isLoading
+                          ? null
+                          : viewModel.signInWithGoogle,
+                      isLoading: viewModel.isGoogleLoading,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     NinhoButton(
                       label: 'Esqueci minha senha',
                       variant: NinhoButtonVariant.ghost,

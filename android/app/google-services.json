@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "383597654851",
+    "project_id": "ninho-72645",
+    "storage_bucket": "ninho-72645.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:383597654851:android:e0acb2005371bf191bf5f6",
+        "android_client_info": {
+          "package_name": "com.example.ninho"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAyiaJMdeIb_85rvaQbspgVfzRCdCTcutc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -119,6 +119,67 @@ void main() {
     expect(viewModel.errorMessage, isNull);
   });
 
+  test('Entrar com Google conclui sem exigir campos', () async {
+    final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
+    addTearDown(viewModel.dispose);
+
+    await viewModel.signInWithGoogle();
+
+    expect(viewModel.status, LoginStatus.success);
+    expect(viewModel.isGoogleLoading, isFalse);
+    expect(viewModel.errorMessage, isNull);
+  });
+
+  test('Cancelamento do Google tem mensagem acolhedora', () async {
+    final viewModel = LoginViewModel(
+      authRepository: FakeAuthRepository(
+        googleOutcome: AuthOutcome.cancelled,
+      ),
+    );
+    addTearDown(viewModel.dispose);
+
+    await viewModel.signInWithGoogle();
+
+    expect(viewModel.status, LoginStatus.failure);
+    expect(
+      viewModel.errorMessage,
+      'Entrada com Google cancelada. Você pode tentar novamente.',
+    );
+  });
+
+  test('Falha do Google não expõe detalhes técnicos', () async {
+    final viewModel = LoginViewModel(
+      authRepository: FakeAuthRepository(
+        googleOutcome: AuthOutcome.unavailable,
+      ),
+    );
+    addTearDown(viewModel.dispose);
+
+    await viewModel.signInWithGoogle();
+
+    expect(viewModel.status, LoginStatus.failure);
+    expect(
+      viewModel.errorMessage,
+      'Agora não foi possível entrar com o Google. Tente novamente em instantes.',
+    );
+  });
+
+  test('Google expõe loading apenas no próprio botão', () async {
+    final repository = FakeAuthRepository(
+      googleOutcome: AuthOutcome.signedIn,
+      delay: const Duration(milliseconds: 10),
+    );
+    final viewModel = LoginViewModel(authRepository: repository);
+    addTearDown(viewModel.dispose);
+
+    final future = viewModel.signInWithGoogle();
+    expect(viewModel.isLoading, isTrue);
+    expect(viewModel.isGoogleLoading, isTrue);
+
+    await future;
+    expect(viewModel.isGoogleLoading, isFalse);
+  });
+
   test('togglePasswordVisibility alterna a visibilidade', () {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
     addTearDown(viewModel.dispose);
@@ -132,10 +193,12 @@ void main() {
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     this.outcome = AuthOutcome.signedIn,
+    this.googleOutcome = AuthOutcome.signedIn,
     this.delay = Duration.zero,
   });
 
   AuthOutcome outcome;
+  AuthOutcome googleOutcome;
   Duration delay;
   int calls = 0;
 
@@ -156,6 +219,18 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     return SignUpOutcome.created;
   }
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async {
+    await Future<void>.delayed(delay);
+    return googleOutcome;
+  }
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
   Future<void> signOut() async {}
@@ -179,6 +254,15 @@ class ThrowingAuthRepository implements AuthRepository {
   }) async {
     throw StateError('detalhe técnico');
   }
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async => AuthOutcome.unavailable;
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
   Future<void> signOut() async {}

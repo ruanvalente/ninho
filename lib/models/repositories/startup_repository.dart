@@ -1,15 +1,22 @@
+import 'auth_repository.dart';
+
 enum StartupDestination { onboarding, login, home }
 
 abstract class StartupRepository {
   Future<StartupDestination> getInitialDestination();
 }
 
-/// Temporary local-test flow: first access starts at login until persistence is wired.
+/// Sessão remota quando há autenticação; login para visitantes.
 class DefaultStartupRepository implements StartupRepository {
-  const DefaultStartupRepository();
+  const DefaultStartupRepository({this.authRepository});
+
+  final AuthRepository? authRepository;
 
   @override
   Future<StartupDestination> getInitialDestination() async {
+    if (authRepository?.isSignedIn ?? false) {
+      return StartupDestination.home;
+    }
     return StartupDestination.login;
   }
 }
