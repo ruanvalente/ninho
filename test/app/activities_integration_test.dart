@@ -72,6 +72,14 @@ class _FakeActivityRepository implements ActivityRepository {
     calls += 1;
     return activities;
   }
+
+  @override
+  Future<Activity?> getActivityById(String id) async {
+    for (final activity in activities) {
+      if (activity.id == id) return activity;
+    }
+    return null;
+  }
 }
 
 class _FakeSensoryPreferencesRepository implements SensoryPreferencesRepository {

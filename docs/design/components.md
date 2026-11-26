@@ -72,3 +72,4 @@ Mensagens em português brasileiro, sentence case, sem culpa (`PRODUCT.md` §38,
 - Primitivos em `lib/core/design_system/`: `NinhoButton`, `NinhoTextField`, `NinhoCard`, `NinhoToggle`/`NinhoCheckbox` (`ninho_toggle.dart`), `NinhoProgress` e `NinhoFocusRing`.
 - Tipografia Plus Jakarta Sans declarada no tema; os arquivos das fontes ainda precisam ser incluídos no projeto.
 - `ActivityCard` implementado em `lib/views/widgets/activity_card.dart` (issue #13), com ícone de categoria e rótulo acessível; `RoutineCard` e `ProgressCard` seguem previstos para as issues de rotina/progresso.
+- `ActivityDetailScreen` (issue #14) reúne o mesmo ícone suave em um cabeçalho único, objetivo, passos numerados com rótulos acessíveis e os CTAs **Começar atividade** e **Adicionar à rotina**, com confirmação e mensagem de erro acolhedoras. Não usa ilustrações, dica prescritiva de mediação nem estímulos visuais intensos.

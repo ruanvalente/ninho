@@ -169,4 +169,7 @@ class _FakeActivityRepository implements ActivityRepository {
     if (completer != null) return completer!.future;
     return demoActivities;
   }
+
+  @override
+  Future<Activity?> getActivityById(String id) async => null;
 }
