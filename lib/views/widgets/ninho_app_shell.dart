@@ -1,3 +1,4 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/placeholder_screen.dart';
@@ -18,6 +19,41 @@ extension ShellTabRoute on ShellTab {
     ShellTab.profile => '/perfil',
   };
 }
+
+/// SF Symbols equivalentes aos destinos Material, usados pelo `UITabBar`
+/// nativo no iOS 26+ (Liquid Glass).
+const List<CNTabBarItem> _nativeTabItems = <CNTabBarItem>[
+  CNTabBarItem(
+    label: 'Início',
+    semanticLabel: 'Início',
+    icon: CNSymbol('house', size: 25),
+    activeIcon: CNSymbol('house.fill', size: 25),
+  ),
+  CNTabBarItem(
+    label: 'Atividades',
+    semanticLabel: 'Atividades',
+    icon: CNSymbol('square.grid.2x2', size: 25),
+    activeIcon: CNSymbol('square.grid.2x2.fill', size: 25),
+  ),
+  CNTabBarItem(
+    label: 'Rotina',
+    semanticLabel: 'Rotina',
+    icon: CNSymbol('calendar', size: 25),
+    activeIcon: CNSymbol('calendar.fill', size: 25),
+  ),
+  CNTabBarItem(
+    label: 'Progresso',
+    semanticLabel: 'Progresso',
+    icon: CNSymbol('chart.line.uptrend.xyaxis', size: 25),
+    activeIcon: CNSymbol('chart.line.uptrend.xyaxis.fill', size: 25),
+  ),
+  CNTabBarItem(
+    label: 'Perfil',
+    semanticLabel: 'Perfil',
+    icon: CNSymbol('person', size: 25),
+    activeIcon: CNSymbol('person.fill', size: 25),
+  ),
+];
 
 const List<NavigationDestination> _destinations = <NavigationDestination>[
   NavigationDestination(
@@ -123,9 +159,58 @@ class _NinhoAppShellState extends State<NinhoAppShell> {
     Navigator.of(context, rootNavigator: true).pop();
   }
 
+  Widget _buildBottomNavigation(BuildContext context) {
+    final theme = Theme.of(context);
+
+    if (theme.platform == TargetPlatform.iOS) {
+      // O UITabBar nativo mede a própria altura. O fallback Cupertino precisa
+      // de espaço extra quando o usuário aumenta o texto do sistema.
+      final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final fallbackHeight = PlatformVersion.shouldUseNativeControls
+          ? null
+          : 50 * textScale;
+
+      // A UITabBar nativa é transparente: sem este fundo, a área da barra
+      // mostra o preto da janela em vez da superfície do app.
+      return ColoredBox(
+        color: theme.scaffoldBackgroundColor,
+        child: SafeArea(
+          key: _bottomNavigationKey,
+          top: false,
+          child: CNTabBar(
+            items: _nativeTabItems,
+            currentIndex: _selectedIndex,
+            onTap: _onDestinationSelected,
+            tint: theme.colorScheme.primary,
+            iconSize: 22,
+            height: fallbackHeight,
+          ),
+        ),
+      );
+    }
+
+    // Android mantém exatamente a NavigationBar Material atual.
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      key: _bottomNavigationKey,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _onDestinationSelected,
+          destinations: _destinations,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final tabs = ShellTab.values;
 
     return PopScope(
@@ -147,22 +232,7 @@ class _NinhoAppShellState extends State<NinhoAppShell> {
               ],
             ),
           ),
-          DecoratedBox(
-            key: _bottomNavigationKey,
-            decoration: BoxDecoration(
-              color: colors.surfaceContainer,
-              border: Border(top: BorderSide(color: colors.outlineVariant)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: NavigationBar(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: _onDestinationSelected,
-                destinations: _destinations,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              ),
-            ),
-          ),
+          _buildBottomNavigation(context),
         ],
       ),
     );

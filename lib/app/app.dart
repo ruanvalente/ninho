@@ -1,3 +1,7 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
+// O CNTabBar usa o Cupertino do Flutter; o material_ui traz o seu próprio fork.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/sensory_preferences.dart';
@@ -105,6 +109,11 @@ class NinhoApp extends StatelessWidget {
           child: MaterialApp(
             title: 'Ninho',
             debugShowCheckedModeBanner: false,
+            // Evita o conflito de z-order da UITabBar nativa com modais.
+            navigatorObservers: <NavigatorObserver>[CNTabBarRouteObserver()],
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              DefaultCupertinoLocalizations.delegate,
+            ],
             theme:
                 AppTheme.forContrast(
                   enabled: preferences.contrastMode == ContrastMode.high,
