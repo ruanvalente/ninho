@@ -70,4 +70,14 @@ void main() {
     expect(activities, hasLength(1));
     expect(activities.single.id, 'custom');
   });
+
+  test('Busca atividade pelo id e retorna nula quando não existe', () async {
+    final repository = const InMemoryActivityRepository();
+
+    expect(
+      (await repository.getActivityById('pares'))?.title,
+      'Encontre os Pares',
+    );
+    expect(await repository.getActivityById('inexistente'), isNull);
+  });
 }

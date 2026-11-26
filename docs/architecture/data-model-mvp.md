@@ -83,7 +83,14 @@
 - `Activity` é uma entidade de catálogo com rótulos de categoria e dificuldade não clínicos; `durationLabel`, `metadataLabel` e `semanticsLabel` descrevem a atividade, nunca a criança. Duração estimada é positiva.
 - `ActivityRepository` expõe `getActivities()`; `InMemoryActivityRepository` devolve as cinco atividades iniciais do MVP em lista não modificável. Não persiste nada, não lê perfil infantil e não gera histórico.
 - Busca por texto e filtro por categoria são estado de apresentação no `ActivitiesViewModel`, que também expõe `loading`, `success`, `failure`, `clearFilters()` e `retry()`. Mudanças no filtro não recarregam o repositório.
-- A rota `/atividades` mostra o catálogo com cards, busca e filtros; estados vazio e de erro usam mensagens acolhedoras em pt-BR. O detalhe `/atividade` permanece como placeholder até a issue #14.
+- A rota `/atividades` mostra o catálogo com cards, busca e filtros; estados vazio e de erro usam mensagens acolhedoras em pt-BR. O toque no card abre `/atividade` com o `id` da atividade escolhida.
+
+### Detalhes da atividade (issue #14)
+
+- `ActivityRepository` também expõe `getActivityById(id)`, que devolve `null` para ids desconhecidos; a View nunca lê o repositório diretamente.
+- `RoutineDraftRepository` é um contrato temporário para a ação "Adicionar à rotina": `InMemoryRoutineDraftRepository` guarda apenas ids em memória, sem dados da criança, persistência ou histórico. As issues #18/#19 substituem a implementação sem alterar a tela de detalhe.
+- `ActivityDetailViewModel` expõe carregamento, sucesso, não encontrado e falha para os detalhes, e idle/salvando/salvo/falha para a inclusão na rotina; a nova tentativa chama `load()` novamente e as mensagens são humanas em pt-BR, sem detalhes técnicos.
+- `/atividade` mostra objetivo, instruções numeradas, categoria, dificuldade e duração; os CTAs levam a `/execucao-atividade` (placeholder até #15) e confirmam a inclusão na rotina. Não há linguagem clínica, prescrição, ranking nem comparação.
 
 ## Persistência local
 

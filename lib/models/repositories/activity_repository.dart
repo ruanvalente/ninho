@@ -3,6 +3,9 @@ import '../entities/activity.dart';
 /// Source of the activity catalog. The View never sees this contract.
 abstract class ActivityRepository {
   Future<List<Activity>> getActivities();
+
+  /// Returns `null` when the catalog has no activity with [id].
+  Future<Activity?> getActivityById(String id);
 }
 
 /// Calm sample catalog from `PRODUCT.md` §42 until activities are persisted.
@@ -89,4 +92,12 @@ class InMemoryActivityRepository implements ActivityRepository {
   @override
   Future<List<Activity>> getActivities() async =>
       List<Activity>.unmodifiable(activities);
+
+  @override
+  Future<Activity?> getActivityById(String id) async {
+    for (final activity in activities) {
+      if (activity.id == id) return activity;
+    }
+    return null;
+  }
 }
