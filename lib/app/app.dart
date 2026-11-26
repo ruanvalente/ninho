@@ -12,6 +12,7 @@ import '../models/repositories/startup_repository.dart';
 import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/activity_detail_view_model.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
+import '../viewmodels/forgot_password_view_model.dart';
 import '../viewmodels/guardian_home_view_model.dart';
 import '../viewmodels/home_view_model.dart';
 import '../viewmodels/login_view_model.dart';
@@ -25,6 +26,7 @@ import '../views/screens/activities/activity_detail_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
 import '../views/screens/home/home_screen.dart';
+import '../views/screens/login/forgot_password_screen.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
@@ -143,8 +145,9 @@ class NinhoApp extends StatelessWidget {
               '/login': (_) => LoginScreen(
                 viewModel: LoginViewModel(authRepository: authRepository),
               ),
-              '/forgot-password': (_) =>
-                  const PlaceholderScreen(title: 'Esqueci minha senha'),
+              '/forgot-password': (_) => ForgotPasswordScreen(
+                viewModel: ForgotPasswordViewModel(authRepository: authRepository),
+              ),
               '/signup': (_) => SignUpScreen(
                 viewModel: SignUpViewModel(authRepository: authRepository),
               ),

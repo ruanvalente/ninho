@@ -176,6 +176,27 @@ void main() {
     expect(repository.calls, 1);
   });
 
+  testWidgets('Entrar com Google mostra mensagem acolhedora ao cancelar',
+      (tester) async {
+    final viewModel = LoginViewModel(
+      authRepository: FakeAuthRepository(
+        googleOutcome: AuthOutcome.cancelled,
+      ),
+    );
+    await _pumpLogin(tester, viewModel);
+
+    final googleButton = find.widgetWithText(OutlinedButton, 'Entrar com Google');
+    expect(googleButton, findsOneWidget);
+    await tester.tap(googleButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Entrada com Google cancelada. Você pode tentar novamente.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Exception'), findsNothing);
+  });
+
   testWidgets('Links de recuperação e cadastro navegam', (tester) async {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
     await _pumpLogin(tester, viewModel);
@@ -280,9 +301,13 @@ Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
 }
 
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.outcome = AuthOutcome.signedIn});
+  FakeAuthRepository({
+    this.outcome = AuthOutcome.signedIn,
+    this.googleOutcome = AuthOutcome.signedIn,
+  });
 
   final AuthOutcome outcome;
+  final AuthOutcome googleOutcome;
   int calls = 0;
 
   @override
@@ -301,6 +326,15 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     return SignUpOutcome.created;
   }
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async => googleOutcome;
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
   Future<void> signOut() async {}
@@ -324,6 +358,15 @@ class PendingAuthRepository implements AuthRepository {
   }) async {
     return SignUpOutcome.created;
   }
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async => AuthOutcome.unavailable;
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
   Future<void> signOut() async {}

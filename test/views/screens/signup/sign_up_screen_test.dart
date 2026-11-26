@@ -364,5 +364,14 @@ class _FakeSignUpRepository implements AuthRepository {
   }
 
   @override
+  bool get isSignedIn => false;
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async => AuthOutcome.unavailable;
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async => false;
+
+  @override
   Future<void> signOut() async {}
 }
