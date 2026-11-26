@@ -18,7 +18,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 - `screens/`: uma tela por fluxo (onboarding, login, home, catálogo, execução de atividade, rotina, progresso, ajustes etc.).
 - `widgets/`: componentes de apresentação reutilizáveis, inclusive os de domínio (`ActivityCard`, `RoutineCard`, `ProgressCard`, `AchievementCard`).
-- `widgets/ninho_app_shell.dart`: shell compartilhada de navegação inferior, com uma pilha de rotas por aba (ADR-0008). As Homes não duplicam a `NavigationBar`.
+- `widgets/ninho_app_shell.dart`: shell compartilhada de navegação inferior, com uma pilha de rotas por aba (ADR-0008). As Homes não duplicam a `NavigationBar`. A View escolhe a apresentação pela plataforma (`Theme.of(context).platform`): no iOS usa `CNTabBar` com `UITabBar` nativo no iOS 26+ e fallback Cupertino em versões anteriores (Liquid Glass, issue #41, ADR-0010); no Android mantém o layout Material 3 atual.
 - A View recebe o estado pronto e callbacks do ViewModel. Não acessa repositório, não formata regra de negócio e não decide cálculo de progresso.
 - Estados de loading, empty e error são renderizados aqui, com mensagens humanas em pt-BR (`PRODUCT.md` §38, §39).
 - Respeita `DESIGN.md`: Plus Jakarta Sans, tokens Serene Nest, alvos de toque generosos, baixa estimulação e WCAG 2.2 AA.
@@ -40,7 +40,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 ## 5. App e Core
 
-- `app/`: `app.dart`, `router/` e `theme/`. Faz o wiring dos ViewModels com os repositórios, configura tema, injeta as rotas da shell nas Homes e mantém o `NavigationBarTheme` Serene Nest (ADR-0008).
+- `app/`: `app.dart`, `router/` e `theme/`. Faz o wiring dos ViewModels com os repositórios, configura tema, injeta as rotas da shell nas Homes e mantém o `NavigationBarTheme` Serene Nest (ADR-0008). Registra `CNTabBarRouteObserver()` e `DefaultCupertinoLocalizations.delegate` no `MaterialApp` para a barra nativa do iOS (ADR-0010).
 - `core/`: `design_system/`, `components/`, `accessibility/`, `storage/`, `utils/` e `constants/`. Só entra aqui código genuinamente compartilhado e sem regra de negócio.
 - Um primitivo só sobe para `core/design_system/` quando há segundo caso de uso real (ADR-0001).
 

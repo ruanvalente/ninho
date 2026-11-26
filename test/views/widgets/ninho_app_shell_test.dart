@@ -1,5 +1,8 @@
 import 'dart:ui' show SemanticsAction, Tristate;
 
+import 'package:cupertino_native_better/cupertino_native_better.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +19,12 @@ void main() {
     'Progresso',
     'Perfil',
   ];
+
+  // flutter test roda no host macOS; sem isso o CNTabBar criaria um AppKitView.
+  setUp(() {
+    PlatformVersion.debugForceFallbacks = true;
+    addTearDown(PlatformVersion.reset);
+  });
 
   test('rotas das abas respeitam o perfil', () {
     expect(ShellTab.home.routeFor(ShellProfile.child), '/home');
@@ -36,6 +45,138 @@ void main() {
       expect(navigationTheme.indicatorColor, theme.colorScheme.secondaryContainer);
     }
   });
+
+  testWidgets('iOS usa o UITabBar nativo (CNTabBar) com os cinco destinos',
+      (tester) async {
+    await _pumpShell(
+      tester,
+      profile: ShellProfile.child,
+      platform: TargetPlatform.iOS,
+    );
+    final semantics = tester.ensureSemantics();
+    final navigation = find.byKey(const Key('child-bottom-nav'));
+
+    expect(find.byType(CNTabBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    final background = find
+        .ancestor(
+          of: navigation,
+          matching: find.byType(ColoredBox),
+        )
+        .evaluate()
+        .first
+        .widget as ColoredBox;
+    expect(background.color, AppTheme.light().scaffoldBackgroundColor);
+
+    final cnTabBar = tester.widget<CNTabBar>(find.byType(CNTabBar));
+    expect(cnTabBar.iconSize, 22);
+    expect(cnTabBar.items.map((item) => item.label), labels);
+    for (final item in cnTabBar.items) {
+      expect(item.semanticLabel, item.label, reason: item.label);
+      expect(item.icon, isNotNull, reason: item.label);
+      expect(item.activeIcon, isNotNull, reason: item.label);
+    }
+
+    for (final label in labels) {
+      expect(
+        find.descendant(of: navigation, matching: find.text(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(
+      _navSemantics(tester, 'Início').flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
+
+    await _tapTab(tester, const Key('child-bottom-nav'), 'Atividades');
+    expect(find.text('Atividades em construção.'), findsOneWidget);
+    expect(
+      tester.widget<CNTabBar>(find.byType(CNTabBar)).currentIndex,
+      1,
+    );
+    expect(
+      _navSemantics(tester, 'Atividades').flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
+    expect(tester.takeException(), isNull);
+
+    semantics.dispose();
+  });
+
+  testWidgets('Android mantém a NavigationBar Material inalterada',
+      (tester) async {
+    await _pumpShell(
+      tester,
+      profile: ShellProfile.child,
+      platform: TargetPlatform.android,
+    );
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(CNTabBar), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is BackdropFilter),
+      findsNothing,
+    );
+    expect(
+      NavigationBarTheme.of(tester.element(find.byType(NavigationBar)))
+          .backgroundColor,
+      AppTheme.light().colorScheme.surfaceContainer,
+    );
+  });
+
+  for (final platform in <TargetPlatform>[
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  ]) {
+    for (final scale in <double>[1.4, 2.0]) {
+      testWidgets(
+        'mantém rótulos visíveis e tocáveis em tela estreita, alto contraste e texto ${scale}x (${platform.name})',
+        (tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: MaterialApp(
+                localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+                  DefaultCupertinoLocalizations.delegate,
+                ],
+                theme: AppTheme.highContrast().copyWith(platform: platform),
+                home: NinhoAppShell(
+                  profile: ShellProfile.guardian,
+                  home: const PlaceholderScreen(title: 'Casa do responsável'),
+                  tabRoutes: _tabRoutes(),
+                ),
+              ),
+            ),
+          );
+          // O guard do CNTabBar agenda 500 ms em debug; conclui o timer.
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.pumpAndSettle();
+
+          final navigation = find.byKey(const Key('guardian-bottom-nav'));
+          for (final label in labels) {
+            expect(
+              find.descendant(of: navigation, matching: find.text(label)),
+              findsOneWidget,
+              reason: label,
+            );
+          }
+          await _tapTab(
+            tester,
+            const Key('guardian-bottom-nav'),
+            'Atividades',
+          );
+          expect(find.text('Atividades em construção.'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 
   testWidgets('usa a chave padrão por perfil e permite sobrescrever',
       (tester) async {
@@ -156,6 +297,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          DefaultCupertinoLocalizations.delegate,
+        ],
         theme: AppTheme.light(),
         initialRoute: '/entrada',
         routes: <String, WidgetBuilder>{
@@ -197,37 +341,6 @@ void main() {
     expect(find.byKey(const Key('child-bottom-nav')), findsNothing);
   });
 
-  testWidgets('mantém rótulos visíveis em tela estreita e alto contraste',
-      (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
-        child: MaterialApp(
-          theme: AppTheme.highContrast(),
-          home: NinhoAppShell(
-            profile: ShellProfile.guardian,
-            home: const PlaceholderScreen(title: 'Casa do responsável'),
-            tabRoutes: _tabRoutes(),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final navigation = find.byKey(const Key('guardian-bottom-nav'));
-    for (final label in labels) {
-      expect(
-        find.descendant(of: navigation, matching: find.text(label)),
-        findsOneWidget,
-        reason: label,
-      );
-    }
-    expect(tester.takeException(), isNull);
-  });
 }
 
 Key _navigationKey(ShellProfile profile) => switch (profile) {
@@ -241,10 +354,14 @@ Future<void> _pumpShell(
   Widget? home,
   Map<String, WidgetBuilder>? tabRoutes,
   Key? navigationKey,
+  TargetPlatform platform = TargetPlatform.android,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        DefaultCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.light().copyWith(platform: platform),
       home: NinhoAppShell(
         profile: profile,
         home: home ??
@@ -259,6 +376,8 @@ Future<void> _pumpShell(
       ),
     ),
   );
+  // O guard do CNTabBar agenda 500 ms em debug; conclui o timer.
+  await tester.pump(const Duration(milliseconds: 600));
   await tester.pumpAndSettle();
 }
 
@@ -273,11 +392,17 @@ Future<void> _tapTab(WidgetTester tester, Key navigationKey, String label) async
 }
 
 SemanticsNode _navSemantics(WidgetTester tester, String label) {
-  final finder = find.semantics.byLabel(
-    RegExp('^${RegExp.escape(label)}\\nTab '),
-  );
-  expect(finder, findsOneWidget, reason: label);
-  return finder.evaluate().single;
+  final candidates = find.semantics
+      .byLabel(RegExp('^${RegExp.escape(label)}' r'(\n|$)'))
+      .evaluate()
+      .where((node) {
+        final data = node.getSemanticsData();
+        return data.label.contains('Tab ') ||
+            data.hint.contains(RegExp(r'Tab \d+ of \d+'));
+      })
+      .toList();
+  expect(candidates, hasLength(1), reason: label);
+  return candidates.single;
 }
 
 Map<String, WidgetBuilder> _tabRoutes() => <String, WidgetBuilder>{
