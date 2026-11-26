@@ -18,6 +18,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 - `screens/`: uma tela por fluxo (onboarding, login, home, catálogo, execução de atividade, rotina, progresso, ajustes etc.).
 - `widgets/`: componentes de apresentação reutilizáveis, inclusive os de domínio (`ActivityCard`, `RoutineCard`, `ProgressCard`, `AchievementCard`).
+- `widgets/ninho_app_shell.dart`: shell compartilhada de navegação inferior, com uma pilha de rotas por aba (ADR-0008). As Homes não duplicam a `NavigationBar`.
 - A View recebe o estado pronto e callbacks do ViewModel. Não acessa repositório, não formata regra de negócio e não decide cálculo de progresso.
 - Estados de loading, empty e error são renderizados aqui, com mensagens humanas em pt-BR (`PRODUCT.md` §38, §39).
 - Respeita `DESIGN.md`: Plus Jakarta Sans, tokens Serene Nest, alvos de toque generosos, baixa estimulação e WCAG 2.2 AA.
@@ -39,7 +40,7 @@ Dependências apontam para dentro: `views/ → viewmodels/ → models/ → core/
 
 ## 5. App e Core
 
-- `app/`: `app.dart`, `router/` e `theme/`. Faz o wiring dos ViewModels com os repositórios e configura tema e navegação.
+- `app/`: `app.dart`, `router/` e `theme/`. Faz o wiring dos ViewModels com os repositórios, configura tema, injeta as rotas da shell nas Homes e mantém o `NavigationBarTheme` Serene Nest (ADR-0008).
 - `core/`: `design_system/`, `components/`, `accessibility/`, `storage/`, `utils/` e `constants/`. Só entra aqui código genuinamente compartilhado e sem regra de negócio.
 - Um primitivo só sobe para `core/design_system/` quando há segundo caso de uso real (ADR-0001).
 
@@ -75,6 +76,7 @@ Regras por área:
 
 - Código de domínio fica em `models/`; estado e ações em `viewmodels/`; apresentação em `views/`.
 - Não duplicar regras entre `models/` e `viewmodels/`, nem entre ViewModel e widget.
+- A navegação inferior é definida uma única vez em `views/widgets/ninho_app_shell.dart`; telas de Home apenas fornecem conteúdo e rotas de destino.
 - Não criar diretórios vazios antecipadamente: as áreas acima são previstas, não necessariamente implementadas.
 - Entidades principais em `PRODUCT.md` §11; detalhes em [`data-model-mvp.md`](data-model-mvp.md).
 - [ADR-0001](../adr/0001-mvvm-architecture.md) define as camadas; ADR-0004 define o que fica de fora.

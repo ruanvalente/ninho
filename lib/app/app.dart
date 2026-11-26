@@ -26,6 +26,7 @@ import '../views/screens/profile_selection/profile_selection_screen.dart';
 import '../views/screens/sensory_preferences/sensory_preferences_screen.dart';
 import '../views/screens/signup/sign_up_screen.dart';
 import '../views/screens/splash/splash_screen.dart';
+import '../views/widgets/ninho_app_shell.dart';
 import 'sensory_preferences_scope.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_transitions.dart';
@@ -40,9 +41,9 @@ class NinhoApp extends StatelessWidget {
     required this.sensoryPreferencesViewModel,
     HomeRepository? homeRepository,
     GuardianHomeRepository? guardianHomeRepository,
-  })  : _homeRepository = homeRepository ?? const InMemoryHomeRepository(),
-        _guardianHomeRepository =
-            guardianHomeRepository ?? const InMemoryGuardianHomeRepository();
+  }) : _homeRepository = homeRepository ?? const InMemoryHomeRepository(),
+       _guardianHomeRepository =
+           guardianHomeRepository ?? const InMemoryGuardianHomeRepository();
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
@@ -58,18 +59,31 @@ class NinhoApp extends StatelessWidget {
       listenable: sensoryPreferencesViewModel,
       builder: (context, _) {
         final preferences = sensoryPreferencesViewModel.preferences;
+        final shellRoutes = <String, WidgetBuilder>{
+          '/atividade': (_) => const PlaceholderScreen(title: 'Atividade'),
+          '/atividades': (_) => const PlaceholderScreen(title: 'Atividades'),
+          '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
+          '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
+          '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
+          '/selecao-perfil': (_) =>
+              const PlaceholderScreen(title: 'Seleção de perfil'),
+          '/historico': (_) => const PlaceholderScreen(title: 'Histórico'),
+          '/preferencias-sensoriais': (_) =>
+              SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
+        };
         return SensoryPreferencesScope(
           viewModel: sensoryPreferencesViewModel,
           child: MaterialApp(
             title: 'Ninho',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.forContrast(
-              enabled: preferences.contrastMode == ContrastMode.high,
-            ).copyWith(
-              pageTransitionsTheme: AppTransitions.forAnimationMode(
-                preferences.animationMode,
-              ),
-            ),
+            theme:
+                AppTheme.forContrast(
+                  enabled: preferences.contrastMode == ContrastMode.high,
+                ).copyWith(
+                  pageTransitionsTheme: AppTransitions.forAnimationMode(
+                    preferences.animationMode,
+                  ),
+                ),
             builder: (context, child) {
               final mediaQuery = MediaQuery.of(context);
               final baseScale = mediaQuery.textScaler.scale(16) / 16;
@@ -90,10 +104,14 @@ class NinhoApp extends StatelessWidget {
             initialRoute: '/',
             routes: {
               '/': (_) => SplashScreen(
-                viewModel: SplashViewModel(startupRepository: startupRepository),
+                viewModel: SplashViewModel(
+                  startupRepository: startupRepository,
+                ),
               ),
               '/onboarding': (_) => OnboardingScreen(
-                viewModel: OnboardingViewModel(repository: onboardingRepository),
+                viewModel: OnboardingViewModel(
+                  repository: onboardingRepository,
+                ),
               ),
               '/login': (_) => LoginScreen(
                 viewModel: LoginViewModel(authRepository: authRepository),
@@ -103,27 +121,26 @@ class NinhoApp extends StatelessWidget {
               '/signup': (_) => SignUpScreen(
                 viewModel: SignUpViewModel(authRepository: authRepository),
               ),
-              '/home': (_) => HomeScreen(
-                viewModel: HomeViewModel(
-                  homeRepository: _homeRepository,
-                  childProfileRepository: childProfileRepository,
-                ),
-              ),
-              '/atividade': (_) =>
-                  const PlaceholderScreen(title: 'Atividade'),
-              '/atividades': (_) =>
-                  const PlaceholderScreen(title: 'Atividades'),
-              '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
-              '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
-              '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
-              '/home-responsavel': (_) => GuardianHomeScreen(
-                    viewModel: GuardianHomeViewModel(
-                      repository: _guardianHomeRepository,
-                    ),
+              '/home': (_) => NinhoAppShell(
+                profile: ShellProfile.child,
+                home: HomeScreen(
+                  viewModel: HomeViewModel(
+                    homeRepository: _homeRepository,
+                    childProfileRepository: childProfileRepository,
                   ),
-              '/selecao-perfil': (_) =>
-                  const PlaceholderScreen(title: 'Seleção de perfil'),
-              '/historico': (_) => const PlaceholderScreen(title: 'Histórico'),
+                ),
+                tabRoutes: shellRoutes,
+              ),
+              '/home-responsavel': (_) => NinhoAppShell(
+                profile: ShellProfile.guardian,
+                home: GuardianHomeScreen(
+                  viewModel: GuardianHomeViewModel(
+                    repository: _guardianHomeRepository,
+                  ),
+                ),
+                tabRoutes: shellRoutes,
+              ),
+              ...shellRoutes,
               '/profile-selection': (_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
               ),
@@ -131,9 +148,6 @@ class NinhoApp extends StatelessWidget {
                 viewModel: ChildProfileSetupViewModel(
                   repository: childProfileRepository,
                 ),
-              ),
-              '/preferencias-sensoriais': (_) => SensoryPreferencesScreen(
-                viewModel: sensoryPreferencesViewModel,
               ),
             },
           ),
