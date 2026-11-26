@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/sensory_preferences.dart';
+import '../models/repositories/activity_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
 import '../models/repositories/guardian_home_repository.dart';
 import '../models/repositories/home_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
 import '../models/repositories/startup_repository.dart';
+import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
 import '../viewmodels/guardian_home_view_model.dart';
 import '../viewmodels/home_view_model.dart';
@@ -16,6 +18,7 @@ import '../viewmodels/profile_selection_view_model.dart';
 import '../viewmodels/sensory_preferences_view_model.dart';
 import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
+import '../views/screens/activities/activities_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
 import '../views/screens/home/home_screen.dart';
@@ -41,9 +44,12 @@ class NinhoApp extends StatelessWidget {
     required this.sensoryPreferencesViewModel,
     HomeRepository? homeRepository,
     GuardianHomeRepository? guardianHomeRepository,
+    ActivityRepository? activityRepository,
   }) : _homeRepository = homeRepository ?? const InMemoryHomeRepository(),
        _guardianHomeRepository =
-           guardianHomeRepository ?? const InMemoryGuardianHomeRepository();
+           guardianHomeRepository ?? const InMemoryGuardianHomeRepository(),
+       _activityRepository =
+           activityRepository ?? const InMemoryActivityRepository();
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
@@ -52,6 +58,7 @@ class NinhoApp extends StatelessWidget {
   final SensoryPreferencesViewModel sensoryPreferencesViewModel;
   final HomeRepository _homeRepository;
   final GuardianHomeRepository _guardianHomeRepository;
+  final ActivityRepository _activityRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +68,9 @@ class NinhoApp extends StatelessWidget {
         final preferences = sensoryPreferencesViewModel.preferences;
         final shellRoutes = <String, WidgetBuilder>{
           '/atividade': (_) => const PlaceholderScreen(title: 'Atividade'),
-          '/atividades': (_) => const PlaceholderScreen(title: 'Atividades'),
+          '/atividades': (_) => ActivitiesScreen(
+                viewModel: ActivitiesViewModel(repository: _activityRepository),
+              ),
           '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
           '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
           '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),

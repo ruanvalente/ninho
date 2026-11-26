@@ -19,7 +19,7 @@
 | `User` | `id`, `name`, `email`, `role`, `createdAt`, `updatedAt` | `role` ∈ `child`, `guardian`, `professional` |
 | `ChildProfile` | `id`, `name`, `ageRange`, `avatar`, `favoriteActivities`, `createdAt`, `updatedAt` | setup da issue #8 usa faixa aproximada no lugar de `birthDate`; sem campos médicos; pertence ao responsável (ADR-0006) |
 | `UserPreferences` (`SensoryPreferences` no MVP) | `soundMode`, `animationMode`, `feedbackMode`, `contrastMode`, `textSize` | implementada na issue #9; `animationMode` ∈ normal, reduzida (padrão), desativada; `textSize` ∈ normal, grande, muito grande; não clínica (ADR-0007) |
-| `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | categorias abaixo |
+| `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | implementada na issue #13; categorias abaixo |
 | `ActivitySession` | `id`, `activityId`, `startedAt`, `completedAt`, `duration`, `attempts`, `correctAnswers`, `totalQuestions`, `completed` | registro de participação; nunca nota clínica |
 | `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
@@ -33,7 +33,7 @@
 
 ### Categorias de atividade
 
-`attention` · `memory` · `emotions` · `communication` · `social` · `autonomy` · `motor` (`PRODUCT.md` §11.4). Interface inclui `sequence` como atividade inicial (`PRODUCT.md` §42); mapeie-a à categoria mais adequada sem criar campos clínicos.
+`attention` · `memory` · `emotions` · `communication` · `social` · `autonomy` · `motor` (`PRODUCT.md` §11.4). `sequence` aparece como atividade inicial na interface (`PRODUCT.md` §42) e foi mapeada à categoria `attention` na issue #13, sem criar campos clínicos. `Todas` é filtro da View, não categoria.
 
 ### Relacionamentos
 
@@ -77,6 +77,13 @@
 - `GuardianHomeSummary` agrupa resumo do dia, atividades recentes, sugestão não clínica e acessos rápidos. Não é fonte de verdade de `Routine`, `ActivitySession` ou `Achievement`.
 - `InMemoryGuardianHomeRepository` fornece nomes e exemplos calmos até as issues de rotina, histórico e autenticação do responsável. Não persiste nada e não compara crianças.
 - Tipos de ícone e destinos ficam na View (`GuardianActivityKind` e `GuardianQuickAccessKind` viram `IconData`/rotas apenas em `views/`), mantendo `models/` independente de Flutter e de navegação.
+
+### Biblioteca de atividades (issue #13)
+
+- `Activity` é uma entidade de catálogo com rótulos de categoria e dificuldade não clínicos; `durationLabel`, `metadataLabel` e `semanticsLabel` descrevem a atividade, nunca a criança. Duração estimada é positiva.
+- `ActivityRepository` expõe `getActivities()`; `InMemoryActivityRepository` devolve as cinco atividades iniciais do MVP em lista não modificável. Não persiste nada, não lê perfil infantil e não gera histórico.
+- Busca por texto e filtro por categoria são estado de apresentação no `ActivitiesViewModel`, que também expõe `loading`, `success`, `failure`, `clearFilters()` e `retry()`. Mudanças no filtro não recarregam o repositório.
+- A rota `/atividades` mostra o catálogo com cards, busca e filtros; estados vazio e de erro usam mensagens acolhedoras em pt-BR. O detalhe `/atividade` permanece como placeholder até a issue #14.
 
 ## Persistência local
 
