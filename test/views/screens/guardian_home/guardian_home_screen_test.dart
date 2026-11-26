@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction, Tristate;
 
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,11 +10,13 @@ import 'package:ninho/models/entities/guardian_home_summary.dart';
 import 'package:ninho/models/repositories/guardian_home_repository.dart';
 import 'package:ninho/viewmodels/guardian_home_view_model.dart';
 import 'package:ninho/views/screens/guardian_home/guardian_home_screen.dart';
+import 'package:ninho/views/widgets/ninho_app_shell.dart';
 
 void main() {
   testWidgets('Home do responsável exibe resumo, atividades e sugestão',
       (tester) async {
     await _pumpScreen(tester, _makeViewModel());
+    final semantics = tester.ensureSemantics();
 
     expect(find.text('Olá, Ana 👋'), findsOneWidget);
     expect(
@@ -53,8 +57,13 @@ void main() {
       'Progresso',
       'Perfil',
     ]) {
-      final semantics = _navSemantics(tester, label).properties;
-      expect(semantics.button, isTrue, reason: label);
+      final node = _navSemantics(tester, label);
+      expect(node.flagsCollection.isButton, isTrue, reason: label);
+      expect(
+        node.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+        reason: label,
+      );
       expect(
         find.descendant(
           of: find.byKey(const Key('guardian-bottom-nav')),
@@ -64,8 +73,10 @@ void main() {
         reason: label,
       );
     }
-    expect(_navSemantics(tester, 'Início').properties.selected, isTrue);
-    expect(_navSemantics(tester, 'Início').properties.onTap, isNotNull);
+    expect(
+      _navSemantics(tester, 'Início').flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
     expect(find.byIcon(Icons.home), findsOneWidget);
     expect(find.byIcon(Icons.grid_view_outlined), findsWidgets);
     expect(find.byIcon(Icons.calendar_month_outlined), findsWidgets);
@@ -77,6 +88,7 @@ void main() {
     expect(find.textContaining('clínico'), findsNothing);
     expect(find.textContaining('outra criança'), findsNothing);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('Trocar perfil leva à seleção de perfil', (tester) async {
@@ -118,7 +130,7 @@ void main() {
 
     expect(find.text('Olá, Ana 👋'), findsOneWidget);
 
-    await _tapSemantics(tester, 'Início');
+    await _tapNav(tester, 'Início');
     await tester.pumpAndSettle();
 
     expect(find.text('Olá, Ana 👋'), findsOneWidget);
@@ -198,7 +210,13 @@ void main() {
         await _pumpScreen(tester, _makeViewModel(), size: size);
 
         expect(find.text('Resumo de hoje'), findsOneWidget);
-        expect(find.bySemanticsLabel('Perfil'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guardian-bottom-nav')),
+            matching: find.text('Perfil'),
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -294,13 +312,22 @@ Future<void> _tapSemantics(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Semantics _navSemantics(WidgetTester tester, String label) {
+Future<void> _tapNav(WidgetTester tester, String label) async {
   final finder = find.descendant(
     of: find.byKey(const Key('guardian-bottom-nav')),
-    matching: find.bySemanticsLabel(label),
+    matching: find.text(label),
   );
   expect(finder, findsOneWidget, reason: label);
-  return tester.widget<Semantics>(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+SemanticsNode _navSemantics(WidgetTester tester, String label) {
+  final finder = find.semantics.byLabel(
+    RegExp('^${RegExp.escape(label)}\\nTab '),
+  );
+  expect(finder, findsOneWidget, reason: label);
+  return finder.evaluate().single;
 }
 
 GuardianHomeViewModel _makeViewModel({
@@ -311,22 +338,28 @@ GuardianHomeViewModel _makeViewModel({
   );
 }
 
-Map<String, WidgetBuilder> _routes(GuardianHomeViewModel viewModel) =>
-    <String, WidgetBuilder>{
-      '/home-responsavel': (_) => GuardianHomeScreen(viewModel: viewModel),
-      for (final entry in <String, String>{
-        '/atividades': 'Atividades',
-        '/rotina': 'Rotina',
-        '/progresso': 'Progresso',
-        '/perfil': 'Perfil',
-        '/historico': 'Histórico',
-        '/preferencias-sensoriais': 'Preferências sensoriais',
-      }.entries)
-        entry.key: (_) => Scaffold(body: Text('Destino: ${entry.value}')),
-      '/selecao-perfil': (_) => const Scaffold(
-            body: Text('Destino: Seleção de perfil'),
-          ),
-    };
+Map<String, WidgetBuilder> _routes(GuardianHomeViewModel viewModel) {
+  final routes = <String, WidgetBuilder>{
+    for (final entry in <String, String>{
+      '/atividades': 'Atividades',
+      '/rotina': 'Rotina',
+      '/progresso': 'Progresso',
+      '/perfil': 'Perfil',
+      '/historico': 'Histórico',
+      '/preferencias-sensoriais': 'Preferências sensoriais',
+    }.entries)
+      entry.key: (_) => Scaffold(body: Text('Destino: ${entry.value}')),
+    '/selecao-perfil': (_) => const Scaffold(
+          body: Text('Destino: Seleção de perfil'),
+        ),
+  };
+  routes['/home-responsavel'] = (_) => NinhoAppShell(
+        profile: ShellProfile.guardian,
+        home: GuardianHomeScreen(viewModel: viewModel),
+        tabRoutes: routes,
+      );
+  return routes;
+}
 
 Future<void> _pumpScreen(
   WidgetTester tester,

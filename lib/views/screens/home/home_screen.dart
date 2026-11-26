@@ -9,44 +9,12 @@ import '../../../viewmodels/home_view_model.dart';
 
 const double _contentMaxWidth = 640;
 
-class _NavItem {
-  const _NavItem(this.icon, this.selectedIcon, this.label, this.route);
-
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-  final String route;
-}
-
-const List<_NavItem> _navItems = <_NavItem>[
-  _NavItem(Icons.home_outlined, Icons.home, 'Início', '/home'),
-  _NavItem(
-    Icons.grid_view_outlined,
-    Icons.grid_view_rounded,
-    'Atividades',
-    '/atividades',
-  ),
-  _NavItem(
-    Icons.calendar_month_outlined,
-    Icons.calendar_month,
-    'Rotina',
-    '/rotina',
-  ),
-  _NavItem(
-    Icons.trending_up_outlined,
-    Icons.trending_up,
-    'Progresso',
-    '/progresso',
-  ),
-  _NavItem(Icons.person_outline, Icons.person, 'Perfil', '/perfil'),
-];
-
 IconData _categoryIcon(HomeCategory category) => switch (category) {
-      HomeCategory.attention => Icons.center_focus_strong_outlined,
-      HomeCategory.memory => Icons.psychology_outlined,
-      HomeCategory.emotions => Icons.sentiment_satisfied_outlined,
-      HomeCategory.communication => Icons.chat_bubble_outline,
-    };
+  HomeCategory.attention => Icons.center_focus_strong_outlined,
+  HomeCategory.memory => Icons.psychology_outlined,
+  HomeCategory.emotions => Icons.sentiment_satisfied_outlined,
+  HomeCategory.communication => Icons.chat_bubble_outline,
+};
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.viewModel});
@@ -91,13 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: colors.surface,
         automaticallyImplyLeading: false,
-        title: Semantics(
-          header: true,
-          child: const Text('Ninho'),
-        ),
+        title: Semantics(header: true, child: const Text('Ninho')),
       ),
       body: SafeArea(child: _buildBody(viewModel, theme)),
-      bottomNavigationBar: _buildBottomNavigation(colors, theme.textTheme),
     );
   }
 
@@ -262,7 +226,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(viewModel.headline, style: textTheme.headlineSmall),
+                    child: Text(
+                      viewModel.headline,
+                      style: textTheme.headlineSmall,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text('O que vamos fazer hoje?', style: textTheme.bodyMedium),
@@ -337,7 +304,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double _suggestionCardWidth(double availableWidth) {
-    final contentWidth = (availableWidth > _contentMaxWidth
+    final contentWidth =
+        (availableWidth > _contentMaxWidth
             ? _contentMaxWidth
             : availableWidth) -
         AppSpacing.lg * 2;
@@ -347,8 +315,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final columns = contentWidth >= fourColumns
         ? 4
         : contentWidth >= twoColumns
-            ? 2
-            : 1;
+        ? 2
+        : 1;
     return (contentWidth - AppSpacing.sm * (columns - 1)) / columns;
   }
 
@@ -430,10 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      activity.title,
-                      style: textTheme.titleSmall,
-                    ),
+                    Text(activity.title, style: textTheme.titleSmall),
                     const SizedBox(height: AppSpacing.xs),
                     Text(activity.subtitle, style: textTheme.bodySmall),
                     const SizedBox(height: AppSpacing.xs),
@@ -547,115 +512,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomNavigation(ColorScheme colors, TextTheme textTheme) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth - AppSpacing.xs * 2;
-        final perItem = availableWidth / _navItems.length;
-        final itemWidth = perItem < 66 ? 66.0 : perItem;
-
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceContainer,
-            border: Border(top: BorderSide(color: colors.outlineVariant)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.xs,
-                horizontal: AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  for (var index = 0; index < _navItems.length; index++)
-                    SizedBox(
-                      width: itemWidth,
-                      child: _buildNavigationItem(
-                        _navItems[index],
-                        selected: index == 0,
-                        colors: colors,
-                        textTheme: textTheme,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _returnHome() {
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
-  }
-
-  Widget _buildNavigationItem(
-    _NavItem item, {
-    required bool selected,
-    required ColorScheme colors,
-    required TextTheme textTheme,
-  }) {
-    // onSecondaryContainer stays legible over the selected container in both
-    // the soft and the high-contrast themes (WCAG 1.4.3).
-    final foreground =
-        selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
-    final activate = selected ? _returnHome : () => _openRoute(item.route);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.label,
-      onTap: activate,
-      child: ExcludeSemantics(
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: activate,
-            child: Container(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minimumTouchTarget + 8,
-              ),
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.xs,
-                horizontal: 2,
-              ),
-              decoration: selected
-                  ? BoxDecoration(
-                      color: colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                    )
-                  : null,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    selected ? item.selectedIcon : item.icon,
-                    color: foreground,
-                    size: 24,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: textTheme.labelSmall?.copyWith(color: foreground),
-                    textAlign: TextAlign.center,
-                    maxLines: 3,
-                    overflow: TextOverflow.clip,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

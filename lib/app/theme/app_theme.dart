@@ -105,6 +105,7 @@ abstract final class AppTheme {
 
     return base.copyWith(
       textTheme: textTheme,
+      navigationBarTheme: _navigationBarTheme(colorScheme, textTheme),
       filledButtonTheme: FilledButtonThemeData(
         style:
             FilledButton.styleFrom(
@@ -313,6 +314,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: Colors.white,
       canvasColor: Colors.white,
       textTheme: textTheme,
+      navigationBarTheme: _navigationBarTheme(colorScheme, textTheme),
       iconTheme: const IconThemeData(color: Colors.black),
       filledButtonTheme: FilledButtonThemeData(
         style:
@@ -461,6 +463,40 @@ abstract final class AppTheme {
         borderRadius: BorderRadius.circular(AppSizes.progressHeight / 2),
       ),
       dividerTheme: const DividerThemeData(color: Colors.black, thickness: 1),
+    );
+  }
+
+  static NavigationBarThemeData _navigationBarTheme(
+    ColorScheme colors,
+    TextTheme textTheme,
+  ) {
+    final labelStyle = textTheme.labelSmall ?? const TextStyle(fontSize: 12);
+
+    return NavigationBarThemeData(
+      backgroundColor: colors.surfaceContainer,
+      indicatorColor: colors.secondaryContainer,
+      indicatorShape: const StadiumBorder(),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
+        final selected = states.contains(WidgetState.selected);
+        return labelStyle.copyWith(
+          color: selected
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant,
+        );
+      }),
+      overlayColor: _buttonOverlay(colors.onSurfaceVariant),
     );
   }
 

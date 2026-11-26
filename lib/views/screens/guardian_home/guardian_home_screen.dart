@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
-import '../../../core/design_system/ninho_focus_ring.dart';
 import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/guardian_home_summary.dart';
@@ -10,7 +9,6 @@ import '../../../viewmodels/guardian_home_view_model.dart';
 
 const double _contentMaxWidth = 640;
 const String _profileSwitchPlaceholder = '/selecao-perfil';
-const String _homeRoute = '/home-responsavel';
 
 String _quickAccessRoute(GuardianQuickAccessKind kind) => switch (kind) {
       GuardianQuickAccessKind.history => '/historico',
@@ -32,33 +30,6 @@ IconData _quickAccessIcon(GuardianQuickAccessKind kind) => switch (kind) {
       GuardianQuickAccessKind.preferences => Icons.tune_outlined,
     };
 
-class _NavItem {
-  const _NavItem(this.icon, this.selectedIcon, this.label, this.route);
-
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-  final String route;
-}
-
-const List<_NavItem> _navItems = <_NavItem>[
-  _NavItem(Icons.home_outlined, Icons.home, 'Início', _homeRoute),
-  _NavItem(
-    Icons.grid_view_outlined,
-    Icons.grid_view_rounded,
-    'Atividades',
-    '/atividades',
-  ),
-  _NavItem(
-    Icons.calendar_month_outlined,
-    Icons.calendar_month,
-    'Rotina',
-    '/rotina',
-  ),
-  _NavItem(Icons.trending_up_outlined, Icons.trending_up, 'Progresso', '/progresso'),
-  _NavItem(Icons.person_outline, Icons.person, 'Perfil', '/perfil'),
-];
-
 class GuardianHomeScreen extends StatefulWidget {
   const GuardianHomeScreen({super.key, required this.viewModel});
 
@@ -69,11 +40,6 @@ class GuardianHomeScreen extends StatefulWidget {
 }
 
 class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
-  final List<FocusNode> _navigationFocusNodes = List<FocusNode>.generate(
-    _navItems.length,
-    (_) => FocusNode(),
-  );
-
   @override
   void initState() {
     super.initState();
@@ -85,9 +51,6 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.viewModel.dispose();
-    for (final node in _navigationFocusNodes) {
-      node.dispose();
-    }
     super.dispose();
   }
 
@@ -97,16 +60,6 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
 
   void _openRoute(String route) {
     if (mounted) Navigator.of(context).pushNamed(route);
-  }
-
-  void _returnHome() {
-    // Keep the guardian Home as the destination: the splash replaces its route,
-    // so the first route in the stack can be login or the child's Home.
-    if (mounted) {
-      Navigator.of(context).popUntil(
-        (route) => route.settings.name == _homeRoute,
-      );
-    }
   }
 
   @override
@@ -125,7 +78,6 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
         ),
       ),
       body: SafeArea(child: _buildBody(widget.viewModel, theme)),
-      bottomNavigationBar: _buildBottomNavigation(colors, theme.textTheme),
     );
   }
 
@@ -628,114 +580,4 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     );
   }
 
-  Widget _buildBottomNavigation(ColorScheme colors, TextTheme textTheme) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth - AppSpacing.xs * 2;
-        final perItem = availableWidth / _navItems.length;
-        final itemWidth = perItem < 66 ? 66.0 : perItem;
-
-        return DecoratedBox(
-          key: const Key('guardian-bottom-nav'),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainer,
-            border: Border(top: BorderSide(color: colors.outlineVariant)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.xs,
-                horizontal: AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  for (var index = 0; index < _navItems.length; index++)
-                    SizedBox(
-                      width: itemWidth,
-                      child: _buildNavigationItem(
-                        _navItems[index],
-                        index: index,
-                        selected: index == 0,
-                        colors: colors,
-                        textTheme: textTheme,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildNavigationItem(
-    _NavItem item, {
-    required int index,
-    required bool selected,
-    required ColorScheme colors,
-    required TextTheme textTheme,
-  }) {
-    final foreground =
-        selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
-    final activate = selected ? _returnHome : () => _openRoute(item.route);
-    final focusNode = _navigationFocusNodes[index];
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.label,
-      onTap: activate,
-      child: ExcludeSemantics(
-        child: NinhoFocusRing(
-          focusNode: focusNode,
-          borderRadius: AppRadius.xl,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              focusNode: focusNode,
-              focusColor: colors.primary,
-              onTap: activate,
-              child: Container(
-                constraints: const BoxConstraints(
-                  minHeight: AppSizes.minimumTouchTarget + 8,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppSpacing.xs,
-                  horizontal: 2,
-                ),
-                decoration: selected
-                    ? BoxDecoration(
-                        color: colors.secondaryContainer,
-                        borderRadius: BorderRadius.circular(AppRadius.xl),
-                      )
-                    : null,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      selected ? item.selectedIcon : item.icon,
-                      color: foreground,
-                      size: 24,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.label,
-                      style: textTheme.labelSmall?.copyWith(color: foreground),
-                      textAlign: TextAlign.center,
-                      maxLines: 3,
-                      overflow: TextOverflow.clip,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
