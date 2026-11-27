@@ -10,7 +10,7 @@ import 'package:ninho/models/repositories/activity_repository.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
-import 'package:ninho/models/repositories/routine_draft_repository.dart';
+import 'package:ninho/models/repositories/routine_repository.dart';
 import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
@@ -36,6 +36,44 @@ void main() {
     await tester.tap(addButton);
     await tester.pumpAndSettle();
 
+    expect(routine.activityIds, <String>['pares']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Adicionar à rotina reflete na rotina e na Home', (tester) async {
+    final routine = await _pumpApp(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    navigator.pushNamed('/atividade', arguments: 'pares');
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Adicionar à rotina');
+
+    navigator.pushNamed('/rotina');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha rotina · no seu ritmo'), findsOneWidget);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(
+      find.text('0 de 1 etapas concluídas no seu ritmo'),
+      findsOneWidget,
+    );
+
+    await _tapText(
+      tester,
+      'Encontre os Pares. Não concluída. Toque para concluir.',
+      semantics: true,
+    );
+
+    expect(
+      find.text('1 de 1 etapas concluídas no seu ritmo'),
+      findsOneWidget,
+    );
+
+    navigator.pushNamed('/home');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+    expect(find.text('1 de 1 etapas concluídas'), findsOneWidget);
     expect(routine.activityIds, <String>['pares']);
     expect(tester.takeException(), isNull);
   });
@@ -133,7 +171,7 @@ void main() {
   });
 }
 
-Future<InMemoryRoutineDraftRepository> _pumpApp(
+Future<InMemoryRoutineRepository> _pumpApp(
   WidgetTester tester, {
   void Function(SensoryPreferencesViewModel)? onReady,
 }) async {
@@ -144,7 +182,7 @@ Future<InMemoryRoutineDraftRepository> _pumpApp(
   await preferencesViewModel.load();
   onReady?.call(preferencesViewModel);
 
-  final routine = InMemoryRoutineDraftRepository();
+  final routine = InMemoryRoutineRepository();
   await tester.pumpWidget(
     NinhoApp(
       startupRepository: _PendingStartupRepository(),
@@ -153,12 +191,24 @@ Future<InMemoryRoutineDraftRepository> _pumpApp(
       childProfileRepository: _FakeChildProfileRepository(),
       sensoryPreferencesViewModel: preferencesViewModel,
       activityRepository: const InMemoryActivityRepository(),
-      routineDraftRepository: routine,
+      routineRepository: routine,
     ),
   );
   await tester.pump(const Duration(milliseconds: 1));
   await tester.pump(const Duration(seconds: 2));
   return routine;
+}
+
+Future<void> _tapText(
+  WidgetTester tester,
+  String label, {
+  bool semantics = false,
+}) async {
+  final finder = semantics ? find.bySemanticsLabel(label) : find.text(label);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
 }
 
 class _FakeSensoryPreferencesRepository implements SensoryPreferencesRepository {

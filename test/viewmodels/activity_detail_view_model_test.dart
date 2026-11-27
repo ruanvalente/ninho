@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/routine.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
-import 'package:ninho/models/repositories/routine_draft_repository.dart';
+import 'package:ninho/models/repositories/routine_repository.dart';
 import 'package:ninho/viewmodels/activity_detail_view_model.dart';
 
 void main() {
@@ -21,7 +22,7 @@ void main() {
   });
 
   test('Carrega os detalhes e reconhece atividade já na rotina', () async {
-    final routine = _FakeRoutineDraftRepository(isContained: true);
+    final routine = _FakeRoutineRepository(isContained: true);
     final viewModel = _makeViewModel(routineRepository: routine);
     addTearDown(viewModel.dispose);
 
@@ -80,7 +81,7 @@ void main() {
   });
 
   test('Adicionar à rotina confirma e evita duplicata', () async {
-    final routine = _FakeRoutineDraftRepository();
+    final routine = _FakeRoutineRepository();
     final viewModel = _makeViewModel(routineRepository: routine);
     addTearDown(viewModel.dispose);
     await viewModel.load();
@@ -95,7 +96,7 @@ void main() {
   });
 
   test('Falha ao adicionar mantém mensagem humana e permite repetir', () async {
-    final routine = _FakeRoutineDraftRepository(shouldFail: true);
+    final routine = _FakeRoutineRepository(shouldFail: true);
     final viewModel = _makeViewModel(routineRepository: routine);
     addTearDown(viewModel.dispose);
     await viewModel.load();
@@ -134,7 +135,7 @@ void main() {
 
   test('Falha ao consultar a rotina não impede a exibição dos detalhes', () async {
     final viewModel = _makeViewModel(
-      routineRepository: _FakeRoutineDraftRepository(shouldFail: true),
+      routineRepository: _FakeRoutineRepository(shouldFail: true),
     );
     addTearDown(viewModel.dispose);
 
@@ -152,7 +153,7 @@ void main() {
     final containsCompleter = Completer<bool>();
     final viewModel = _makeViewModel(
       activityRepository: _FakeActivityRepository(completer: activityCompleter),
-      routineRepository: _FakeRoutineDraftRepository(
+      routineRepository: _FakeRoutineRepository(
         containsCompleter: containsCompleter,
       ),
     );
@@ -169,7 +170,7 @@ void main() {
   });
 
   test('Resultado de adição após dispose é ignorado', () async {
-    final routine = _FakeRoutineDraftRepository(completer: Completer<void>());
+    final routine = _FakeRoutineRepository(completer: Completer<void>());
     final viewModel = _makeViewModel(routineRepository: routine);
     await viewModel.load();
 
@@ -185,11 +186,11 @@ void main() {
 
 ActivityDetailViewModel _makeViewModel({
   ActivityRepository? activityRepository,
-  RoutineDraftRepository? routineRepository,
+  RoutineRepository? routineRepository,
 }) {
   return ActivityDetailViewModel(
     activityRepository: activityRepository ?? _FakeActivityRepository(),
-    routineRepository: routineRepository ?? _FakeRoutineDraftRepository(),
+    routineRepository: routineRepository ?? _FakeRoutineRepository(),
     activityId: 'pares',
   );
 }
@@ -219,8 +220,8 @@ class _FakeActivityRepository implements ActivityRepository {
   }
 }
 
-class _FakeRoutineDraftRepository implements RoutineDraftRepository {
-  _FakeRoutineDraftRepository({
+class _FakeRoutineRepository implements RoutineRepository {
+  _FakeRoutineRepository({
     this.isContained = false,
     this.shouldFail = false,
     this.completer,
@@ -234,6 +235,26 @@ class _FakeRoutineDraftRepository implements RoutineDraftRepository {
   final List<String> added = <String>[];
 
   @override
+  Future<RoutineSnapshot> load() async => RoutineSnapshot(
+        routine: isContained
+            ? Routine(
+                name: 'Minha rotina',
+                description: '',
+                steps: <RoutineStep>[
+                  RoutineStep(id: 'pares', title: 'Encontre os Pares'),
+                ],
+              )
+            : null,
+        dayProgress: RoutineDayProgress(date: DateTime(2026, 11, 27)),
+      );
+
+  @override
+  Future<void> save(Routine routine) async {}
+
+  @override
+  Future<void> setStepCompleted(String stepId, {required bool completed}) async {}
+
+  @override
   Future<bool> contains(String activityId) async {
     if (containsCompleter != null) return containsCompleter!.future;
     if (shouldFail) throw Exception('.storage');
@@ -241,7 +262,7 @@ class _FakeRoutineDraftRepository implements RoutineDraftRepository {
   }
 
   @override
-  Future<void> addActivity(String activityId) async {
+  Future<void> addActivity(String activityId, {String? title}) async {
     if (completer != null) return completer!.future;
     if (shouldFail) throw Exception('.storage');
     added.add(activityId);

@@ -91,4 +91,12 @@ class HomeSummary {
       continueActivity == null &&
       suggestions.isEmpty &&
       achievement == null;
+
+  /// Keeps the other calm cards while replacing only the routine read model.
+  HomeSummary copyWithRoutine(HomeRoutineProgress? progress) => HomeSummary(
+        routine: progress,
+        continueActivity: continueActivity,
+        suggestions: suggestions,
+        achievement: achievement,
+      );
 }

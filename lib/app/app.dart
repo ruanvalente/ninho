@@ -11,7 +11,7 @@ import '../models/repositories/child_profile_repository.dart';
 import '../models/repositories/guardian_home_repository.dart';
 import '../models/repositories/home_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
-import '../models/repositories/routine_draft_repository.dart';
+import '../models/repositories/routine_repository.dart';
 import '../models/repositories/startup_repository.dart';
 import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/activity_detail_view_model.dart';
@@ -23,6 +23,8 @@ import '../viewmodels/home_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
+import '../viewmodels/routine_editor_view_model.dart';
+import '../viewmodels/routine_view_model.dart';
 import '../viewmodels/sensory_preferences_view_model.dart';
 import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
@@ -37,6 +39,8 @@ import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
 import '../views/screens/profile_selection/profile_selection_screen.dart';
+import '../views/screens/routine/routine_editor_screen.dart';
+import '../views/screens/routine/routine_screen.dart';
 import '../views/screens/sensory_preferences/sensory_preferences_screen.dart';
 import '../views/screens/signup/sign_up_screen.dart';
 import '../views/screens/splash/splash_screen.dart';
@@ -56,14 +60,15 @@ class NinhoApp extends StatelessWidget {
     HomeRepository? homeRepository,
     GuardianHomeRepository? guardianHomeRepository,
     ActivityRepository? activityRepository,
-    RoutineDraftRepository? routineDraftRepository,
-  }) : _homeRepository = homeRepository ?? const InMemoryHomeRepository(),
+    RoutineRepository? routineRepository,
+  }) : _routineRepository = routineRepository ?? const DefaultRoutineRepository(),
+       _homeRepository = homeRepository ?? InMemoryHomeRepository(
+             routineRepository: routineRepository ?? const DefaultRoutineRepository(),
+           ),
        _guardianHomeRepository =
            guardianHomeRepository ?? const InMemoryGuardianHomeRepository(),
        _activityRepository =
-           activityRepository ?? const InMemoryActivityRepository(),
-       _routineDraftRepository =
-           routineDraftRepository ?? InMemoryRoutineDraftRepository();
+           activityRepository ?? const InMemoryActivityRepository();
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
@@ -73,7 +78,7 @@ class NinhoApp extends StatelessWidget {
   final HomeRepository _homeRepository;
   final GuardianHomeRepository _guardianHomeRepository;
   final ActivityRepository _activityRepository;
-  final RoutineDraftRepository _routineDraftRepository;
+  final RoutineRepository _routineRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +92,16 @@ class NinhoApp extends StatelessWidget {
             return ActivityDetailScreen(
               viewModel: ActivityDetailViewModel(
                 activityRepository: _activityRepository,
-                routineRepository: _routineDraftRepository,
+                routineRepository: _routineRepository,
                 activityId: arguments is String ? arguments : '',
               ),
             );
           },
           '/atividades': (_) =>
               _ActivitiesRoute(repository: _activityRepository),
-          '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
+          '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
+          '/criar-rotina': (_) =>
+              _RoutineEditorRoute(repository: _routineRepository),
           '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
           '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
           '/selecao-perfil': (_) =>
@@ -251,4 +258,40 @@ class _ActivityExecutionRouteState extends State<_ActivityExecutionRoute> {
     _viewModel.dispose();
     super.dispose();
   }
+}
+
+/// Keeps the routine ViewModels alive across theme/MediaQuery rebuilds.
+class _RoutineRoute extends StatefulWidget {
+  const _RoutineRoute({required this.repository});
+
+  final RoutineRepository repository;
+
+  @override
+  State<_RoutineRoute> createState() => _RoutineRouteState();
+}
+
+class _RoutineRouteState extends State<_RoutineRoute> {
+  late final RoutineViewModel _viewModel =
+      RoutineViewModel(repository: widget.repository);
+
+  @override
+  Widget build(BuildContext context) => RoutineScreen(viewModel: _viewModel);
+}
+
+class _RoutineEditorRoute extends StatefulWidget {
+  const _RoutineEditorRoute({required this.repository});
+
+  final RoutineRepository repository;
+
+  @override
+  State<_RoutineEditorRoute> createState() => _RoutineEditorRouteState();
+}
+
+class _RoutineEditorRouteState extends State<_RoutineEditorRoute> {
+  late final RoutineEditorViewModel _viewModel =
+      RoutineEditorViewModel(repository: widget.repository);
+
+  @override
+  Widget build(BuildContext context) =>
+      RoutineEditorScreen(viewModel: _viewModel);
 }
