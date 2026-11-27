@@ -48,7 +48,33 @@ void main() {
     await _tap(tester, find.text('Concluir atividade'));
 
     expect(find.text('Você completou a atividade.'), findsOneWidget);
-    expect(find.text('Voltar'), findsOneWidget);
+    expect(find.text('Brincadeira concluída com serenidade'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Brincadeira concluída com serenidade'),
+      findsOneWidget,
+    );
+    final announcement = tester.widget<Semantics>(
+      find.bySemanticsLabel(
+        'Você completou a atividade. Cada passo no seu ritmo já é uma conquista.',
+      ),
+    );
+    expect(announcement.properties.liveRegion, isTrue);
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'resultado-atividade',
+    );
+    expect(find.text('Memórias da brincadeira'), findsOneWidget);
+    expect(find.text('Tempo no seu ritmo'), findsOneWidget);
+    expect(find.text('Etapas percorridas'), findsOneWidget);
+    expect(find.text('3 de 3'), findsOneWidget);
+    expect(find.text('Sem contagem de erros'), findsOneWidget);
+    expect(find.text('Fazer novamente'), findsOneWidget);
+    expect(find.text('Voltar para atividades'), findsOneWidget);
+    expect(find.textContaining('clínico'), findsNothing);
+    expect(find.textContaining('diagnóstico'), findsNothing);
+    expect(find.textContaining('pontuação'), findsNothing);
+    expect(find.textContaining('acertos'), findsNothing);
+    expect(find.textContaining('tentativas'), findsNothing);
     expect(viewModel.session, isNotNull);
     expect(viewModel.session!.completedSteps, 3);
 
@@ -56,6 +82,92 @@ void main() {
 
     expect(find.text('Detalhe da atividade'), findsOneWidget);
     expect(find.text('Sair da atividade?'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Celebração mostra o tempo real da sessão', (tester) async {
+    final startedAt = DateTime.utc(2026, 11, 27, 10);
+    var now = startedAt;
+    final viewModel = _makeViewModel(now: () => now);
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Entendi, continuar'));
+    now = startedAt.add(const Duration(minutes: 3));
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('3 min'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tempo no seu ritmo: 3 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Menos de um minuto é apresentado sem arredondar para cima',
+      (tester) async {
+    final startedAt = DateTime.utc(2026, 11, 27, 10);
+    var now = startedAt;
+    final viewModel = _makeViewModel(now: () => now);
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Entendi, continuar'));
+    now = startedAt.add(const Duration(seconds: 59));
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('menos de 1 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Um minuto completo é apresentado como 1 min', (tester) async {
+    final startedAt = DateTime.utc(2026, 11, 27, 10);
+    var now = startedAt;
+    final viewModel = _makeViewModel(now: () => now);
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Entendi, continuar'));
+    now = startedAt.add(const Duration(minutes: 1));
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('1 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fazer novamente reinicia a sessão sem trocar de tela',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Concluir atividade'));
+    await _tap(tester, find.text('Fazer novamente'));
+
+    expect(find.text('Etapa 1'), findsOneWidget);
+    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Você completou a atividade.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Voltar para atividades devolve o resultado ao detalhe',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    late Future<bool?> executionResult;
+    await _pumpScreen(
+      tester,
+      viewModel,
+      onPushed: (result) => executionResult = result,
+    );
+
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Entendi, continuar'));
+    await _tap(tester, find.text('Concluir atividade'));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    await _tap(tester, find.text('Voltar para atividades'));
+
+    expect(await executionResult, isTrue);
+    expect(find.text('Detalhe da atividade'), findsOneWidget);
+    expect(find.text('Você completou a atividade.'), findsNothing);
+    expect(navigator.canPop(), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -243,6 +355,7 @@ Future<void> _pumpScreen(
   WidgetTester tester,
   ActivitySessionViewModel viewModel, {
   bool settle = true,
+  void Function(Future<bool?> result)? onPushed,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -254,8 +367,12 @@ Future<void> _pumpScreen(
       },
     ),
   );
+  addTearDown(viewModel.dispose);
   await tester.pump();
-  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/execucao');
+  final result = tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed<bool>('/execucao');
+  onPushed?.call(result);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   if (settle) await tester.pumpAndSettle();
@@ -270,10 +387,12 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 ActivitySessionViewModel _makeViewModel({
   ActivityRepository? activityRepository,
+  DateTime Function()? now,
 }) {
   return ActivitySessionViewModel(
     activityRepository: activityRepository ?? const InMemoryActivityRepository(),
     activityId: 'pares',
+    now: now,
   );
 }
 

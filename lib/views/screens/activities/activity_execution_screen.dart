@@ -6,9 +6,11 @@ import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
+import '../../../models/entities/activity_session.dart';
 import '../../../viewmodels/activity_session_view_model.dart';
 
 const double _executionMaxWidth = 560;
+const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
 
 /// Distraction-free execution of one activity, outside the persistent shell.
 class ActivityExecutionScreen extends StatefulWidget {
@@ -29,6 +31,8 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   final FocusNode _confirmExitFocusNode = FocusNode(
     debugLabel: 'confirmar-saida-atividade',
   );
+  final FocusNode _resultFocusNode = FocusNode(debugLabel: 'resultado-atividade');
+  bool _resultFocusRequested = false;
 
   @override
   void initState() {
@@ -40,21 +44,38 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   @override
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
-    widget.viewModel.dispose();
     _exitFocusNode.dispose();
     _continueFocusNode.dispose();
     _confirmExitFocusNode.dispose();
+    _resultFocusNode.dispose();
     super.dispose();
   }
 
   void _onViewModelChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (widget.viewModel.status == ActivitySessionStatus.completed &&
+        !_resultFocusRequested) {
+      _resultFocusRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _resultFocusNode.requestFocus();
+      });
+    }
   }
 
   void _advance() => widget.viewModel.advanceStep();
 
   void _back() {
     if (mounted) Navigator.of(context).pop();
+  }
+
+  void _restart() {
+    _resultFocusRequested = false;
+    widget.viewModel.load();
+  }
+
+  void _backToActivities() {
+    if (mounted) Navigator.of(context, rootNavigator: true).pop(true);
   }
 
   bool get _hasProgressToLose {
@@ -260,15 +281,191 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   }
 
   Widget _buildCompleted(ThemeData theme) {
-    return _buildStatusCard(
-      theme: theme,
-      icon: Icons.check_circle_outlined,
-      iconColor: theme.colorScheme.primary,
-      title: 'Você completou a atividade.',
-      message: 'Cada passo no seu ritmo já é uma conquista.',
-      actionLabel: 'Voltar',
-      onAction: _back,
+    final session = widget.viewModel.session;
+    if (session == null) return _buildLoading(theme);
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                container: true,
+                liveRegion: true,
+                label: 'Você completou a atividade. Cada passo no seu ritmo já é uma conquista.',
+                child: SizedBox.shrink(),
+              ),
+              _buildCompletionBadge(theme),
+              const SizedBox(height: AppSpacing.md),
+              Focus(
+                focusNode: _resultFocusNode,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Você completou a atividade.',
+                    style: theme.textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Cada passo no seu ritmo já é uma conquista.',
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _buildMemoriesCard(theme: theme, session: session),
+              const SizedBox(height: AppSpacing.xl),
+              NinhoButton(
+                label: 'Fazer novamente',
+                icon: Icons.replay_rounded,
+                onPressed: _restart,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              NinhoButton(
+                label: 'Voltar para atividades',
+                variant: NinhoButtonVariant.secondary,
+                icon: Icons.arrow_back_rounded,
+                onPressed: _backToActivities,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
+  }
+
+  Widget _buildCompletionBadge(ThemeData theme) {
+    return Semantics(
+      container: true,
+      label: _completionBadgeLabel,
+      child: ExcludeSemantics(
+        child: Align(
+          alignment: AlignmentDirectional.center,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.full),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.spa_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    _completionBadgeLabel,
+                    maxLines: 2,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMemoriesCard({
+    required ThemeData theme,
+    required ActivitySession session,
+  }) {
+    return NinhoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Memórias da brincadeira',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _buildMemory(
+            theme: theme,
+            icon: Icons.hourglass_top_outlined,
+            label: 'Tempo no seu ritmo',
+            value: _formatElapsed(session.elapsed),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildMemory(
+            theme: theme,
+            icon: Icons.check_circle_outlined,
+            label: 'Etapas percorridas',
+            value: '${session.completedSteps} de ${session.totalSteps}',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildMemory(
+            theme: theme,
+            icon: Icons.spa_outlined,
+            label: 'Sem contagem de erros',
+            value: 'Só o seu compasso importa aqui',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMemory({
+    required ThemeData theme,
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    final colors = theme.colorScheme;
+
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(icon, size: 20, color: colors.primary),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: theme.textTheme.labelLarge),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(value, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatElapsed(Duration elapsed) {
+    final minutes = elapsed.inMinutes;
+    return minutes < 1 ? 'menos de 1 min' : '$minutes min';
   }
 
   Widget _buildStatusCard({

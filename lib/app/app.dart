@@ -245,4 +245,10 @@ class _ActivityExecutionRouteState extends State<_ActivityExecutionRoute> {
   @override
   Widget build(BuildContext context) =>
       ActivityExecutionScreen(viewModel: _viewModel);
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
 }

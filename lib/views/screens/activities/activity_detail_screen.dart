@@ -37,11 +37,11 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     if (mounted) setState(() {});
   }
 
-  void _openExecution(Activity activity) {
-    if (mounted) {
-      Navigator.of(context, rootNavigator: true)
-          .pushNamed('/execucao-atividade', arguments: activity.id);
-    }
+  Future<void> _openExecution(Activity activity) async {
+    if (!mounted) return;
+    final completed = await Navigator.of(context, rootNavigator: true)
+        .pushNamed<bool>('/execucao-atividade', arguments: activity.id);
+    if (completed == true && mounted) _backToActivities();
   }
 
   void _backToActivities() {

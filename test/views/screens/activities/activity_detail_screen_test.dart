@@ -43,6 +43,17 @@ void main() {
     expect(find.text('Execução: pares'), findsOneWidget);
   });
 
+  testWidgets('Concluir a execução volta ao catálogo', (tester) async {
+    await _pumpScreen(tester, _makeViewModel(), completeExecution: true);
+
+    await _tap(tester, find.text('Começar atividade'));
+    await _tap(tester, find.text('Concluir execução'));
+
+    expect(find.text('Catálogo de destino'), findsOneWidget);
+    expect(find.text('Execução: pares'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Adicionar à rotina confirma e desabilita o CTA', (tester) async {
     final routine = InMemoryRoutineDraftRepository();
     await _pumpScreen(tester, _makeViewModel(routineRepository: routine));
@@ -161,6 +172,7 @@ Future<void> _pumpScreen(
   ActivityDetailViewModel viewModel, {
   Size? size,
   bool settle = true,
+  bool completeExecution = false,
 }) async {
   if (size != null) {
     tester.view.physicalSize = size;
@@ -180,9 +192,18 @@ Future<void> _pumpScreen(
       },
       onGenerateRoute: (settings) {
         if (settings.name != '/execucao-atividade') return null;
-        return MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            body: Text('Execução: ${settings.arguments}'),
+        return MaterialPageRoute<bool>(
+          builder: (context) => Scaffold(
+            body: Column(
+              children: [
+                Text('Execução: ${settings.arguments}'),
+                if (completeExecution)
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Concluir execução'),
+                  ),
+              ],
+            ),
           ),
         );
       },
