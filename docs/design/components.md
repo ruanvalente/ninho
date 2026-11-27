@@ -70,7 +70,8 @@ Mensagens em português brasileiro, sentence case, sem culpa (`PRODUCT.md` §38,
 ## 8. Implementação atual
 
 - Tokens de cor em `lib/app/theme/app_colors.dart`; radius, spacing e tamanhos de toque em `lib/core/design_system/tokens.dart`.
-- Temas de botões, campos, cards, switches, checkboxes e progresso em `lib/app/theme/app_theme.dart`, com indicador de foco persistente de 2px.
+- Temas de botões, campos, cards, switches, checkboxes, diálogos e progresso em `lib/app/theme/app_theme.dart`, com indicador de foco persistente de 2px. O `DialogThemeData` usa superfície clara, raio `lg`, borda sutil e título 700.
+- A confirmação de saída da atividade (issue #16) usa `AlertDialog` com papel de alerta, não dispensa ao tocar fora, prioriza **Continuar atividade** no foco e o devolve ao controle de origem ao cancelar.
 - Primitivos em `lib/core/design_system/`: `NinhoButton`, `NinhoTextField`, `NinhoCard`, `NinhoToggle`/`NinhoCheckbox` (`ninho_toggle.dart`), `NinhoProgress` e `NinhoFocusRing`.
 - Tipografia Plus Jakarta Sans declarada no tema; os arquivos das fontes ainda precisam ser incluídos no projeto.
 - `ActivityCard` implementado em `lib/views/widgets/activity_card.dart` (issue #13), com ícone de categoria e rótulo acessível; `RoutineCard` e `ProgressCard` seguem previstos para as issues de rotina/progresso.

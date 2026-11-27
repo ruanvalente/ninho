@@ -256,6 +256,7 @@ abstract final class AppTheme {
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
+      dialogTheme: _dialogTheme(colorScheme, textTheme),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primaryContainer,
         linearTrackColor: AppColors.surfaceContainerHigh,
@@ -456,6 +457,7 @@ abstract final class AppTheme {
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
+      dialogTheme: _dialogTheme(colorScheme, textTheme),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colorScheme.primaryContainer,
         linearTrackColor: colorScheme.surfaceContainerHigh,
@@ -463,6 +465,39 @@ abstract final class AppTheme {
         borderRadius: BorderRadius.circular(AppSizes.progressHeight / 2),
       ),
       dividerTheme: const DividerThemeData(color: Colors.black, thickness: 1),
+    );
+  }
+
+  static DialogThemeData _dialogTheme(
+    ColorScheme colors,
+    TextTheme textTheme,
+  ) {
+    return DialogThemeData(
+      backgroundColor: colors.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      titleTextStyle: textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: colors.onSurfaceVariant,
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
     );
   }
 
