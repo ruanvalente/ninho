@@ -20,7 +20,7 @@
 | `ChildProfile` | `id`, `name`, `ageRange`, `avatar`, `favoriteActivities`, `createdAt`, `updatedAt` | setup da issue #8 usa faixa aproximada no lugar de `birthDate`; sem campos médicos; pertence ao responsável (ADR-0006) |
 | `UserPreferences` (`SensoryPreferences` no MVP) | `soundMode`, `animationMode`, `feedbackMode`, `contrastMode`, `textSize` | implementada na issue #9; `animationMode` ∈ normal, reduzida (padrão), desativada; `textSize` ∈ normal, grande, muito grande; não clínica (ADR-0007) |
 | `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | implementada na issue #13; categorias abaixo |
-| `ActivitySession` | `id`, `activityId`, `startedAt`, `completedAt`, `duration`, `attempts`, `correctAnswers`, `totalQuestions`, `completed` | registro de participação; nunca nota clínica |
+| `ActivitySession` | `activity`, `startedAt`, `finishedAt`, `totalSteps`, `completedSteps` | implementada na issue #15 como registro não clínico de participação; sem acerto, pontuação, tentativas ou campos de `PRODUCT.md` §11.5 no MVP |
 | `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
 | `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
@@ -90,7 +90,14 @@
 - `ActivityRepository` também expõe `getActivityById(id)`, que devolve `null` para ids desconhecidos; a View nunca lê o repositório diretamente.
 - `RoutineDraftRepository` é um contrato temporário para a ação "Adicionar à rotina": `InMemoryRoutineDraftRepository` guarda apenas ids em memória, sem dados da criança, persistência ou histórico. As issues #18/#19 substituem a implementação sem alterar a tela de detalhe.
 - `ActivityDetailViewModel` expõe carregamento, sucesso, não encontrado e falha para os detalhes, e idle/salvando/salvo/falha para a inclusão na rotina; a nova tentativa chama `load()` novamente e as mensagens são humanas em pt-BR, sem detalhes técnicos.
-- `/atividade` mostra objetivo, instruções numeradas, categoria, dificuldade e duração; os CTAs levam a `/execucao-atividade` (placeholder até #15) e confirmam a inclusão na rotina. Não há linguagem clínica, prescrição, ranking nem comparação.
+- `/atividade` mostra objetivo, instruções numeradas, categoria, dificuldade e duração; os CTAs levam a `/execucao-atividade` e confirmam a inclusão na rotina. Não há linguagem clínica, prescrição, ranking nem comparação.
+
+### Execução da atividade (issue #15)
+
+- `ActivitySession` registra a atividade, início, fim, etapas concluídas e total de etapas. É um registro não clínico de participação, sem desempenho, acerto, comparação ou dado da criança.
+- `ActivitySessionViewModel` carrega a atividade via `ActivityRepository`, expõe `idle`, `loading`, `ready`, `completed`, `notFound` e `failure`, e avança uma instrução por vez; o relógio é injetável para testes. A conclusão da última etapa gera a sessão com tempo decorrido.
+- `/execucao-atividade` é uma rota raiz, fora do shell: a navegação inferior fica oculta para manter o foco. A tela reusa `NinhoProgress`, sem animações ou sons adicionais, e respeita as preferências sensoriais aplicadas globalmente.
+- O pedido de saída usa confirmação acessível com o texto de `PRODUCT.md` §40; a tela de resultado com tempo e métricas simples fica para #17.
 
 ## Persistência local
 

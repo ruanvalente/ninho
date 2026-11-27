@@ -39,7 +39,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   void _openExecution(Activity activity) {
     if (mounted) {
-      Navigator.of(context)
+      Navigator.of(context, rootNavigator: true)
           .pushNamed('/execucao-atividade', arguments: activity.id);
     }
   }

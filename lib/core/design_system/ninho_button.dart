@@ -13,6 +13,7 @@ class NinhoButton extends StatelessWidget {
     this.variant = NinhoButtonVariant.primary,
     this.isLoading = false,
     this.icon,
+    this.autofocus = false,
   });
 
   final String label;
@@ -21,6 +22,7 @@ class NinhoButton extends StatelessWidget {
   final NinhoButtonVariant variant;
   final bool isLoading;
   final IconData? icon;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -29,16 +31,19 @@ class NinhoButton extends StatelessWidget {
       NinhoButtonVariant.primary => FilledButton(
           onPressed: buttonCallback,
           focusNode: focusNode,
+          autofocus: autofocus,
           child: _buildChild(context),
         ),
       NinhoButtonVariant.secondary => OutlinedButton(
           onPressed: buttonCallback,
           focusNode: focusNode,
+          autofocus: autofocus,
           child: _buildChild(context),
         ),
       NinhoButtonVariant.ghost => TextButton(
           onPressed: buttonCallback,
           focusNode: focusNode,
+          autofocus: autofocus,
           child: _buildChild(context),
         ),
     };
