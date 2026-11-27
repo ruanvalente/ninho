@@ -1,17 +1,103 @@
-# ninho
+# Ninho
 
-A new Flutter project.
+Ninho é um aplicativo Flutter para apoiar a rotina visual de crianças e acompanhar atividades de forma serena. O foco é previsibilidade, baixa estimulação e acessibilidade. O produto **não** diagnostica, não classifica TEA, não prescreve atividades e não promete melhora clínica ([`PRODUCT.md`](PRODUCT.md) §4).
 
-## Getting Started
+## Estado atual
 
-This project is a starting point for a Flutter application.
+- Release: [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) (2026-11-27).
+- Branches: `develop` integra features via PR; `main` recebe releases.
+- Stack: Flutter/Dart (`sdk: ^3.14.0`), Material 3 com Design System **Serene Nest** e tipografia Plus Jakarta Sans.
+- Persistência: `shared_preferences` para flags, perfil mínimo, preferências sensoriais e rotina; Firebase Auth para autenticação; `cloud_firestore` fica isolado em datasource com regras travadas.
+- A configuração remota do Firebase ainda está pendente ([#40](https://github.com/ruanvalente/ninho/issues/40)): providers, OAuth e Firestore no console exigem decisão e aprovação do owner.
 
-A few resources to get you started if this is your first Flutter project:
+## Quick start
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Pré-requisitos:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Flutter SDK compatível com Dart `^3.14.0`.
+- Android SDK para builds Android; Xcode/macOS para builds iOS. O ambiente usado para esta release não tem Android SDK configurado.
+
+```sh
+git clone git@github.com:ruanvalente/ninho.git
+cd ninho
+flutter pub get
+flutter run
+```
+
+`firebase.json`, `android/app/google-services.json` e `ios/Runner/GoogleService-Info.plist` versionam apenas identificadores públicos. Nenhuma credencial, chave privada ou token deve entrar no repositório; veja [`docs/ai/security.md`](docs/ai/security.md).
+
+## Comandos
+
+| Comando | Descrição |
+| --- | --- |
+| `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
+| `flutter analyze` | Executa a análise estática do projeto. |
+| `flutter test` | Executa os testes unitários e de widget (369 testes na v0.2.0). |
+| `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
+| `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
+
+Não há formatter configurado: siga o estilo existente de cada arquivo.
+
+## Arquitetura
+
+O código segue MVVM ([ADR-0001](docs/adr/0001-mvvm-architecture.md), [`docs/architecture/layers.md`](docs/architecture/layers.md)):
+
+| Diretório | Papel |
+| --- | --- |
+| `lib/app/` | bootstrap, tema, rotas e wiring de dependências. |
+| `lib/core/` | primitivos reutilizados, sem regra de negócio. |
+| `lib/models/` | entidades, datasources, repositórios e regras puras. |
+| `lib/viewmodels/` | estado e ações da tela (`ChangeNotifier`). |
+| `lib/views/` | telas e widgets; apenas renderizam estado e encaminham eventos. |
+
+A navegação usa shell por perfil com bottom navigation contendo ícone **e** texto; no iOS a aba nativa usa `cupertino_native_better` ([ADR-0010](docs/adr/0010-liquid-glass-native-ios-tab-bar.md)). Visual, tokens, tipografia e componentes seguem [`DESIGN.md`](DESIGN.md) e [`docs/design/`](docs/design/).
+
+## Funcionalidades implementadas
+
+- Splash, onboarding, login/cadastro, recuperação de senha, seleção e setup de perfil.
+- Preferências sensoriais aplicadas de forma global (som, animação, feedback, contraste e texto).
+- Home da criança e Home do responsável.
+- Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.
+- Rotina visual diária: conclusão por data, criação/edição, reordenação e remoção de etapas, integração com "Adicionar à rotina" e card da Home ([ADR-0011](docs/adr/0011-single-local-routine-with-daily-completion.md)).
+- Cliente Firebase Auth com sessão inicial; regras do Firestore mantidas em modo travado.
+
+## Limites do MVP
+
+- Rotina única local: sem múltiplas rotinas, áudio, notificações ou sincronização remota.
+- Sem diagnóstico, classificação clínica, prescrição, promessa de melhora, ranking ou comparação entre crianças.
+- Dados de crianças minimizados, com LGPD desde o início e sem campos médicos desnecessários.
+- Conquistas e parte dos resumos ainda usam dados de demonstração.
+- A autenticação em dispositivo real depende da configuração remota pendente em [#40](https://github.com/ruanvalente/ninho/issues/40).
+
+## Documentação
+
+- Produto, escopo e voz: [`PRODUCT.md`](PRODUCT.md).
+- Visual e Design System: [`DESIGN.md`](DESIGN.md) e [`docs/design/`](docs/design/).
+- Arquitetura: [`docs/architecture/`](docs/architecture/).
+- Decisões: [`docs/adr/`](docs/adr/).
+- Regras para agentes e IA: [`AGENTS.md`](AGENTS.md), [`docs/ai/`](docs/ai/).
+- Plano e prioridades de issues: [`docs/plan/`](docs/plan/) e [GitHub Issues](https://github.com/ruanvalente/ninho/issues).
+
+## Releases e versionamento
+
+- Feature branch → PR para `develop`; release → merge de `develop` em `main`, seguido de tag e release no GitHub.
+- [v0.1.0](https://github.com/ruanvalente/ninho/releases/tag/v0.1.0) — MVP inicial.
+- [v0.2.0](https://github.com/ruanvalente/ninho/releases/tag/v0.2.0) — navegação por perfil, atividades, rotina diária e autenticação Firebase.
+- [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) — README do projeto, governança de atualização documental e sincronização do `pubspec.lock`.
+
+## Manutenção deste README
+
+Atualize este arquivo no **mesmo trabalho** que entrega a mudança, como parte do gate *Documentation* ([`docs/ai/workflow.md`](docs/ai/workflow.md) §8). Isso inclui, no mínimo:
+
+- nova tela, rota, feature ou mudança de comportamento visível;
+- mudança de comando, dependência, SDK ou configuração de build;
+- mudança de arquitetura, persistência ou autenticação (com ADR quando aplicável);
+- nova release, tag ou mudança relevante no status de uma issue;
+- mudança nos limites de produto, privacidade ou linguagem.
+
+Ao editar:
+
+- preserve fatos verificáveis — nomes, comandos, números, caminhos, links e condições;
+- não transforme incerteza em garantia: se algo não pôde ser verificado, marque como pendente;
+- não reescreva histórico de releases ou ADRs — acrescente novas entradas quando necessário;
+- confira drift: se o código mudou depois do README, o README está desatualizado.

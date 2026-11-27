@@ -16,7 +16,7 @@ Válidos para **toda** mudança ou correção de bug. Estes gates não podem ser
 
 Os gates abaixo complementam este fluxo: *Context* + *Analysis* correspondem ao passo 1, *Planning* ao passo 2, e *Implementation* a *Documentation* aos passos 4 e 5.
 
-> **Nota atual:** o diretório do Ninho ainda não é um repositório Git. Enquanto não houver remote, registrar issues no tracker definido pelo usuário e adaptar os passos 4 e 6 sem inventar branch, commit ou PR.
+> **Estado atual:** repositório Git ativo com remote `origin`. Features são integradas em `develop`; releases são publicadas a partir de `main`. Os gates de branch, commit, PR e push se aplicam normalmente e continuam exigindo autorização explícita onde indicado.
 
 ## Prefixos de títulos de issues
 
@@ -127,7 +127,8 @@ Se algum gate falhar, corrigir ou reportar o bloqueio. Não desabilitar lint/tes
 
 ## 8. Documentation
 
-- Atualizar docs afetados no mesmo trabalho (README, `docs/architecture/`, ADRs, `docs/design/`).
+- Atualizar docs afetados no mesmo trabalho (`README.md`, `docs/architecture/`, ADRs, `docs/design/`).
+- `README.md` é a visão pública do projeto: atualize-o quando houver nova tela/rota/feature, mudança de comando/dependência/SDK, mudança de arquitetura/persistência/autenticação, nova release ou mudança nos limites de produto/privacidade. Use a seção "Manutenção deste README" como checklist.
 - Verificar drift: quando o código mudou depois do doc, o doc está desatualizado.
 - Preservar histórico de ADRs: nunca reescrever entradas antigas.
 
