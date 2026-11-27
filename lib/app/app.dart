@@ -15,6 +15,7 @@ import '../models/repositories/routine_draft_repository.dart';
 import '../models/repositories/startup_repository.dart';
 import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/activity_detail_view_model.dart';
+import '../viewmodels/activity_session_view_model.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
 import '../viewmodels/forgot_password_view_model.dart';
 import '../viewmodels/guardian_home_view_model.dart';
@@ -27,6 +28,7 @@ import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
 import '../views/screens/activities/activities_screen.dart';
 import '../views/screens/activities/activity_detail_screen.dart';
+import '../views/screens/activities/activity_execution_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
 import '../views/screens/home/home_screen.dart';
@@ -90,11 +92,8 @@ class NinhoApp extends StatelessWidget {
               ),
             );
           },
-          '/atividades': (_) => ActivitiesScreen(
-                viewModel: ActivitiesViewModel(repository: _activityRepository),
-              ),
-          '/execucao-atividade': (_) =>
-              const PlaceholderScreen(title: 'Execução da atividade'),
+          '/atividades': (_) =>
+              _ActivitiesRoute(repository: _activityRepository),
           '/rotina': (_) => const PlaceholderScreen(title: 'Rotina'),
           '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
           '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
@@ -160,6 +159,13 @@ class NinhoApp extends StatelessWidget {
               '/signup': (_) => SignUpScreen(
                 viewModel: SignUpViewModel(authRepository: authRepository),
               ),
+              '/execucao-atividade': (context) {
+                final arguments = ModalRoute.of(context)?.settings.arguments;
+                return _ActivityExecutionRoute(
+                  repository: _activityRepository,
+                  activityId: arguments is String ? arguments : '',
+                );
+              },
               '/home': (_) => NinhoAppShell(
                 profile: ShellProfile.child,
                 home: HomeScreen(
@@ -194,4 +200,49 @@ class NinhoApp extends StatelessWidget {
       },
     );
   }
+}
+
+/// Keeps the catalog ViewModel alive when the route page is rebuilt by a
+/// theme or MediaQuery change; route builders must not recreate state.
+class _ActivitiesRoute extends StatefulWidget {
+  const _ActivitiesRoute({required this.repository});
+
+  final ActivityRepository repository;
+
+  @override
+  State<_ActivitiesRoute> createState() => _ActivitiesRouteState();
+}
+
+class _ActivitiesRouteState extends State<_ActivitiesRoute> {
+  late final ActivitiesViewModel _viewModel =
+      ActivitiesViewModel(repository: widget.repository);
+
+  @override
+  Widget build(BuildContext context) => ActivitiesScreen(viewModel: _viewModel);
+}
+
+/// Same lifetime guarantee for one activity execution.
+class _ActivityExecutionRoute extends StatefulWidget {
+  const _ActivityExecutionRoute({
+    required this.repository,
+    required this.activityId,
+  });
+
+  final ActivityRepository repository;
+  final String activityId;
+
+  @override
+  State<_ActivityExecutionRoute> createState() =>
+      _ActivityExecutionRouteState();
+}
+
+class _ActivityExecutionRouteState extends State<_ActivityExecutionRoute> {
+  late final ActivitySessionViewModel _viewModel = ActivitySessionViewModel(
+    activityRepository: widget.repository,
+    activityId: widget.activityId,
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      ActivityExecutionScreen(viewModel: _viewModel);
 }

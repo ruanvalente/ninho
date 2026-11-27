@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
@@ -14,6 +14,8 @@ import 'package:ninho/models/repositories/routine_draft_repository.dart';
 import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
+import 'package:ninho/views/screens/activities/activity_execution_screen.dart';
+import 'package:ninho/views/screens/activities/activities_screen.dart';
 
 void main() {
   testWidgets('Rota /atividade usa o id dos argumentos e os repositórios injetados',
@@ -50,7 +52,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Rota /execucao-atividade permanece como placeholder',
+  testWidgets('Rota /execucao-atividade inicia a execução com o id recebido',
+      (tester) async {
+    await _pumpApp(tester);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/execucao-atividade', arguments: 'pares');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Execução da atividade em construção.'), findsNothing);
+    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Entendi, continuar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Etapa 1 de 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rota /execucao-atividade sem id mostra estado acolhedor',
       (tester) async {
     await _pumpApp(tester);
 
@@ -58,17 +75,74 @@ void main() {
     navigator.pushNamed('/execucao-atividade');
     await tester.pumpAndSettle();
 
-    expect(find.text('Execução da atividade em construção.'), findsOneWidget);
+    expect(find.text('Não encontramos essa atividade'), findsOneWidget);
+    expect(find.text('Voltar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reconstrução da rota mantém o ViewModel do catálogo',
+      (tester) async {
+    late SensoryPreferencesViewModel preferences;
+    await _pumpApp(tester, onReady: (value) => preferences = value);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/atividades');
+    await tester.pumpAndSettle();
+
+    final finder = find.byType(ActivitiesScreen);
+    final before = tester.widget<ActivitiesScreen>(finder).viewModel;
+    final beforePrimary = Theme.of(tester.element(finder)).colorScheme.primary;
+
+    await preferences.update(contrastMode: ContrastMode.high);
+    await tester.pumpAndSettle();
+
+    final after = tester.widget<ActivitiesScreen>(finder).viewModel;
+    final afterPrimary = Theme.of(tester.element(finder)).colorScheme.primary;
+
+    expect(afterPrimary, isNot(beforePrimary));
+    expect(after, same(before));
+    expect(find.text('Preparando as atividades...'), findsNothing);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reconstrução da rota mantém a sessão da execução',
+      (tester) async {
+    late SensoryPreferencesViewModel preferences;
+    await _pumpApp(tester, onReady: (value) => preferences = value);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/execucao-atividade', arguments: 'pares');
+    await tester.pumpAndSettle();
+
+    final finder = find.byType(ActivityExecutionScreen);
+    final before = tester.widget<ActivityExecutionScreen>(finder).viewModel;
+    final beforePrimary = Theme.of(tester.element(finder)).colorScheme.primary;
+
+    await preferences.update(contrastMode: ContrastMode.high);
+    await tester.pumpAndSettle();
+
+    final after = tester.widget<ActivityExecutionScreen>(finder).viewModel;
+    final afterPrimary = Theme.of(tester.element(finder)).colorScheme.primary;
+
+    expect(afterPrimary, isNot(beforePrimary));
+    expect(after, same(before));
+    expect(find.text('Preparando a atividade...'), findsNothing);
+    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
 
-Future<InMemoryRoutineDraftRepository> _pumpApp(WidgetTester tester) async {
+Future<InMemoryRoutineDraftRepository> _pumpApp(
+  WidgetTester tester, {
+  void Function(SensoryPreferencesViewModel)? onReady,
+}) async {
   final preferencesViewModel = SensoryPreferencesViewModel(
     repository: _FakeSensoryPreferencesRepository(),
   );
   addTearDown(preferencesViewModel.dispose);
   await preferencesViewModel.load();
+  onReady?.call(preferencesViewModel);
 
   final routine = InMemoryRoutineDraftRepository();
   await tester.pumpWidget(
