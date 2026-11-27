@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/activity.dart';
 import '../models/repositories/activity_repository.dart';
-import '../models/repositories/routine_draft_repository.dart';
+import '../models/repositories/routine_repository.dart';
 
 enum ActivityDetailStatus { idle, loading, success, notFound, failure }
 
@@ -18,7 +18,7 @@ class ActivityDetailViewModel extends ChangeNotifier {
   });
 
   final ActivityRepository activityRepository;
-  final RoutineDraftRepository routineRepository;
+  final RoutineRepository routineRepository;
   final String activityId;
 
   ActivityDetailStatus _status = ActivityDetailStatus.idle;
@@ -96,7 +96,7 @@ class ActivityDetailViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await routineRepository.addActivity(activityId);
+      await routineRepository.addActivity(activityId, title: _activity?.title);
       if (!_isCurrentAction(generation)) return;
       _isInRoutine = true;
       _routineStatus = RoutineAdditionStatus.saved;

@@ -21,8 +21,11 @@
 | `UserPreferences` (`SensoryPreferences` no MVP) | `soundMode`, `animationMode`, `feedbackMode`, `contrastMode`, `textSize` | implementada na issue #9; `animationMode` ∈ normal, reduzida (padrão), desativada; `textSize` ∈ normal, grande, muito grande; não clínica (ADR-0007) |
 | `Activity` | `id`, `title`, `description`, `category`, `difficulty`, `estimatedMinutes`, `objective`, `instructions`, `isFavorite` | implementada na issue #13; categorias abaixo |
 | `ActivitySession` | `activity`, `startedAt`, `finishedAt`, `totalSteps`, `completedSteps` | implementada na issue #15 como registro não clínico de participação; sem acerto, pontuação, tentativas ou campos de `PRODUCT.md` §11.5 no MVP |
-| `Routine` | `id`, `name`, `description`, `isActive`, `createdAt`, `updatedAt` | pertence ao perfil/responsável |
-| `RoutineItem` | `id`, `routineId`, `title`, `description`, `icon`, `order`, `completed`, `completedAt` | `order` define a sequência visual |
+| `Routine` | `name`, `description`, `steps` | única rotina local do MVP; pertence ao perfil/responsável (ADR-0011) |
+| `RoutineStep` | `id`, `title`, `icon`, `activityId?` | `icon` é id estável resolvido na View; `activityId?` liga etapas criadas pelo catálogo; sem campo de conclusão |
+| `RoutineDayProgress` | `date` (`yyyy-MM-dd`), `completedIds` | conclusão de um dia, separada da rotina; ids de etapas removidas são ignorados |
+| `RoutineProgress` | `completed`, `total`, `nextStep?` | read model puro, derivado da rotina e do dia |
+| `RoutineSnapshot` | `routine?`, `dayProgress` | leitura conjunta usada pela rotina, pelo editor e pela Home |
 | `Achievement` | `id`, `title`, `description`, `icon`, `unlockedAt` | desbloqueio por participação |
 | `HomeSummary` | `routine`, `continueActivity`, `suggestions`, `achievement` | read model da Home da criança (issue #10): apenas composição para a View; não é entidade de domínio nem é persistida |
 | `GuardianHomeSummary` | `guardianName`, `childName`, `childAgeLabel`, `intro`, `daySummary`, `notes`, `recentActivities`, `suggestion`, `quickAccess` | read model da Home do responsável (issue #11): visão do dia sem comparação, nota ou inferência clínica; não é persistida |
@@ -40,7 +43,7 @@
 - `User` 1:N `ChildProfile` (guardian) — quando houver múltiplos perfis.
 - `ChildProfile` 1:1 `UserPreferences`.
 - `Activity` 1:N `ActivitySession`.
-- `Routine` 1:N `RoutineItem`.
+- `Routine` 1:N `RoutineStep`; uma rotina no MVP, com no máximo um `RoutineDayProgress` por dia (ADR-0011).
 - `ChildProfile` N:M `Achievement` (via desbloqueio).
 
 ## Atividades iniciais (`PRODUCT.md` §42)
@@ -69,7 +72,7 @@
 ### Home da criança (issue #10)
 
 - `HomeSummary` agrupa apenas read models: progresso de rotina, atividade em andamento, sugestões por categoria e uma conquista recente. Não é fonte de verdade de `Routine`, `Activity` ou `Achievement`.
-- `InMemoryHomeRepository` fornece conteúdo de exemplo calmo até as issues de rotina/atividades/conquistas. Não persiste nada, não lê dados da criança e não gera inferência clínica.
+- `InMemoryHomeRepository` fornece conteúdo de exemplo calmo até as issues de atividades/conquistas. Não persiste nada, não lê dados da criança e não gera inferência clínica; quando `RoutineRepository` é injetado, o card de rotina vem do progresso real e, sem rotina salva, o exemplo `3 de 5` / "Preparar mochila" permanece.
 - A saudação usa o nome do `ChildProfile` local e o período do dia; o fallback sem nome permanece acolhedor e sem culpa.
 
 ### Home do responsável (issue #11)
@@ -88,7 +91,7 @@
 ### Detalhes da atividade (issue #14)
 
 - `ActivityRepository` também expõe `getActivityById(id)`, que devolve `null` para ids desconhecidos; a View nunca lê o repositório diretamente.
-- `RoutineDraftRepository` é um contrato temporário para a ação "Adicionar à rotina": `InMemoryRoutineDraftRepository` guarda apenas ids em memória, sem dados da criança, persistência ou histórico. As issues #18/#19 substituem a implementação sem alterar a tela de detalhe.
+- `RoutineRepository` é o contrato real para a ação "Adicionar à rotina": `contains()` evita duplicar uma atividade já presente e `addActivity()` cria "Minha rotina" quando ainda não existe rotina salva. A View continua sem conhecer repositório, chave de persistência ou biblioteca (issues #18/#19, ADR-0011).
 - `ActivityDetailViewModel` expõe carregamento, sucesso, não encontrado e falha para os detalhes, e idle/salvando/salvo/falha para a inclusão na rotina; a nova tentativa chama `load()` novamente e as mensagens são humanas em pt-BR, sem detalhes técnicos.
 - `/atividade` mostra objetivo, instruções numeradas, categoria, dificuldade e duração; os CTAs levam a `/execucao-atividade` e confirmam a inclusão na rotina. Não há linguagem clínica, prescrição, ranking nem comparação.
 
@@ -99,10 +102,19 @@
 - `/execucao-atividade` é uma rota raiz, fora do shell: a navegação inferior fica oculta para manter o foco. A tela reusa `NinhoProgress`, sem animações ou sons adicionais, e respeita as preferências sensoriais aplicadas globalmente.
 - O pedido de saída usa confirmação acessível com o texto de `PRODUCT.md` §40; a tela de resultado com tempo e métricas simples fica para #17.
 
+### Rotina visual e criação/edição (issues #18/#19)
+
+- `Routine` guarda nome, descrição e etapas ordenadas; `RoutineStep` guarda id estável, título, ícone e, quando vem do catálogo, `activityId`. Nenhum campo clínico, de desempenho, de áudio ou de notificação entra no modelo.
+- `RoutineDayProgress` guarda a data (`yyyy-MM-dd`) e os ids concluídos daquele dia. A conclusão não vive na etapa: ao trocar de dia, o repositório devolve progresso vazio sem apagar a rotina (ADR-0011).
+- `RoutineEditorViewModel` carrega a rotina existente, valida nome/etapas no Model, permite renomear, remover e reordenar com setas explícitas, e salva no mesmo repositório. Ao salvar, conclusões de etapas removidas são descartadas; etapas mantidas preservam a conclusão do dia.
+- `RoutineViewModel` expõe loading, sucesso, falha de carregamento e falha de conclusão; um erro ao marcar mantém a lista visível e não mostra stack trace. A data é injetada para testar o reset diário.
+- `/rotina` mostra lista e progresso do dia; `/criar-rotina` mostra o editor. As telas não usam áudio, não exibem "Excelente progresso" nem destacam "Etapa Atual", respeitam redução de movimento e oferecem mensagens acolhedoras para estados vazio e de erro.
+- `InMemoryHomeRepository` compõe `RoutineRepository`: se houver rotina salva, o card da Home mostra `concluídas/total` e a próxima etapa; se não houver, mantém o conteúdo de exemplo calmo.
+
 ## Persistência local
 
 - Entidades, contratos, regras e implementação em `models/`; `viewmodels/` consome repositórios e expõe estado; `views/` apenas renderiza (ADR-0001).
-- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005) — e para o perfil mínimo da criança (`child_profile`), atrás de `ChildProfileRepository` (ADR-0006), além das preferências sensoriais (`sensory_preferences`), atrás de `SensoryPreferencesRepository` (ADR-0007). O restante das entidades segue sem biblioteca definida até decisão específica.
+- `shared_preferences` foi aprovada para flags locais simples e não sensíveis — atualmente a conclusão do onboarding (`onboarding_completed`), atrás de `OnboardingRepository` (ADR-0005) — e para o perfil mínimo da criança (`child_profile`), atrás de `ChildProfileRepository` (ADR-0006), além das preferências sensoriais (`sensory_preferences`), atrás de `SensoryPreferencesRepository` (ADR-0007), e da rotina única (`routine`), atrás de `RoutineRepository` (ADR-0011). O restante das entidades segue sem biblioteca definida até decisão específica.
 - Testes unitários cobrem progresso, duração, conclusão, rotina, conquistas e preferências com repositórios falsos (`PRODUCT.md` §48).
 
 ## Transição futura (fora do MVP)

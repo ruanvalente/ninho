@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/routine.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
-import 'package:ninho/models/repositories/routine_draft_repository.dart';
+import 'package:ninho/models/repositories/routine_repository.dart';
 import 'package:ninho/viewmodels/activity_detail_view_model.dart';
 import 'package:ninho/views/screens/activities/activity_detail_screen.dart';
 
@@ -55,7 +56,7 @@ void main() {
   });
 
   testWidgets('Adicionar à rotina confirma e desabilita o CTA', (tester) async {
-    final routine = InMemoryRoutineDraftRepository();
+    final routine = InMemoryRoutineRepository();
     await _pumpScreen(tester, _makeViewModel(routineRepository: routine));
 
     await _tap(tester, find.text('Adicionar à rotina'));
@@ -158,11 +159,11 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 ActivityDetailViewModel _makeViewModel({
   ActivityRepository? activityRepository,
-  RoutineDraftRepository? routineRepository,
+  RoutineRepository? routineRepository,
 }) {
   return ActivityDetailViewModel(
     activityRepository: activityRepository ?? _FakeActivityRepository(),
-    routineRepository: routineRepository ?? _FakeRoutineDraftRepository(),
+    routineRepository: routineRepository ?? _FakeRoutineRepository(),
     activityId: 'pares',
   );
 }
@@ -241,10 +242,22 @@ class _FakeActivityRepository implements ActivityRepository {
   }
 }
 
-class _FakeRoutineDraftRepository implements RoutineDraftRepository {
+class _FakeRoutineRepository implements RoutineRepository {
+  @override
+  Future<RoutineSnapshot> load() async => RoutineSnapshot(
+        routine: null,
+        dayProgress: RoutineDayProgress(date: DateTime(2026, 11, 27)),
+      );
+
+  @override
+  Future<void> save(Routine routine) async {}
+
+  @override
+  Future<void> setStepCompleted(String stepId, {required bool completed}) async {}
+
   @override
   Future<bool> contains(String activityId) async => false;
 
   @override
-  Future<void> addActivity(String activityId) async {}
+  Future<void> addActivity(String activityId, {String? title}) async {}
 }
