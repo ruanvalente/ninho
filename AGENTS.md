@@ -6,6 +6,7 @@ Regras operacionais para agentes de IA. **Este arquivo é um índice**, não uma
 
 | Tema | Fonte |
 | --- | --- |
+| Visão geral, comandos e estado atual | `README.md` |
 | Produto, escopo, voz, decisões de negócio | `PRODUCT.md` |
 | Visual, tokens, tipografia, componentes | `DESIGN.md` (Serene Nest, prevalece) + `docs/design/` |
 | Arquitetura MVVM e limites de camada | `docs/architecture/` |
@@ -29,7 +30,7 @@ Se duas fontes conflitarem, use a ordem: intenção explícita do usuário → s
 - Gerenciamento de estado vive nos ViewModels; o mecanismo de notificação é decidido na fase técnica (`PRODUCT.md` §7.1): priorizar simplicidade, testabilidade e manutenção.
 - Não há formatter configurado: siga o estilo existente do arquivo. Não introduza formatter sem aprovação.
 - Nova dependência ou nova skill exige confirmação explícita.
-- O diretório ainda não é um repositório Git: não assuma branch, PR ou issue tracker até isso ser definido.
+- Repositório Git ativo: features são integradas em `develop` via PR; releases saem de `main`. Não fazer push, merge, release ou fechamento de issue sem autorização explícita.
 
 ---
 
@@ -80,7 +81,7 @@ Siga os gates em `docs/ai/workflow.md`. Resumo:
 5. **Tests** — siga as convenções Flutter existentes (`flutter test`).
 6. **Code Review** — revise com foco em privacidade infantil, não-clínico, acessibilidade e identidade visual, usando o checklist de `docs/ai/workflow.md` §6.
 7. **Validation** — execute `flutter analyze` e `flutter test` (e builds disponíveis) e reporte resultados.
-8. **Documentation** — atualize docs afetados e verifique drift (skill `documentation-and-adrs`).
+8. **Documentation** — atualize docs afetados, incluindo `README.md` quando a mudança alterar comandos, features, arquitetura, releases ou limites de produto/privacidade; verifique drift (skill `documentation-and-adrs`).
 
 **Definition of Done:** requisito implementado na camada MVVM correta · responsivo · estados completos · nenhuma inferência clínica · LGPD preservada · acessibilidade revisada · gates passando · segurança revisada · docs atualizados · nenhum push/commit/deploy automático.
 
