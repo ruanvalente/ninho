@@ -105,6 +105,7 @@ abstract final class AppTheme {
 
     return base.copyWith(
       textTheme: textTheme,
+      navigationBarTheme: _navigationBarTheme(colorScheme, textTheme),
       filledButtonTheme: FilledButtonThemeData(
         style:
             FilledButton.styleFrom(
@@ -255,6 +256,7 @@ abstract final class AppTheme {
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
+      dialogTheme: _dialogTheme(colorScheme, textTheme),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primaryContainer,
         linearTrackColor: AppColors.surfaceContainerHigh,
@@ -313,6 +315,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: Colors.white,
       canvasColor: Colors.white,
       textTheme: textTheme,
+      navigationBarTheme: _navigationBarTheme(colorScheme, textTheme),
       iconTheme: const IconThemeData(color: Colors.black),
       filledButtonTheme: FilledButtonThemeData(
         style:
@@ -454,6 +457,7 @@ abstract final class AppTheme {
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
+      dialogTheme: _dialogTheme(colorScheme, textTheme),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colorScheme.primaryContainer,
         linearTrackColor: colorScheme.surfaceContainerHigh,
@@ -461,6 +465,73 @@ abstract final class AppTheme {
         borderRadius: BorderRadius.circular(AppSizes.progressHeight / 2),
       ),
       dividerTheme: const DividerThemeData(color: Colors.black, thickness: 1),
+    );
+  }
+
+  static DialogThemeData _dialogTheme(
+    ColorScheme colors,
+    TextTheme textTheme,
+  ) {
+    return DialogThemeData(
+      backgroundColor: colors.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      titleTextStyle: textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: colors.onSurfaceVariant,
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+    );
+  }
+
+  static NavigationBarThemeData _navigationBarTheme(
+    ColorScheme colors,
+    TextTheme textTheme,
+  ) {
+    final labelStyle = textTheme.labelSmall ?? const TextStyle(fontSize: 12);
+
+    return NavigationBarThemeData(
+      backgroundColor: colors.surfaceContainer,
+      indicatorColor: colors.secondaryContainer,
+      indicatorShape: const StadiumBorder(),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
+        final selected = states.contains(WidgetState.selected);
+        return labelStyle.copyWith(
+          color: selected
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant,
+        );
+      }),
+      overlayColor: _buttonOverlay(colors.onSurfaceVariant),
     );
   }
 

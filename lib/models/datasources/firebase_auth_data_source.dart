@@ -1,0 +1,115 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../repositories/auth_repository.dart';
+import 'auth_data_source.dart';
+
+/// Implementação real de [AuthDataSource]. Nenhum código do SDK escapa daqui.
+class FirebaseAuthDataSource implements AuthDataSource {
+  FirebaseAuthDataSource({FirebaseAuth? auth, GoogleSignIn? googleSignIn})
+    : _injectedAuth = auth,
+      _injectedGoogleSignIn = googleSignIn;
+
+  final FirebaseAuth? _injectedAuth;
+  final GoogleSignIn? _injectedGoogleSignIn;
+  Future<void>? _googleInitialization;
+
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
+  GoogleSignIn get _googleSignIn =>
+      _injectedGoogleSignIn ?? GoogleSignIn.instance;
+
+  /// `GoogleSignIn.initialize` deve rodar exatamente uma vez por processo.
+  Future<void> _ensureGoogleInitialized() =>
+      _googleInitialization ??= _googleSignIn.initialize();
+
+  @override
+  bool get isSignedIn => _auth.currentUser != null;
+
+  @override
+  Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return AuthOutcome.signedIn;
+    } on FirebaseAuthException catch (exception) {
+      return signInOutcomeForFirebaseCode(exception.code);
+    } on Object {
+      return AuthOutcome.unavailable;
+    }
+  }
+
+  @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return SignUpOutcome.created;
+    } on FirebaseAuthException catch (exception) {
+      return signUpOutcomeForFirebaseCode(exception.code);
+    } on Object {
+      return SignUpOutcome.unavailable;
+    }
+  }
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async {
+    try {
+      if (kIsWeb) {
+        await _auth.signInWithPopup(GoogleAuthProvider());
+        return AuthOutcome.signedIn;
+      }
+
+      await _ensureGoogleInitialized();
+      final account = await _googleSignIn.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        return AuthOutcome.unavailable;
+      }
+      await _auth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      return AuthOutcome.signedIn;
+    } on GoogleSignInException catch (exception) {
+      return googleSignInOutcome(exception);
+    } on FirebaseAuthException catch (exception) {
+      return signInOutcomeForFirebaseCode(exception.code);
+    } on Object {
+      return AuthOutcome.unavailable;
+    }
+  }
+
+  @override
+  Future<bool> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _auth.signOut();
+    if (kIsWeb) return;
+    final initialization = _googleInitialization;
+    if (initialization == null) return;
+    await initialization;
+    try {
+      await _googleSignIn.signOut();
+    } on Object {
+      // A sessão do Firebase já foi encerrada; falha no Google não bloqueia a saída.
+    }
+  }
+}

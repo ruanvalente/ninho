@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction, Tristate;
 
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,11 +12,13 @@ import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/home_repository.dart';
 import 'package:ninho/viewmodels/home_view_model.dart';
 import 'package:ninho/views/screens/home/home_screen.dart';
+import 'package:ninho/views/widgets/ninho_app_shell.dart';
 
 void main() {
   testWidgets('Home exibe saudação, cards e navegação com ícone e texto',
       (tester) async {
     await _pumpScreen(tester, _makeViewModel(childName: 'Luna'));
+    final semantics = tester.ensureSemantics();
 
     expect(find.text('Bom dia, Luna 👋'), findsOneWidget);
     expect(find.text('O que vamos fazer hoje?'), findsOneWidget);
@@ -51,12 +55,19 @@ void main() {
       'Progresso',
       'Perfil',
     ]) {
-      final semantics = _semantics(tester, label).properties;
-      expect(semantics.button, isTrue, reason: label);
+      final node = _navSemantics(tester, label);
+      expect(node.flagsCollection.isButton, isTrue, reason: label);
+      expect(
+        node.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+        reason: label,
+      );
       expect(find.text(label), findsWidgets, reason: label);
     }
-    expect(_semantics(tester, 'Início').properties.selected, isTrue);
-    expect(_semantics(tester, 'Início').properties.onTap, isNotNull);
+    expect(
+      _navSemantics(tester, 'Início').flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
     expect(
       _semantics(
         tester,
@@ -74,6 +85,7 @@ void main() {
     expect(find.textContaining('clínico'), findsNothing);
     expect(find.textContaining('melhorou'), findsNothing);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('Botões e cards levam às telas seguintes', (tester) async {
@@ -94,7 +106,7 @@ void main() {
     expect(find.text('Destino: Atividades'), findsOneWidget);
 
     await _restartHome(tester);
-    await _tapSemantics(tester, 'Perfil');
+    await _tapNav(tester, 'Perfil');
     expect(find.text('Destino: Perfil'), findsOneWidget);
   });
 
@@ -171,7 +183,13 @@ void main() {
         );
 
         expect(find.text('Minha rotina de hoje'), findsOneWidget);
-        expect(find.bySemanticsLabel('Perfil'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('child-bottom-nav')),
+            matching: find.text('Perfil'),
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -217,8 +235,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Atividades'), findsOneWidget);
-    expect(find.bySemanticsLabel('Progresso'), findsOneWidget);
+    for (final label in <String>['Atividades', 'Progresso']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('child-bottom-nav')),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
 
     final labels = <String>[
       'Início',
@@ -278,6 +303,24 @@ Future<void> _tapSemantics(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapNav(WidgetTester tester, String label) async {
+  final finder = find.descendant(
+    of: find.byKey(const Key('child-bottom-nav')),
+    matching: find.text(label),
+  );
+  expect(finder, findsOneWidget, reason: label);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+SemanticsNode _navSemantics(WidgetTester tester, String label) {
+  final finder = find.semantics.byLabel(
+    RegExp('^${RegExp.escape(label)}\\nTab '),
+  );
+  expect(finder, findsOneWidget, reason: label);
+  return finder.evaluate().single;
+}
+
 Semantics _semantics(WidgetTester tester, String label) {
   final finder = find.bySemanticsLabel(label);
   expect(finder, findsOneWidget, reason: label);
@@ -305,19 +348,26 @@ HomeViewModel _makeViewModel({
   );
 }
 
-Map<String, WidgetBuilder> _routes(HomeViewModel viewModel) => <String, WidgetBuilder>{
-      '/home': (_) => HomeScreen(viewModel: viewModel),
-      for (final destination in <String>[
-        'Atividade',
-        'Atividades',
-        'Rotina',
-        'Progresso',
-        'Perfil',
-      ])
-        '/${destination.toLowerCase()}': (_) => Scaffold(
-              body: Text('Destino: $destination'),
-            ),
-    };
+Map<String, WidgetBuilder> _routes(HomeViewModel viewModel) {
+  final routes = <String, WidgetBuilder>{
+    for (final destination in <String>[
+      'Atividade',
+      'Atividades',
+      'Rotina',
+      'Progresso',
+      'Perfil',
+    ])
+      '/${destination.toLowerCase()}': (_) => Scaffold(
+            body: Text('Destino: $destination'),
+          ),
+  };
+  routes['/home'] = (_) => NinhoAppShell(
+        profile: ShellProfile.child,
+        home: HomeScreen(viewModel: viewModel),
+        tabRoutes: routes,
+      );
+  return routes;
+}
 
 Future<void> _pumpScreen(
   WidgetTester tester,

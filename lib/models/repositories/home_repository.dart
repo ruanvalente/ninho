@@ -1,4 +1,5 @@
 import '../entities/home_summary.dart';
+import 'routine_repository.dart';
 
 /// Read model for the child home. The View never sees this contract.
 abstract class HomeRepository {
@@ -48,13 +49,35 @@ const HomeSummary demoHomeSummary = HomeSummary(
 
 /// Temporary in-memory source for the MVP home (issues #10-#12).
 ///
-/// It holds no child data, no clinical information and no persistence. Real
-/// activity, routine and achievement repositories will replace it later.
+/// It holds no child data, no clinical information and no persistence. When a
+/// routine repository is injected, the routine card reflects the saved routine;
+/// otherwise the calm sample above remains. Activities and achievements stay
+/// as sample content.
 class InMemoryHomeRepository implements HomeRepository {
-  const InMemoryHomeRepository({this.summary = demoHomeSummary});
+  const InMemoryHomeRepository({
+    this.summary = demoHomeSummary,
+    this.routineRepository,
+  });
 
   final HomeSummary summary;
+  final RoutineRepository? routineRepository;
 
   @override
-  Future<HomeSummary> getSummary() async => summary;
+  Future<HomeSummary> getSummary() async {
+    final repository = routineRepository;
+    if (repository == null) return summary;
+
+    final snapshot = await repository.load();
+    final routine = snapshot.routine;
+    if (routine == null) return summary;
+
+    final progress = snapshot.progress;
+    return summary.copyWithRoutine(
+      HomeRoutineProgress(
+        completed: progress.completed,
+        total: progress.total,
+        nextStep: progress.nextStep,
+      ),
+    );
+  }
 }

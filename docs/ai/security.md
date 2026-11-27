@@ -9,9 +9,12 @@ Aplicável a qualquer agente, skill ou automação que opere neste repositório.
 - Nunca imprimir tokens, JWTs, chaves de API ou conteúdo de arquivos de ambiente no chat, em código, diffs, logs ou commits.
 - Se houver suspeita de segredo vazado: parar, avisar o usuário e **não** tentar remediar sozinho (rotação é decisão do usuário).
 
-## 2. Supabase e MCPs
+## 2. Supabase, Firebase e MCPs
 
 - O Ninho **não** adota Supabase no MVP: persistência é local (`PRODUCT.md` §46) e o MCP não está configurado (ADR-0003).
+- O Firebase foi adotado para autenticação e como infraestrutura remota (ADR-0009). `firebase_options.dart`, `google-services.json`, `GoogleService-Info.plist` e `firebase.json` contêm identificadores públicos de configuração do app; nunca versionar `service_account.json`, chave privada, token ou credencial de administrador.
+- Nenhuma regra do Firestore é relaxada sem ADR e revisão de LGPD. O modo inicial é travado (`allow read, write: if false`); nenhuma collection de dados da criança é escrita nesta etapa.
+- Providers E-mail/Senha e Google são habilitados no console do projeto; domínios autorizados e configuração de OAuth por plataforma são pré-requisitos, não segredos versionados.
 - As skills `supabase` e `supabase-postgres-best-practices` estão versionadas para uso futuro, mas **não devem** ser usadas contra projeto de outro repositório. Nenhum `project_ref` alheio pode ser copiado.
 - Quando um banco próprio for adotado, a decisão sobre escopo do MCP (somente leitura, projeto de desenvolvimento) volta à discussão e virá novo ADR.
 - Mudanças de schema passam por migration versionada e revisada — nunca por SQL executado diretamente via MCP sem aprovação.
