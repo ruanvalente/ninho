@@ -8,6 +8,7 @@ import 'package:ninho/core/design_system/ninho_card.dart';
 import 'package:ninho/core/design_system/ninho_progress.dart';
 import 'package:ninho/core/design_system/ninho_text_field.dart';
 import 'package:ninho/core/design_system/ninho_toggle.dart';
+import 'package:ninho/core/design_system/tokens.dart';
 
 void main() {
   testWidgets('NinhoButton executa a ação e mantém altura mínima', (
@@ -212,6 +213,18 @@ void main() {
       WidgetState.pressed,
     });
     expect(pressedOverlay, isNotNull);
+  });
+
+  test('tema de diálogo usa superfícies e raio Serene Nest', () {
+    for (final theme in <ThemeData>[AppTheme.light(), AppTheme.highContrast()]) {
+      final dialog = theme.dialogTheme;
+
+      expect(dialog.backgroundColor, theme.colorScheme.surfaceContainerLowest);
+      expect(dialog.elevation, 0);
+      final shape = dialog.shape! as RoundedRectangleBorder;
+      expect(shape.borderRadius, BorderRadius.circular(AppRadius.lg));
+      expect(dialog.titleTextStyle?.fontWeight, FontWeight.w700);
+    }
   });
 }
 

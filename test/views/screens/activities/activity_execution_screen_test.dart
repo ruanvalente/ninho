@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,6 +101,100 @@ void main() {
     await _tap(tester, find.text('Sair'));
 
     expect(find.text('Detalhe da atividade'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Modal é anunciado como alerta e não fecha ao tocar fora',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+
+    final dialog = tester.widget<Dialog>(find.byType(Dialog));
+    expect(dialog.semanticsRole, ui.SemanticsRole.alertDialog);
+    expect(
+      tester.widget<AlertDialog>(find.byType(AlertDialog)).semanticLabel,
+      'Sair da atividade?',
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Seu progresso desta atividade poderá ser perdido.'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.role == ui.SemanticsRole.alertDialog,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<ModalBarrier>(find.byType(ModalBarrier).last).dismissible,
+      isFalse,
+    );
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sair da atividade?'), findsOneWidget);
+    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Foco inicial e Tab mantêm a ação segura como primeira escolha',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'continuar-atividade',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'confirmar-saida-atividade',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Enter na ação segura fecha o modal sem sair da atividade',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'continuar-atividade',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sair da atividade?'), findsNothing);
+    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cancelar a confirmação devolve o foco ao botão de sair',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+    await _tap(tester, find.text('Continuar atividade'));
+
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'sair-atividade',
+    );
     expect(tester.takeException(), isNull);
   });
 

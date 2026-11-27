@@ -22,6 +22,14 @@ class ActivityExecutionScreen extends StatefulWidget {
 }
 
 class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
+  final FocusNode _exitFocusNode = FocusNode(debugLabel: 'sair-atividade');
+  final FocusNode _continueFocusNode = FocusNode(
+    debugLabel: 'continuar-atividade',
+  );
+  final FocusNode _confirmExitFocusNode = FocusNode(
+    debugLabel: 'confirmar-saida-atividade',
+  );
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +41,9 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.viewModel.dispose();
+    _exitFocusNode.dispose();
+    _continueFocusNode.dispose();
+    _confirmExitFocusNode.dispose();
     super.dispose();
   }
 
@@ -61,26 +72,39 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
 
     final shouldExit = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Semantics(header: true, child: const Text('Sair da atividade?')),
-        content: const Text(
-          'Seu progresso desta atividade poderá ser perdido.',
-        ),
-        actions: <Widget>[
-          NinhoButton(
-            label: 'Continuar atividade',
-            variant: NinhoButtonVariant.secondary,
-            autofocus: true,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-          NinhoButton(
-            label: 'Sair',
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
-      ),
+      barrierDismissible: false,
+      builder: (dialogContext) => _buildExitConfirmationDialog(dialogContext),
     );
-    if (shouldExit == true && mounted) _back();
+    if (!mounted) return;
+    if (shouldExit == true) {
+      _back();
+      return;
+    }
+    _exitFocusNode.requestFocus();
+  }
+
+  Widget _buildExitConfirmationDialog(BuildContext dialogContext) {
+    return AlertDialog(
+      semanticLabel: 'Sair da atividade?',
+      title: Semantics(header: true, child: const Text('Sair da atividade?')),
+      content: const Text(
+        'Seu progresso desta atividade poderá ser perdido.',
+      ),
+      actions: <Widget>[
+        NinhoButton(
+          label: 'Continuar atividade',
+          variant: NinhoButtonVariant.secondary,
+          focusNode: _continueFocusNode,
+          autofocus: true,
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+        ),
+        NinhoButton(
+          label: 'Sair',
+          focusNode: _confirmExitFocusNode,
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+        ),
+      ],
+    );
   }
 
   @override
@@ -102,6 +126,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
           actions: <Widget>[
             IconButton(
               key: const Key('sair-atividade'),
+              focusNode: _exitFocusNode,
               icon: const Icon(Icons.close_outlined),
               tooltip: 'Sair da atividade',
               onPressed: _requestExit,
