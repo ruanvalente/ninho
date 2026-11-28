@@ -60,6 +60,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 - Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.
 - Rotina visual diária: conclusão por data, criação/edição, reordenação e remoção de etapas, integração com "Adicionar à rotina" e card da Home ([ADR-0011](docs/adr/0011-single-local-routine-with-daily-completion.md)).
 - Cliente Firebase Auth com sessão inicial; regras do Firestore mantidas em modo travado.
+- Logout (`FEAT: Logout`, issue #4): `Perfil → CONTA → Sair`, com confirmação acessível (`Sair da conta?`, `Ficar`, `Sair da conta`); `await AuthRepository.signOut()`; sucesso (`Sessão encerrada.`) leva a `/login` limpando nested navigators e a pilha raiz (sem back protegido, sem reautenticação automática, sem repetir onboarding); falha mostra `Não foi possível sair agora. Tente novamente.` com `Tentar novamente`/`Voltar` sem navegar; encerra sessão de autenticação + estado sensível em memória, **não** apaga dados locais (`child_profile`, `sensory_preferences`, `routine`, `onboarding_completed`, progresso, conquistas, configurações, preferências) e não reseta preferências; `Sair da atividade` (issue #16) é separado.
 
 ## Limites do MVP
 
