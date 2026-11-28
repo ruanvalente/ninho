@@ -4,7 +4,7 @@ Ninho é um aplicativo Flutter para apoiar a rotina visual de crianças e acompa
 
 ## Estado atual
 
-- Release: [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) (2026-11-27).
+- Release: [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) (2026-11-28).
 - Branches: `develop` integra features via PR; `main` recebe releases.
 - Stack: Flutter/Dart (`sdk: ^3.14.0`), Material 3 com Design System **Serene Nest** e tipografia Plus Jakarta Sans.
 - Persistência: `shared_preferences` para flags, perfil mínimo, preferências sensoriais e rotina; Firebase Auth para autenticação; `cloud_firestore` fica isolado em datasource com regras travadas.
@@ -32,7 +32,7 @@ flutter run
 | --- | --- |
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
-| `flutter test` | Executa os testes unitários e de widget (369 testes na v0.2.0). |
+| `flutter test` | Executa os testes unitários e de widget (397 testes na v0.2.2). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
@@ -60,6 +60,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 - Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.
 - Rotina visual diária: conclusão por data, criação/edição, reordenação e remoção de etapas, integração com "Adicionar à rotina" e card da Home ([ADR-0011](docs/adr/0011-single-local-routine-with-daily-completion.md)).
 - Cliente Firebase Auth com sessão inicial; regras do Firestore mantidas em modo travado.
+- Logout (`FEAT: Logout`, issue #4): `Perfil → CONTA → Sair`, com confirmação acessível (`Sair da conta?`, `Ficar`, `Sair da conta`); `await AuthRepository.signOut()`; sucesso (`Sessão encerrada.`) leva a `/login` limpando nested navigators e a pilha raiz (sem back protegido, sem reautenticação automática, sem repetir onboarding); falha mostra `Não foi possível sair agora. Tente novamente.` com `Tentar novamente`/`Voltar` sem navegar; encerra sessão de autenticação + estado sensível em memória, **não** apaga dados locais (`child_profile`, `sensory_preferences`, `routine`, `onboarding_completed`, progresso, conquistas, configurações, preferências) e não reseta preferências; `Sair da atividade` (issue #16) é separado.
 
 ## Limites do MVP
 
@@ -84,6 +85,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 - [v0.1.0](https://github.com/ruanvalente/ninho/releases/tag/v0.1.0) — MVP inicial.
 - [v0.2.0](https://github.com/ruanvalente/ninho/releases/tag/v0.2.0) — navegação por perfil, atividades, rotina diária e autenticação Firebase.
 - [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) — README do projeto, governança de atualização documental e sincronização do `pubspec.lock`.
+- [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) — logout com confirmação acessível e retorno seguro ao fluxo de entrada.
 
 ## Manutenção deste README
 

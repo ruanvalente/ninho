@@ -23,6 +23,7 @@ import '../viewmodels/home_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
+import '../viewmodels/profile_view_model.dart';
 import '../viewmodels/routine_editor_view_model.dart';
 import '../viewmodels/routine_view_model.dart';
 import '../viewmodels/sensory_preferences_view_model.dart';
@@ -38,6 +39,7 @@ import '../views/screens/login/forgot_password_screen.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
+import '../views/screens/profile/profile_screen.dart';
 import '../views/screens/profile_selection/profile_selection_screen.dart';
 import '../views/screens/routine/routine_editor_screen.dart';
 import '../views/screens/routine/routine_screen.dart';
@@ -103,7 +105,7 @@ class NinhoApp extends StatelessWidget {
           '/criar-rotina': (_) =>
               _RoutineEditorRoute(repository: _routineRepository),
           '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
-          '/perfil': (_) => const PlaceholderScreen(title: 'Perfil'),
+          '/perfil': (_) => _ProfileRoute(authRepository: authRepository),
           '/selecao-perfil': (_) =>
               const PlaceholderScreen(title: 'Seleção de perfil'),
           '/historico': (_) => const PlaceholderScreen(title: 'Histórico'),
@@ -226,6 +228,59 @@ class _ActivitiesRouteState extends State<_ActivitiesRoute> {
 
   @override
   Widget build(BuildContext context) => ActivitiesScreen(viewModel: _viewModel);
+}
+
+class _ProfileRoute extends StatefulWidget {
+  const _ProfileRoute({required this.authRepository});
+
+  final AuthRepository authRepository;
+
+  @override
+  State<_ProfileRoute> createState() => _ProfileRouteState();
+}
+
+class _ProfileRouteState extends State<_ProfileRoute> {
+  static const String _loginRoute = '/login';
+
+  late final ProfileViewModel _viewModel = ProfileViewModel(
+    authRepository: widget.authRepository,
+  );
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_onViewModelChanged);
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_onViewModelChanged);
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  void _onViewModelChanged() {
+    if (!mounted || _navigated) return;
+    if (_viewModel.status != ProfileStatus.success) return;
+    _navigated = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigateToLogin();
+    });
+  }
+
+  void _navigateToLogin() {
+    final nestedNavigator = Navigator.maybeOf(context);
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    if (nestedNavigator != null && !identical(nestedNavigator, rootNavigator)) {
+      nestedNavigator.popUntil((route) => route.isFirst);
+    }
+    rootNavigator.pushNamedAndRemoveUntil(_loginRoute, (route) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ProfileScreen(viewModel: _viewModel);
 }
 
 /// Same lifetime guarantee for one activity execution.
