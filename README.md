@@ -4,7 +4,7 @@ Ninho é um aplicativo Flutter para apoiar a rotina visual de crianças e acompa
 
 ## Estado atual
 
-- Release: [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) (2026-11-27).
+- Release: [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) (2026-11-28).
 - Branches: `develop` integra features via PR; `main` recebe releases.
 - Stack: Flutter/Dart (`sdk: ^3.14.0`), Material 3 com Design System **Serene Nest** e tipografia Plus Jakarta Sans.
 - Persistência: `shared_preferences` para flags, perfil mínimo, preferências sensoriais e rotina; Firebase Auth para autenticação; `cloud_firestore` fica isolado em datasource com regras travadas.
@@ -32,7 +32,7 @@ flutter run
 | --- | --- |
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
-| `flutter test` | Executa os testes unitários e de widget (369 testes na v0.2.0). |
+| `flutter test` | Executa os testes unitários e de widget (397 testes na v0.2.2). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
@@ -85,6 +85,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 - [v0.1.0](https://github.com/ruanvalente/ninho/releases/tag/v0.1.0) — MVP inicial.
 - [v0.2.0](https://github.com/ruanvalente/ninho/releases/tag/v0.2.0) — navegação por perfil, atividades, rotina diária e autenticação Firebase.
 - [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) — README do projeto, governança de atualização documental e sincronização do `pubspec.lock`.
+- [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) — logout com confirmação acessível e retorno seguro ao fluxo de entrada.
 
 ## Manutenção deste README
 
