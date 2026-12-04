@@ -2,6 +2,18 @@ enum AuthOutcome { signedIn, invalidCredentials, cancelled, unavailable }
 
 enum SignUpOutcome { created, emailAlreadyInUse, weakPassword, unavailable }
 
+/// Resultado da exclusão da conta remota.
+enum DeleteAccountOutcome {
+  /// Conta excluída.
+  deleted,
+
+  /// O Firebase exige login recente para excluir a conta.
+  requiresRecentLogin,
+
+  /// Não foi possível excluir (sem sessão, sem rede ou erro desconhecido).
+  unavailable,
+}
+
 abstract class AuthRepository {
   const AuthRepository();
 
@@ -21,6 +33,12 @@ abstract class AuthRepository {
   /// Retorna `true` quando a mensagem foi solicitada com sucesso.
   Future<bool> sendPasswordResetEmail(String email) async => false;
 
+  /// Exclui a conta de acesso. Não remove dados locais: isso é papel do
+  /// repositório de exclusão de dados, chamado pelo ViewModel após o
+  /// sucesso aqui.
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
   bool get isSignedIn => false;
 
   Future<void> signOut();
@@ -35,6 +53,7 @@ class LocalAuthRepository implements AuthRepository {
 
   final Map<String, String> _registeredCredentials = <String, String>{};
   bool _isSignedIn = false;
+  String? _signedInEmail;
 
   @override
   bool get isSignedIn => _isSignedIn;
@@ -47,11 +66,13 @@ class LocalAuthRepository implements AuthRepository {
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail == _testEmail && password == _testPassword) {
       _isSignedIn = true;
+      _signedInEmail = normalizedEmail;
       return AuthOutcome.signedIn;
     }
     final registeredPassword = _registeredCredentials[normalizedEmail];
     if (registeredPassword != null && registeredPassword == password) {
       _isSignedIn = true;
+      _signedInEmail = normalizedEmail;
       return AuthOutcome.signedIn;
     }
     return AuthOutcome.invalidCredentials;
@@ -69,12 +90,14 @@ class LocalAuthRepository implements AuthRepository {
     }
     _registeredCredentials[normalizedEmail] = password;
     _isSignedIn = true;
+    _signedInEmail = normalizedEmail;
     return SignUpOutcome.created;
   }
 
   @override
   Future<AuthOutcome> signInWithGoogle() async {
     _isSignedIn = true;
+    _signedInEmail = null;
     return AuthOutcome.signedIn;
   }
 
@@ -82,7 +105,19 @@ class LocalAuthRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) async => true;
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async {
+    if (!_isSignedIn) return DeleteAccountOutcome.unavailable;
+    if (_signedInEmail != null) {
+      _registeredCredentials.remove(_signedInEmail);
+    }
+    _signedInEmail = null;
+    _isSignedIn = false;
+    return DeleteAccountOutcome.deleted;
+  }
+
+  @override
   Future<void> signOut() async {
     _isSignedIn = false;
+    _signedInEmail = null;
   }
 }

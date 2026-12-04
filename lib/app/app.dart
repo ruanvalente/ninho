@@ -5,10 +5,13 @@ import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/sensory_preferences.dart';
+import '../models/legal_documents.dart';
 import '../models/repositories/activity_repository.dart';
 import '../models/repositories/activity_session_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
+import '../models/repositories/consent_repository.dart';
+import '../models/repositories/data_deletion_repository.dart';
 import '../models/repositories/guardian_home_repository.dart';
 import '../models/repositories/home_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
@@ -35,6 +38,7 @@ import '../viewmodels/splash_view_model.dart';
 import '../views/screens/activities/activities_screen.dart';
 import '../views/screens/activities/activity_detail_screen.dart';
 import '../views/screens/activities/activity_execution_screen.dart';
+import '../views/screens/legal/legal_document_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
 import '../views/screens/history/history_screen.dart';
@@ -69,6 +73,8 @@ class NinhoApp extends StatelessWidget {
     ActivityRepository? activityRepository,
     RoutineRepository? routineRepository,
     ActivitySessionRepository? activitySessionRepository,
+    ConsentRepository? consentRepository,
+    DataDeletionRepository? dataDeletionRepository,
   }) : _routineRepository = routineRepository ?? const DefaultRoutineRepository(),
        _activitySessionRepository =
            activitySessionRepository ?? const DefaultActivitySessionRepository(),
@@ -78,7 +84,11 @@ class NinhoApp extends StatelessWidget {
        _guardianHomeRepository =
            guardianHomeRepository ?? const InMemoryGuardianHomeRepository(),
        _activityRepository =
-           activityRepository ?? const InMemoryActivityRepository();
+           activityRepository ?? const InMemoryActivityRepository(),
+       _consentRepository =
+           consentRepository ?? const DefaultConsentRepository(),
+       _dataDeletionRepository =
+           dataDeletionRepository ?? const DefaultDataDeletionRepository();
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
@@ -90,6 +100,8 @@ class NinhoApp extends StatelessWidget {
   final ActivityRepository _activityRepository;
   final RoutineRepository _routineRepository;
   final ActivitySessionRepository _activitySessionRepository;
+  final ConsentRepository _consentRepository;
+  final DataDeletionRepository _dataDeletionRepository;
 
   /// Shell tab routes for one profile. `/progresso` is the same route
   /// adapted by profile (ADR-0012); `/historico` is identical for both.
@@ -113,7 +125,10 @@ class NinhoApp extends StatelessWidget {
         repository: _activitySessionRepository,
         profile: profile,
       ),
-      '/perfil': (_) => _ProfileRoute(authRepository: authRepository),
+      '/perfil': (_) => _ProfileRoute(
+        authRepository: authRepository,
+        dataDeletionRepository: _dataDeletionRepository,
+      ),
       '/selecao-perfil': (_) =>
           const PlaceholderScreen(title: 'Seleção de perfil'),
       '/historico': (_) =>
@@ -189,8 +204,15 @@ class NinhoApp extends StatelessWidget {
                 viewModel: ForgotPasswordViewModel(authRepository: authRepository),
               ),
               '/signup': (_) => SignUpScreen(
-                viewModel: SignUpViewModel(authRepository: authRepository),
+                viewModel: SignUpViewModel(
+                  authRepository: authRepository,
+                  consentRepository: _consentRepository,
+                ),
               ),
+              '/termos-de-uso': (_) =>
+                  LegalDocumentScreen(document: termsOfUse),
+              '/politica-de-privacidade': (_) =>
+                  LegalDocumentScreen(document: privacyPolicy),
               '/execucao-atividade': (context) {
                 final arguments = ModalRoute.of(context)?.settings.arguments;
                 return _ActivityExecutionRoute(
@@ -255,9 +277,13 @@ class _ActivitiesRouteState extends State<_ActivitiesRoute> {
 }
 
 class _ProfileRoute extends StatefulWidget {
-  const _ProfileRoute({required this.authRepository});
+  const _ProfileRoute({
+    required this.authRepository,
+    required this.dataDeletionRepository,
+  });
 
   final AuthRepository authRepository;
+  final DataDeletionRepository dataDeletionRepository;
 
   @override
   State<_ProfileRoute> createState() => _ProfileRouteState();
@@ -268,6 +294,7 @@ class _ProfileRouteState extends State<_ProfileRoute> {
 
   late final ProfileViewModel _viewModel = ProfileViewModel(
     authRepository: widget.authRepository,
+    dataDeletionRepository: widget.dataDeletionRepository,
   );
   bool _navigated = false;
 
@@ -287,6 +314,12 @@ class _ProfileRouteState extends State<_ProfileRoute> {
   void _onViewModelChanged() {
     if (!mounted || _navigated) return;
     if (_viewModel.status != ProfileStatus.success) return;
+    // Sair e excluir a conta levam ao login; excluir só os dados da
+    // criança mantém o usuário no Perfil.
+    if (_viewModel.completedAction != ProfileAction.signOut &&
+        _viewModel.completedAction != ProfileAction.deleteAccount) {
+      return;
+    }
     _navigated = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

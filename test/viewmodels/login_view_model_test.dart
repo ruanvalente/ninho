@@ -233,6 +233,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
+  @override
   Future<void> signOut() async {}
 }
 
@@ -263,6 +267,10 @@ class ThrowingAuthRepository implements AuthRepository {
 
   @override
   Future<bool> sendPasswordResetEmail(String email) async => false;
+
+  @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
 
   @override
   Future<void> signOut() async {}

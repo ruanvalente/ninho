@@ -23,10 +23,18 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final FocusNode _logoutFocusNode = FocusNode(debugLabel: 'sair-conta');
+  final FocusNode _deleteChildDataFocusNode = FocusNode(
+    debugLabel: 'excluir-dados-crianca',
+  );
+  final FocusNode _deleteAccountFocusNode = FocusNode(
+    debugLabel: 'excluir-conta',
+  );
 
   @override
   void dispose() {
     _logoutFocusNode.dispose();
+    _deleteChildDataFocusNode.dispose();
+    _deleteAccountFocusNode.dispose();
     super.dispose();
   }
 
@@ -41,9 +49,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openDeleteChildDataConfirmation() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => _DeletionConfirmationDialog(
+        viewModel: widget.viewModel,
+        title: 'Excluir dados da criança?',
+        description:
+            'O perfil e a rotina da criança serão excluídos deste aparelho. '
+            'Sua conta e sua sessão continuam.',
+        confirmLabel: 'Excluir dados',
+        processingLabel: 'Excluindo dados...',
+        onConfirm: widget.viewModel.deleteChildData,
+        onDismissed: () {
+          widget.viewModel.resetAction();
+          _restoreDeleteChildDataFocus();
+        },
+      ),
+    );
+  }
+
+  Future<void> _openDeleteAccountConfirmation() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => _DeletionConfirmationDialog(
+        viewModel: widget.viewModel,
+        title: 'Excluir conta?',
+        description:
+            'Sua conta será excluída e não pode ser recuperada. Os dados da '
+            'criança, o registro de consentimento e os dados locais da conta '
+            'também serão excluídos deste aparelho.',
+        confirmLabel: 'Excluir conta',
+        processingLabel: 'Excluindo conta...',
+        onConfirm: widget.viewModel.deleteAccount,
+        onDismissed: () {
+          widget.viewModel.resetAction();
+          _restoreDeleteAccountFocus();
+        },
+      ),
+    );
+  }
+
   void _restoreLogoutFocus() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _logoutFocusNode.requestFocus();
+    });
+  }
+
+  void _restoreDeleteChildDataFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _deleteChildDataFocusNode.requestFocus();
+    });
+  }
+
+  void _restoreDeleteAccountFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _deleteAccountFocusNode.requestFocus();
     });
   }
 
@@ -82,6 +145,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         variant: NinhoButtonVariant.secondary,
                         focusNode: _logoutFocusNode,
                         onPressed: _openLogoutConfirmation,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'PRIVACIDADE E DADOS',
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    NinhoButton(
+                      label: 'Termos de uso',
+                      icon: Icons.description_outlined,
+                      variant: NinhoButtonVariant.secondary,
+                      onPressed: () => Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).pushNamed('/termos-de-uso'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoButton(
+                      label: 'Política de privacidade',
+                      icon: Icons.privacy_tip_outlined,
+                      variant: NinhoButtonVariant.secondary,
+                      onPressed: () => Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).pushNamed('/politica-de-privacidade'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoFocusRing(
+                      focusNode: _deleteChildDataFocusNode,
+                      borderRadius: AppRadius.md,
+                      child: NinhoButton(
+                        label: 'Excluir dados da criança',
+                        icon: Icons.delete_outline,
+                        variant: NinhoButtonVariant.secondary,
+                        focusNode: _deleteChildDataFocusNode,
+                        onPressed: _openDeleteChildDataConfirmation,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoFocusRing(
+                      focusNode: _deleteAccountFocusNode,
+                      borderRadius: AppRadius.md,
+                      child: NinhoButton(
+                        label: 'Excluir conta',
+                        icon: Icons.person_remove_outlined,
+                        variant: NinhoButtonVariant.secondary,
+                        focusNode: _deleteAccountFocusNode,
+                        onPressed: _openDeleteAccountConfirmation,
                       ),
                     ),
                   ],
@@ -263,6 +378,224 @@ class _LogoutConfirmationDialogState extends State<_LogoutConfirmationDialog> {
                                           focusNode: _sairDaContaFocusNode,
                                           onPressed:
                                               canSubmit ? viewModel.signOut : null,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Confirmação de exclusão de dados (LGPD), seguindo o padrão do diálogo
+/// de logout: modal, sem fechar por toque fora, Esc cancela, foco inicial
+/// na opção segura e mensagens humanas de sucesso e falha.
+class _DeletionConfirmationDialog extends StatefulWidget {
+  const _DeletionConfirmationDialog({
+    required this.viewModel,
+    required this.title,
+    required this.description,
+    required this.confirmLabel,
+    required this.processingLabel,
+    required this.onConfirm,
+    required this.onDismissed,
+  });
+
+  final ProfileViewModel viewModel;
+  final String title;
+  final String description;
+  final String confirmLabel;
+  final String processingLabel;
+  final Future<void> Function() onConfirm;
+  final VoidCallback onDismissed;
+
+  @override
+  State<_DeletionConfirmationDialog> createState() =>
+      _DeletionConfirmationDialogState();
+}
+
+class _DeletionConfirmationDialogState
+    extends State<_DeletionConfirmationDialog> {
+  final FocusNode _cancelFocusNode = FocusNode(debugLabel: 'cancelar-exclusao');
+  final FocusNode _confirmFocusNode = FocusNode(
+    debugLabel: 'confirmar-exclusao',
+  );
+  final FocusNode _retryFocusNode = FocusNode(
+    debugLabel: 'tentar-novamente-exclusao',
+  );
+  final FocusNode _backFocusNode = FocusNode(debugLabel: 'voltar-exclusao');
+
+  @override
+  void dispose() {
+    _cancelFocusNode.dispose();
+    _confirmFocusNode.dispose();
+    _retryFocusNode.dispose();
+    _backFocusNode.dispose();
+    super.dispose();
+  }
+
+  bool get _canCancel => !widget.viewModel.isProcessing;
+
+  void _cancel() {
+    if (!_canCancel) return;
+    Navigator.of(context).pop();
+    widget.onDismissed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = widget.viewModel;
+    final theme = Theme.of(context);
+
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final isProcessing = viewModel.isProcessing;
+        final isFailure = viewModel.isFailure;
+        final isSuccess = viewModel.isSuccess;
+        final canSubmit = viewModel.canSubmit;
+
+        return PopScope<void>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _cancel();
+          },
+          child: CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.escape): _cancel,
+            },
+            child: Focus(
+              child: Semantics(
+                blockUserActions: isProcessing,
+                child: Semantics(
+                  label: widget.title,
+                  hint: widget.description,
+                  child: Dialog(
+                    semanticsRole: ui.SemanticsRole.dialog,
+                    insetPadding: const EdgeInsets.all(AppSpacing.lg),
+                    child: SafeArea(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  widget.title,
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                widget.description,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                              if (isSuccess) ...[
+                                const SizedBox(height: AppSpacing.md),
+                                Semantics(
+                                  role: ui.SemanticsRole.status,
+                                  child: Text(
+                                    viewModel.successMessage,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                              if (isFailure) ...[
+                                const SizedBox(height: AppSpacing.md),
+                                Semantics(
+                                  role: ui.SemanticsRole.alert,
+                                  child: Text(
+                                    viewModel.failureMessage,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.lg),
+                              OverflowBar(
+                                spacing: AppSpacing.sm,
+                                overflowSpacing: AppSpacing.sm,
+                                alignment: MainAxisAlignment.end,
+                                children: [
+                                  if (isFailure) ...[
+                                    NinhoFocusRing(
+                                      focusNode: _retryFocusNode,
+                                      borderRadius: AppRadius.md,
+                                      child: NinhoButton(
+                                        label: 'Tentar novamente',
+                                        focusNode: _retryFocusNode,
+                                        autofocus: true,
+                                        onPressed: canSubmit
+                                            ? () => widget.onConfirm()
+                                            : null,
+                                      ),
+                                    ),
+                                    NinhoFocusRing(
+                                      focusNode: _backFocusNode,
+                                      borderRadius: AppRadius.md,
+                                      child: NinhoButton(
+                                        label: 'Voltar',
+                                        variant: NinhoButtonVariant.secondary,
+                                        focusNode: _backFocusNode,
+                                        onPressed: _canCancel ? _cancel : null,
+                                      ),
+                                    ),
+                                  ] else if (isSuccess) ...[
+                                    NinhoFocusRing(
+                                      focusNode: _backFocusNode,
+                                      borderRadius: AppRadius.md,
+                                      child: NinhoButton(
+                                        label: 'Voltar',
+                                        variant: NinhoButtonVariant.secondary,
+                                        focusNode: _backFocusNode,
+                                        autofocus: true,
+                                        onPressed: _cancel,
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    NinhoFocusRing(
+                                      focusNode: _cancelFocusNode,
+                                      borderRadius: AppRadius.md,
+                                      child: NinhoButton(
+                                        label: 'Cancelar',
+                                        variant: NinhoButtonVariant.secondary,
+                                        focusNode: _cancelFocusNode,
+                                        autofocus: true,
+                                        onPressed: _canCancel ? _cancel : null,
+                                      ),
+                                    ),
+                                    NinhoFocusRing(
+                                      focusNode: _confirmFocusNode,
+                                      borderRadius: AppRadius.md,
+                                      child: Semantics(
+                                        role: isProcessing
+                                            ? ui.SemanticsRole.loadingSpinner
+                                            : null,
+                                        child: NinhoButton(
+                                          label: isProcessing
+                                              ? widget.processingLabel
+                                              : widget.confirmLabel,
+                                          focusNode: _confirmFocusNode,
+                                          onPressed: canSubmit
+                                              ? () => widget.onConfirm()
+                                              : null,
                                         ),
                                       ),
                                     ),

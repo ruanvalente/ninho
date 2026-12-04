@@ -179,6 +179,10 @@ class _RecordingAuthRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) => Future<bool>.value(true);
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
+  @override
   Future<void> signOut() {
     signOutCalls++;
     if (throwAsync) {
