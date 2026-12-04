@@ -34,12 +34,8 @@ flutter run
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
 | `flutter test` | Executa os testes unitários e de widget (397 testes na v0.2.2). |
-| `flutter build apk --debug` | Gera o APK de debug; depende de Android SDK. |
-| `flutter build apk --release` | Gera o APK de release (assinado com a chave de debug por enquanto, ver `android/app/build.gradle.kts`); depende de Android SDK. |
-| `flutter build appbundle --release` | Gera o App Bundle de release para a Play Store; depende de Android SDK. |
-| `flutter build ios --release --no-codesign` | Gera o app iOS de release sem assinatura (validação de compilação); depende de Xcode/macOS. |
-| `bundle exec fastlane android build` | Gera APK e App Bundle de release via Fastlane (mesmos comandos acima). |
-| `bundle exec fastlane ios build` | Gera o app iOS de release sem assinatura via Fastlane. |
+| `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
+| `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
 Não há formatter configurado: siga o estilo existente de cada arquivo.
 
