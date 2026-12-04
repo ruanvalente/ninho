@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/sensory_preferences.dart';
 import '../models/repositories/activity_repository.dart';
+import '../models/repositories/activity_session_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
 import '../models/repositories/guardian_home_repository.dart';
@@ -19,11 +20,13 @@ import '../viewmodels/activity_session_view_model.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
 import '../viewmodels/forgot_password_view_model.dart';
 import '../viewmodels/guardian_home_view_model.dart';
+import '../viewmodels/history_view_model.dart';
 import '../viewmodels/home_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/onboarding_view_model.dart';
 import '../viewmodels/profile_selection_view_model.dart';
 import '../viewmodels/profile_view_model.dart';
+import '../viewmodels/progress_view_model.dart';
 import '../viewmodels/routine_editor_view_model.dart';
 import '../viewmodels/routine_view_model.dart';
 import '../viewmodels/sensory_preferences_view_model.dart';
@@ -34,6 +37,7 @@ import '../views/screens/activities/activity_detail_screen.dart';
 import '../views/screens/activities/activity_execution_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
+import '../views/screens/history/history_screen.dart';
 import '../views/screens/home/home_screen.dart';
 import '../views/screens/login/forgot_password_screen.dart';
 import '../views/screens/login/login_screen.dart';
@@ -41,6 +45,7 @@ import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
 import '../views/screens/profile/profile_screen.dart';
 import '../views/screens/profile_selection/profile_selection_screen.dart';
+import '../views/screens/progress/progress_screen.dart';
 import '../views/screens/routine/routine_editor_screen.dart';
 import '../views/screens/routine/routine_screen.dart';
 import '../views/screens/sensory_preferences/sensory_preferences_screen.dart';
@@ -63,7 +68,10 @@ class NinhoApp extends StatelessWidget {
     GuardianHomeRepository? guardianHomeRepository,
     ActivityRepository? activityRepository,
     RoutineRepository? routineRepository,
+    ActivitySessionRepository? activitySessionRepository,
   }) : _routineRepository = routineRepository ?? const DefaultRoutineRepository(),
+       _activitySessionRepository =
+           activitySessionRepository ?? const DefaultActivitySessionRepository(),
        _homeRepository = homeRepository ?? InMemoryHomeRepository(
              routineRepository: routineRepository ?? const DefaultRoutineRepository(),
            ),
@@ -81,6 +89,39 @@ class NinhoApp extends StatelessWidget {
   final GuardianHomeRepository _guardianHomeRepository;
   final ActivityRepository _activityRepository;
   final RoutineRepository _routineRepository;
+  final ActivitySessionRepository _activitySessionRepository;
+
+  /// Shell tab routes for one profile. `/progresso` is the same route
+  /// adapted by profile (ADR-0012); `/historico` is identical for both.
+  Map<String, WidgetBuilder> _shellRoutes(ShellProfile profile) {
+    return <String, WidgetBuilder>{
+      '/atividade': (context) {
+        final arguments = ModalRoute.of(context)?.settings.arguments;
+        return ActivityDetailScreen(
+          viewModel: ActivityDetailViewModel(
+            activityRepository: _activityRepository,
+            routineRepository: _routineRepository,
+            activityId: arguments is String ? arguments : '',
+          ),
+        );
+      },
+      '/atividades': (_) => _ActivitiesRoute(repository: _activityRepository),
+      '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
+      '/criar-rotina': (_) =>
+          _RoutineEditorRoute(repository: _routineRepository),
+      '/progresso': (_) => _ProgressRoute(
+        repository: _activitySessionRepository,
+        profile: profile,
+      ),
+      '/perfil': (_) => _ProfileRoute(authRepository: authRepository),
+      '/selecao-perfil': (_) =>
+          const PlaceholderScreen(title: 'Seleção de perfil'),
+      '/historico': (_) =>
+          _HistoryRoute(repository: _activitySessionRepository),
+      '/preferencias-sensoriais': (_) =>
+          SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,30 +129,12 @@ class NinhoApp extends StatelessWidget {
       listenable: sensoryPreferencesViewModel,
       builder: (context, _) {
         final preferences = sensoryPreferencesViewModel.preferences;
-        final shellRoutes = <String, WidgetBuilder>{
-          '/atividade': (context) {
-            final arguments = ModalRoute.of(context)?.settings.arguments;
-            return ActivityDetailScreen(
-              viewModel: ActivityDetailViewModel(
-                activityRepository: _activityRepository,
-                routineRepository: _routineRepository,
-                activityId: arguments is String ? arguments : '',
-              ),
-            );
-          },
-          '/atividades': (_) =>
-              _ActivitiesRoute(repository: _activityRepository),
-          '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
-          '/criar-rotina': (_) =>
-              _RoutineEditorRoute(repository: _routineRepository),
-          '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
-          '/perfil': (_) => _ProfileRoute(authRepository: authRepository),
-          '/selecao-perfil': (_) =>
-              const PlaceholderScreen(title: 'Seleção de perfil'),
-          '/historico': (_) => const PlaceholderScreen(title: 'Histórico'),
-          '/preferencias-sensoriais': (_) =>
-              SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
-        };
+        // Each shell keeps its own tab routes so `/progresso` is adapted
+        // by profile. The root routes reuse the child map: `/historico`
+        // is profile-independent and `/progresso` is only reached
+        // through the shell tabs.
+        final shellRoutes = _shellRoutes(ShellProfile.child);
+        final guardianShellRoutes = _shellRoutes(ShellProfile.guardian);
         return SensoryPreferencesScope(
           viewModel: sensoryPreferencesViewModel,
           child: MaterialApp(
@@ -172,6 +195,7 @@ class NinhoApp extends StatelessWidget {
                 final arguments = ModalRoute.of(context)?.settings.arguments;
                 return _ActivityExecutionRoute(
                   repository: _activityRepository,
+                  activitySessionRepository: _activitySessionRepository,
                   activityId: arguments is String ? arguments : '',
                 );
               },
@@ -192,7 +216,7 @@ class NinhoApp extends StatelessWidget {
                     repository: _guardianHomeRepository,
                   ),
                 ),
-                tabRoutes: shellRoutes,
+                tabRoutes: guardianShellRoutes,
               ),
               ...shellRoutes,
               '/profile-selection': (_) => ProfileSelectionScreen(
@@ -287,10 +311,12 @@ class _ProfileRouteState extends State<_ProfileRoute> {
 class _ActivityExecutionRoute extends StatefulWidget {
   const _ActivityExecutionRoute({
     required this.repository,
+    required this.activitySessionRepository,
     required this.activityId,
   });
 
   final ActivityRepository repository;
+  final ActivitySessionRepository activitySessionRepository;
   final String activityId;
 
   @override
@@ -301,6 +327,7 @@ class _ActivityExecutionRoute extends StatefulWidget {
 class _ActivityExecutionRouteState extends State<_ActivityExecutionRoute> {
   late final ActivitySessionViewModel _viewModel = ActivitySessionViewModel(
     activityRepository: widget.repository,
+    activitySessionRepository: widget.activitySessionRepository,
     activityId: widget.activityId,
   );
 
@@ -349,4 +376,54 @@ class _RoutineEditorRouteState extends State<_RoutineEditorRoute> {
   @override
   Widget build(BuildContext context) =>
       RoutineEditorScreen(viewModel: _viewModel);
+}
+
+/// Keeps the history ViewModel alive across theme/MediaQuery rebuilds.
+class _HistoryRoute extends StatefulWidget {
+  const _HistoryRoute({required this.repository});
+
+  final ActivitySessionRepository repository;
+
+  @override
+  State<_HistoryRoute> createState() => _HistoryRouteState();
+}
+
+class _HistoryRouteState extends State<_HistoryRoute> {
+  late final HistoryViewModel _viewModel =
+      HistoryViewModel(repository: widget.repository);
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => HistoryScreen(viewModel: _viewModel);
+}
+
+/// Keeps the progress ViewModel alive across theme/MediaQuery rebuilds.
+class _ProgressRoute extends StatefulWidget {
+  const _ProgressRoute({required this.repository, required this.profile});
+
+  final ActivitySessionRepository repository;
+  final ShellProfile profile;
+
+  @override
+  State<_ProgressRoute> createState() => _ProgressRouteState();
+}
+
+class _ProgressRouteState extends State<_ProgressRoute> {
+  late final ProgressViewModel _viewModel =
+      ProgressViewModel(repository: widget.repository);
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ProgressScreen(viewModel: _viewModel, profile: widget.profile);
 }

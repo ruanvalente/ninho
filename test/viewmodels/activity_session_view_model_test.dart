@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/activity_session.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
 import 'package:ninho/viewmodels/activity_session_view_model.dart';
 
 void main() {
@@ -157,17 +159,76 @@ void main() {
     expect(viewModel.session, isNull);
     expect(viewModel.progress, 0);
   });
+
+  test('Concluir a sessão persiste localmente sem mudar o fluxo', () async {
+    final sessionRepository = _FakeActivitySessionRepository();
+    final viewModel = _makeViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    for (var step = 0; step < 3; step++) {
+      viewModel.advanceStep();
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.completed);
+    expect(sessionRepository.saved.length, 1);
+    expect(sessionRepository.saved.single.activity.id, 'pares');
+    expect(sessionRepository.saved.single.isFinished, isTrue);
+    expect(sessionRepository.saved.single.completedSteps, 3);
+  });
+
+  test('Falha ao persistir não altera a conclusão nem mostra erro', () async {
+    final sessionRepository = _FakeActivitySessionRepository(shouldFail: true);
+    final viewModel = _makeViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    for (var step = 0; step < 3; step++) {
+      viewModel.advanceStep();
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.completed);
+    expect(viewModel.session, isNotNull);
+    expect(viewModel.errorMessage, isNull);
+  });
 }
 
 ActivitySessionViewModel _makeViewModel({
   ActivityRepository? activityRepository,
+  ActivitySessionRepository? activitySessionRepository,
   DateTime Function()? now,
 }) {
   return ActivitySessionViewModel(
     activityRepository: activityRepository ?? const InMemoryActivityRepository(),
     activityId: 'pares',
+    activitySessionRepository: activitySessionRepository,
     now: now,
   );
+}
+
+class _FakeActivitySessionRepository implements ActivitySessionRepository {
+  _FakeActivitySessionRepository({this.shouldFail = false});
+
+  final List<ActivitySession> saved = <ActivitySession>[];
+  bool shouldFail;
+
+  @override
+  Future<List<ActivitySession>> load() async => saved;
+
+  @override
+  Future<void> save(ActivitySession session) async {
+    if (shouldFail) throw StateError('falha de escrita');
+    saved.add(session);
+  }
+
+  @override
+  Future<void> clear() async => saved.clear();
 }
 
 class _FakeActivityRepository implements ActivityRepository {
