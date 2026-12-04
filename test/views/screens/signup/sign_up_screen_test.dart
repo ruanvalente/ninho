@@ -1,16 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/theme/app_colors.dart';
 import 'package:ninho/app/theme/app_theme.dart';
+import 'package:ninho/models/legal_documents.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
+import 'package:ninho/views/screens/legal/legal_document_screen.dart';
 import 'package:ninho/views/screens/signup/sign_up_screen.dart';
 
 const String _termsLabel =
-    'Li e concordo com os termos de uso e política de privacidade.';
+    'Li e concordo com os termos de uso e a política de privacidade.';
 
 void main() {
   testWidgets('Cadastro expõe campos, consentimento e ação de envio',
@@ -29,9 +33,20 @@ void main() {
     }
     expect(find.text(_termsLabel), findsOneWidget);
     expect(find.text('Campo obrigatório.'), findsOneWidget);
+    // Os links são spans com reconhecedor de toque: o parágrafo expõe um
+    // nó de semântica por span, sem rótulo mesclado com a frase inteira.
+    // A frase completa é a concatenação dos rótulos dos spans, na ordem —
+    // e os links aparecem como nós próprios, acionáveis pelo leitor de tela.
     expect(
-      find.bySemanticsLabel(RegExp(r'^Li e concordo com os termos')),
-      findsOneWidget,
+      _consentSemanticsLabels(tester),
+      <String>[
+        'Campo obrigatório.',
+        'Li e concordo com os ',
+        'termos de uso',
+        ' e a ',
+        'política de privacidade',
+        '.',
+      ],
     );
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
@@ -66,6 +81,10 @@ void main() {
   });
 
   testWidgets('Cadastro válido navega para o onboarding', (tester) async {
+    // O cadastro com sucesso registra o consentimento via
+    // SharedPreferences: sem os valores mockados, o canal não tem
+    // resposta no teste e o cadastro nunca sai do loading.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final repository = _FakeSignUpRepository();
     final viewModel = _makeViewModel(repository: repository);
     await _pumpSignUp(tester, viewModel);
@@ -181,6 +200,8 @@ void main() {
   });
 
   testWidgets('Loading desabilita envio e consentimento', (tester) async {
+    // Ver comentário no teste 'Cadastro válido navega para o onboarding'.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final completer = Completer<SignUpOutcome>();
     final viewModel = _makeViewModel(
       repository: _FakeSignUpRepository(completer: completer),
@@ -264,6 +285,34 @@ void main() {
     );
   }
 
+  testWidgets('Link dos termos abre o documento dentro do app',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await _tapConsentLink(tester, 'termos de uso');
+
+    expect(find.text('Termos de uso'), findsWidgets);
+    expect(find.text('1. O que é o Ninho'), findsOneWidget);
+    expect(find.text('Versão 1.0 · Atualizado em 4 de dezembro de 2026'),
+        findsOneWidget);
+    expect(find.textContaining('Minuta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Link da política abre o documento dentro do app',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await _tapConsentLink(tester, 'política de privacidade');
+
+    expect(find.text('Política de privacidade'), findsWidgets);
+    expect(find.text('1. Quais dados coletamos'), findsOneWidget);
+    expect(find.textContaining('Minuta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Cadastro permanece rolável quando o conteúdo não cabe',
       (tester) async {
     final viewModel = _makeViewModel();
@@ -305,6 +354,51 @@ Future<void> _tapSubmit(WidgetTester tester, {bool settle = true}) async {
   if (settle) await tester.pumpAndSettle();
 }
 
+/// Rótulos dos nós de semântica do consentimento, na ordem em que o
+/// leitor de tela os anuncia.
+///
+/// Os links são spans com reconhecedor de toque dentro de um [Text.rich]:
+/// o parágrafo é mesclado no nó do [CheckboxListTile], então
+/// [WidgetTester.getSemantics] devolve o nó mesclado — cujos descendentes
+/// são o subtítulo 'Campo obrigatório.' e um nó por span, sem rótulo
+/// mesclado com a frase inteira.
+List<String> _consentSemanticsLabels(WidgetTester tester) {
+  final merged = tester.getSemantics(find.text(_termsLabel));
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    if (node.label.isNotEmpty) labels.add(node.label);
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(merged);
+  return labels;
+}
+
+/// Toca no link do documento legal dentro da frase de consentimento.
+///
+/// O link é um [TextSpan] com reconhecedor de toque dentro de um
+/// [Text.rich]: o nó de semântica do span não tem elemento próprio, então
+/// [Finder.bySemanticsLabel] não o enxerga. Localiza-se o primeiro
+/// fragmento de linha do span no parágrafo e toca-se no centro dele — o
+/// retângulo único de semântica de um span quebrado em duas linhas tem o
+/// centro fora do texto.
+Future<void> _tapConsentLink(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(_termsLabel));
+  await tester.pumpAndSettle();
+  final paragraph =
+      tester.renderObject<RenderParagraph>(find.text(_termsLabel));
+  final start = _termsLabel.indexOf(label);
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: start, extentOffset: start + label.length),
+  );
+  expect(boxes, isNotEmpty, reason: 'Link "$label" não encontrado');
+  await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
+  await tester.pumpAndSettle();
+}
+
 SignUpViewModel _makeViewModel({AuthRepository? repository}) {
   return SignUpViewModel(
     authRepository: repository ?? _FakeSignUpRepository(),
@@ -331,6 +425,10 @@ Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel) {
         '/signup': (_) => SignUpScreen(viewModel: viewModel),
         '/onboarding': (_) => const Scaffold(body: Text('Onboarding')),
         '/login': (_) => const Scaffold(body: Text('Login')),
+        '/termos-de-uso': (_) =>
+            LegalDocumentScreen(document: termsOfUse),
+        '/politica-de-privacidade': (_) =>
+            LegalDocumentScreen(document: privacyPolicy),
       },
     ),
   );
@@ -371,6 +469,10 @@ class _FakeSignUpRepository implements AuthRepository {
 
   @override
   Future<bool> sendPasswordResetEmail(String email) async => false;
+
+  @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
 
   @override
   Future<void> signOut() async {}

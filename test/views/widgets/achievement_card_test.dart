@@ -43,7 +43,7 @@ void main() {
         'Você completou 3 atividades hoje!. Que momento bonito de brincadeira.',
       ),
     );
-    expect(node.hasAction(SemanticsAction.tap), isTrue);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(find.text('Você completou 3 atividades hoje!'));
     expect(taps, 1);

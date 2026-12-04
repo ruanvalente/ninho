@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
@@ -135,6 +136,10 @@ void main() {
   });
 
   testWidgets('Cadastro cria conta em memória e abre o onboarding', (tester) async {
+    // O cadastro com sucesso registra o consentimento via
+    // SharedPreferences: sem os valores mockados, o canal não tem
+    // resposta no teste e o cadastro nunca sai do loading.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final authRepository = LocalAuthRepository();
     await tester.pumpWidget(
       NinhoApp(

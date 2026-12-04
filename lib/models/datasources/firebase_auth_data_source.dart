@@ -100,6 +100,23 @@ class FirebaseAuthDataSource implements AuthDataSource {
   }
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) return DeleteAccountOutcome.unavailable;
+    try {
+      await user.delete();
+      return DeleteAccountOutcome.deleted;
+    } on FirebaseAuthException catch (exception) {
+      if (exception.code == 'requires-recent-login') {
+        return DeleteAccountOutcome.requiresRecentLogin;
+      }
+      return DeleteAccountOutcome.unavailable;
+    } on Object {
+      return DeleteAccountOutcome.unavailable;
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     await _auth.signOut();
     if (kIsWeb) return;
