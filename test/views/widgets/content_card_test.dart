@@ -81,7 +81,7 @@ void main() {
 
     final semantics = tester.ensureSemantics();
     final node = tester.getSemantics(find.bySemanticsLabel('Perfil ativo'));
-    expect(node.hasAction(SemanticsAction.tap), isTrue);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(find.text('Lucas (7 anos)'));
     expect(taps, 1);
