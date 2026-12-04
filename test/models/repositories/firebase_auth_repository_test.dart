@@ -52,6 +52,19 @@ void main() {
       isTrue,
     );
   });
+
+  test('Exclusão de conta é delegada ao datasource', () async {
+    final dataSource = _FakeAuthDataSource(
+      deleteAccountOutcome: DeleteAccountOutcome.requiresRecentLogin,
+    );
+    final repository = FirebaseAuthRepository(dataSource: dataSource);
+
+    expect(
+      await repository.deleteAccount(),
+      DeleteAccountOutcome.requiresRecentLogin,
+    );
+    expect(dataSource.deleteAccountCalls, 1);
+  });
 }
 
 class _FakeAuthDataSource implements AuthDataSource {
@@ -60,6 +73,7 @@ class _FakeAuthDataSource implements AuthDataSource {
     this.signUpOutcome = SignUpOutcome.created,
     this.resetSent = true,
     this.isSignedIn = false,
+    this.deleteAccountOutcome = DeleteAccountOutcome.deleted,
   });
 
   @override
@@ -67,8 +81,10 @@ class _FakeAuthDataSource implements AuthDataSource {
   final AuthOutcome googleOutcome;
   final SignUpOutcome signUpOutcome;
   final bool resetSent;
+  final DeleteAccountOutcome deleteAccountOutcome;
   String? lastEmail;
   int signOutCalls = 0;
+  int deleteAccountCalls = 0;
 
   @override
   Future<AuthOutcome> signIn({
@@ -90,6 +106,12 @@ class _FakeAuthDataSource implements AuthDataSource {
 
   @override
   Future<bool> sendPasswordResetEmail(String email) async => resetSent;
+
+  @override
+  Future<DeleteAccountOutcome> deleteAccount() async {
+    deleteAccountCalls += 1;
+    return deleteAccountOutcome;
+  }
 
   @override
   Future<void> signOut() async {

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -7,8 +8,6 @@ import '../../../core/design_system/tokens.dart';
 import '../../../viewmodels/sign_up_view_model.dart';
 
 const double _formMaxWidth = 480;
-const String _termsLabel =
-    'Li e concordo com os termos de uso e política de privacidade.';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key, required this.viewModel});
@@ -23,11 +22,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
   final FocusNode _confirmPasswordFocusNode = FocusNode();
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
   bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
+    _termsRecognizer =
+        TapGestureRecognizer()
+          ..onTap = () => Navigator.of(context).pushNamed('/termos-de-uso');
+    _privacyRecognizer =
+        TapGestureRecognizer()
+          ..onTap =
+              () => Navigator.of(context).pushNamed('/politica-de-privacidade');
     widget.viewModel.addListener(_onViewModelChanged);
   }
 
@@ -38,6 +46,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _emailFocusNode.dispose();
     _passwordFocusNode.dispose();
     _confirmPasswordFocusNode.dispose();
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -148,7 +158,33 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? null
                           : (value) =>
                               viewModel.setTermsAccepted(value ?? false),
-                      title: const Text(_termsLabel),
+                      title: Text.rich(
+                        TextSpan(
+                          children: <TextSpan>[
+                            const TextSpan(
+                              text: 'Li e concordo com os ',
+                            ),
+                            TextSpan(
+                              text: 'termos de uso',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                              recognizer: _termsRecognizer,
+                            ),
+                            const TextSpan(text: ' e a '),
+                            TextSpan(
+                              text: 'política de privacidade',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                              recognizer: _privacyRecognizer,
+                            ),
+                            const TextSpan(text: '.'),
+                          ],
+                        ),
+                      ),
                       subtitle: const Text('Campo obrigatório.'),
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,

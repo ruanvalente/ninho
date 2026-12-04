@@ -17,6 +17,11 @@ abstract class AuthDataSource {
 
   Future<bool> sendPasswordResetEmail(String email);
 
+  /// Exclui a conta remota. O padrão é indisponível; implementações reais
+  /// sobrescrevem.
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
   Future<void> signOut();
 }
 

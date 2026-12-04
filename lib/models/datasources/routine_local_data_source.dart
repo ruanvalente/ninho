@@ -12,6 +12,9 @@ abstract class RoutineLocalDataSource {
     required Routine? routine,
     required RoutineDayProgress dayProgress,
   });
+
+  /// Remove a rotina e o progresso do dia (exclusão de dados, LGPD).
+  Future<void> clear();
 }
 
 /// Stores one small JSON object with non-clinical routine data (ADR-0002).
@@ -57,6 +60,12 @@ class SharedPreferencesRoutineLocalDataSource implements RoutineLocalDataSource 
         'dayProgress': dayProgress.toJson(),
       }),
     );
+  }
+
+  @override
+  Future<void> clear() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_routineKey);
   }
 
   static ({Routine? routine, RoutineDayProgress? dayProgress}) get _empty =>

@@ -1,13 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/utils/email_validator.dart';
+import '../models/entities/consent_record.dart';
+import '../models/legal_documents.dart';
 import '../models/repositories/auth_repository.dart';
+import '../models/repositories/consent_repository.dart';
 
 enum SignUpStatus { idle, loading, success, failure }
 
 /// UI state and actions for account creation.
 class SignUpViewModel extends ChangeNotifier {
-  SignUpViewModel({required this._authRepository}) {
+  SignUpViewModel({
+    required AuthRepository authRepository,
+    ConsentRepository? consentRepository,
+    DateTime Function()? now,
+  }) : _authRepository = authRepository,
+       _consentRepository =
+           consentRepository ?? const DefaultConsentRepository(),
+       _now = now ?? DateTime.now {
     nameController.addListener(_onInputChanged);
     emailController.addListener(_onInputChanged);
     passwordController.addListener(_onInputChanged);
@@ -15,6 +25,8 @@ class SignUpViewModel extends ChangeNotifier {
   }
 
   final AuthRepository _authRepository;
+  final ConsentRepository _consentRepository;
+  final DateTime Function() _now;
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -94,6 +106,7 @@ class SignUpViewModel extends ChangeNotifier {
     }
 
     if (outcome == SignUpOutcome.created) {
+      await _recordConsent();
       _status = SignUpStatus.success;
     } else {
       _status = SignUpStatus.failure;
@@ -151,6 +164,25 @@ class SignUpViewModel extends ChangeNotifier {
       return false;
     }
     return true;
+  }
+
+  /// Registra a versão aceita e a data do aceite junto à conta (LGPD).
+  ///
+  /// A conta já foi criada quando isso roda: uma falha no registro local
+  /// não desfaz o cadastro. O responsável pode revisar os documentos em
+  /// Perfil e o aceite pode ser refeito numa próxima versão dos textos.
+  Future<void> _recordConsent() async {
+    try {
+      await _consentRepository.recordConsent(
+        ConsentRecord(
+          termsVersion: termsOfUse.version,
+          privacyVersion: privacyPolicy.version,
+          acceptedAt: _now(),
+        ),
+      );
+    } on Object {
+      // Melhor esforço: ver comentário acima.
+    }
   }
 
   void _onInputChanged() {

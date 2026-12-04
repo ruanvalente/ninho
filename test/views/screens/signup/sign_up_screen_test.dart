@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/theme/app_colors.dart';
 import 'package:ninho/app/theme/app_theme.dart';
+import 'package:ninho/models/legal_documents.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
+import 'package:ninho/views/screens/legal/legal_document_screen.dart';
 import 'package:ninho/views/screens/signup/sign_up_screen.dart';
 
 const String _termsLabel =
-    'Li e concordo com os termos de uso e política de privacidade.';
+    'Li e concordo com os termos de uso e a política de privacidade.';
 
 void main() {
   testWidgets('Cadastro expõe campos, consentimento e ação de envio',
@@ -264,6 +266,40 @@ void main() {
     );
   }
 
+  testWidgets('Link dos termos abre o documento dentro do app',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await tester.ensureVisible(find.bySemanticsLabel('termos de uso'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('termos de uso'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Termos de uso'), findsWidgets);
+    expect(find.text('1. O que é o Ninho'), findsOneWidget);
+    expect(find.text('Versão 1.0 · Atualizado em 4 de dezembro de 2026'),
+        findsOneWidget);
+    expect(find.textContaining('Minuta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Link da política abre o documento dentro do app',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await tester.ensureVisible(find.bySemanticsLabel('política de privacidade'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('política de privacidade'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Política de privacidade'), findsWidgets);
+    expect(find.text('1. Quais dados coletamos'), findsOneWidget);
+    expect(find.textContaining('Minuta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Cadastro permanece rolável quando o conteúdo não cabe',
       (tester) async {
     final viewModel = _makeViewModel();
@@ -331,6 +367,10 @@ Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel) {
         '/signup': (_) => SignUpScreen(viewModel: viewModel),
         '/onboarding': (_) => const Scaffold(body: Text('Onboarding')),
         '/login': (_) => const Scaffold(body: Text('Login')),
+        '/termos-de-uso': (_) =>
+            const LegalDocumentScreen(document: termsOfUse),
+        '/politica-de-privacidade': (_) =>
+            const LegalDocumentScreen(document: privacyPolicy),
       },
     ),
   );
