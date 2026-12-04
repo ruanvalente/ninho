@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/ninho_button.dart';
-import '../../../core/design_system/ninho_card.dart';
-import '../../../core/design_system/ninho_text_field.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity.dart';
 import '../../../viewmodels/activities_view_model.dart';
 import '../../widgets/activity_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
+import '../../widgets/filter_chip.dart';
+import '../../widgets/search_bar.dart';
 
 const double _contentMaxWidth = 720;
 
@@ -75,13 +76,13 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         return _buildLoading(theme.textTheme);
       case ActivitiesStatus.failure:
         return _buildScrollableState(
-          _buildError(viewModel, theme),
+          _buildError(viewModel),
           withFilters: false,
         );
       case ActivitiesStatus.success:
         return _buildScrollableState(
           viewModel.visibleActivities.isEmpty
-              ? _buildEmpty(viewModel, theme)
+              ? _buildEmpty(viewModel)
               : _buildActivities(viewModel, theme),
         );
     }
@@ -143,28 +144,20 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   Widget _buildSearch() {
     final viewModel = widget.viewModel;
 
-    return NinhoTextField(
+    return NinhoSearchBar(
       controller: _searchController,
       label: 'Buscar atividades',
       hintText: 'Busque por nome ou categoria',
-      prefixIcon: const Icon(Icons.search_outlined),
       onChanged: viewModel.setQuery,
-      suffixIcon: viewModel.query.isEmpty
-          ? null
-          : IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: 'Limpar busca',
-              onPressed: () {
-                _searchController.clear();
-                viewModel.setQuery('');
-              },
-            ),
+      onClear: () {
+        _searchController.clear();
+        viewModel.setQuery('');
+      },
     );
   }
 
   Widget _buildFilters() {
     final viewModel = widget.viewModel;
-    final colors = Theme.of(context).colorScheme;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -173,14 +166,12 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           _buildFilterChip(
             label: 'Todas',
             selected: viewModel.selectedCategory == null,
-            selectedColor: colors.secondaryContainer,
             onSelected: (_) => viewModel.setCategory(null),
           ),
           for (final category in ActivityCategory.values)
             _buildFilterChip(
               label: category.label,
               selected: viewModel.selectedCategory == category,
-              selectedColor: colors.secondaryContainer,
               onSelected: (_) => viewModel.setCategory(category),
             ),
         ],
@@ -191,20 +182,14 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   Widget _buildFilterChip({
     required String label,
     required bool selected,
-    required Color selectedColor,
     required ValueChanged<bool> onSelected,
   }) {
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.actionHeight - 12),
-        child: FilterChip(
-          label: Text(label),
-          selected: selected,
-          showCheckmark: true,
-          selectedColor: selectedColor,
-          onSelected: onSelected,
-        ),
+      child: NinhoFilterChip(
+        label: label,
+        selected: selected,
+        onSelected: onSelected,
       ),
     );
   }
@@ -224,74 +209,30 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     );
   }
 
-  Widget _buildEmpty(ActivitiesViewModel viewModel, ThemeData theme) {
+  Widget _buildEmpty(ActivitiesViewModel viewModel) {
     final hasFilters = viewModel.hasFilters;
 
-    return _buildStateCard(
+    return EmptyState(
       icon: hasFilters ? Icons.search_off_outlined : Icons.spa_outlined,
-      title: hasFilters ? 'Tudo bem por aqui' : 'Nenhuma atividade por aqui ainda',
+      title: hasFilters
+          ? 'Tudo bem por aqui'
+          : 'Nenhuma atividade por aqui ainda',
       message: hasFilters
           ? 'Não encontramos nenhuma atividade com esses termos. Vamos tentar ver todas?'
           : 'Quando novas atividades estiverem disponíveis, elas vão aparecer aqui. Está tudo bem descansar no seu próprio tempo.',
       actionLabel: hasFilters ? 'Ver todas as atividades' : null,
+      actionIcon: hasFilters ? Icons.grid_view_outlined : null,
       onAction: hasFilters ? viewModel.clearFilters : null,
-      theme: theme,
     );
   }
 
-  Widget _buildError(ActivitiesViewModel viewModel, ThemeData theme) {
-    return _buildStateCard(
-      icon: Icons.cloud_off_outlined,
+  Widget _buildError(ActivitiesViewModel viewModel) {
+    return ErrorState(
       title: 'Não foi possível carregar agora',
       message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
       actionLabel: 'Tentar novamente',
+      actionIcon: Icons.refresh,
       onAction: viewModel.retry,
-      theme: theme,
-      isError: true,
-    );
-  }
-
-  Widget _buildStateCard({
-    required IconData icon,
-    required String title,
-    required String message,
-    required ThemeData theme,
-    String? actionLabel,
-    VoidCallback? onAction,
-    bool isError = false,
-  }) {
-    final colors = theme.colorScheme;
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-      child: NinhoCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 36,
-              color: isError ? colors.error : colors.primary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(message, style: theme.textTheme.bodyMedium),
-            if (actionLabel != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: NinhoButton(
-                  label: actionLabel,
-                  icon: isError ? Icons.refresh : Icons.grid_view_outlined,
-                  onPressed: onAction,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 
