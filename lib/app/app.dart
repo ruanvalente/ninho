@@ -69,10 +69,10 @@ class NinhoApp extends StatelessWidget {
     required this.childProfileRepository,
     required this.sensoryPreferencesViewModel,
     HomeRepository? homeRepository,
+    ActivitySessionRepository? activitySessionRepository,
     GuardianHomeRepository? guardianHomeRepository,
     ActivityRepository? activityRepository,
     RoutineRepository? routineRepository,
-    ActivitySessionRepository? activitySessionRepository,
     ConsentRepository? consentRepository,
     DataDeletionRepository? dataDeletionRepository,
   }) : _routineRepository = routineRepository ?? const DefaultRoutineRepository(),
@@ -95,48 +95,13 @@ class NinhoApp extends StatelessWidget {
   final OnboardingRepository onboardingRepository;
   final ChildProfileRepository childProfileRepository;
   final SensoryPreferencesViewModel sensoryPreferencesViewModel;
+  final ActivitySessionRepository _activitySessionRepository;
   final HomeRepository _homeRepository;
   final GuardianHomeRepository _guardianHomeRepository;
   final ActivityRepository _activityRepository;
   final RoutineRepository _routineRepository;
-  final ActivitySessionRepository _activitySessionRepository;
   final ConsentRepository _consentRepository;
   final DataDeletionRepository _dataDeletionRepository;
-
-  /// Shell tab routes for one profile. `/progresso` is the same route
-  /// adapted by profile (ADR-0012); `/historico` is identical for both.
-  Map<String, WidgetBuilder> _shellRoutes(ShellProfile profile) {
-    return <String, WidgetBuilder>{
-      '/atividade': (context) {
-        final arguments = ModalRoute.of(context)?.settings.arguments;
-        return ActivityDetailScreen(
-          viewModel: ActivityDetailViewModel(
-            activityRepository: _activityRepository,
-            routineRepository: _routineRepository,
-            activityId: arguments is String ? arguments : '',
-          ),
-        );
-      },
-      '/atividades': (_) => _ActivitiesRoute(repository: _activityRepository),
-      '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
-      '/criar-rotina': (_) =>
-          _RoutineEditorRoute(repository: _routineRepository),
-      '/progresso': (_) => _ProgressRoute(
-        repository: _activitySessionRepository,
-        profile: profile,
-      ),
-      '/perfil': (_) => _ProfileRoute(
-        authRepository: authRepository,
-        dataDeletionRepository: _dataDeletionRepository,
-      ),
-      '/selecao-perfil': (_) =>
-          const PlaceholderScreen(title: 'Seleção de perfil'),
-      '/historico': (_) =>
-          _HistoryRoute(repository: _activitySessionRepository),
-      '/preferencias-sensoriais': (_) =>
-          SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,12 +109,48 @@ class NinhoApp extends StatelessWidget {
       listenable: sensoryPreferencesViewModel,
       builder: (context, _) {
         final preferences = sensoryPreferencesViewModel.preferences;
-        // Each shell keeps its own tab routes so `/progresso` is adapted
-        // by profile. The root routes reuse the child map: `/historico`
-        // is profile-independent and `/progresso` is only reached
-        // through the shell tabs.
-        final shellRoutes = _shellRoutes(ShellProfile.child);
-        final guardianShellRoutes = _shellRoutes(ShellProfile.guardian);
+        final shellRoutes = <String, WidgetBuilder>{
+          '/atividade': (context) {
+            final arguments = ModalRoute.of(context)?.settings.arguments;
+            return ActivityDetailScreen(
+              viewModel: ActivityDetailViewModel(
+                activityRepository: _activityRepository,
+                routineRepository: _routineRepository,
+                activityId: arguments is String ? arguments : '',
+              ),
+            );
+          },
+          '/atividades': (_) =>
+              _ActivitiesRoute(repository: _activityRepository),
+          '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
+          '/criar-rotina': (_) =>
+              _RoutineEditorRoute(repository: _routineRepository),
+          '/progresso': (_) => const PlaceholderScreen(title: 'Progresso'),
+          '/perfil': (_) => _ProfileRoute(
+            authRepository: authRepository,
+            dataDeletionRepository: _dataDeletionRepository,
+          ),
+          '/selecao-perfil': (_) =>
+              const PlaceholderScreen(title: 'Seleção de perfil'),
+          '/historico': (_) =>
+              _HistoryRoute(repository: _activitySessionRepository),
+          '/preferencias-sensoriais': (_) =>
+              SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
+        };
+        final childShellRoutes = <String, WidgetBuilder>{
+          ...shellRoutes,
+          '/progresso': (_) => _ProgressRoute(
+            repository: _activitySessionRepository,
+            profile: ShellProfile.child,
+          ),
+        };
+        final guardianShellRoutes = <String, WidgetBuilder>{
+          ...shellRoutes,
+          '/progresso': (_) => _ProgressRoute(
+            repository: _activitySessionRepository,
+            profile: ShellProfile.guardian,
+          ),
+        };
         return SensoryPreferencesScope(
           viewModel: sensoryPreferencesViewModel,
           child: MaterialApp(
@@ -229,7 +230,7 @@ class NinhoApp extends StatelessWidget {
                     childProfileRepository: childProfileRepository,
                   ),
                 ),
-                tabRoutes: shellRoutes,
+                tabRoutes: childShellRoutes,
               ),
               '/home-responsavel': (_) => NinhoAppShell(
                 profile: ShellProfile.guardian,
@@ -240,7 +241,7 @@ class NinhoApp extends StatelessWidget {
                 ),
                 tabRoutes: guardianShellRoutes,
               ),
-              ...shellRoutes,
+              ...childShellRoutes,
               '/profile-selection': (_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
               ),

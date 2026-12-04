@@ -33,7 +33,7 @@ flutter run
 | --- | --- |
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
-| `flutter test` | Executa os testes unitários e de widget (515 testes). |
+| `flutter test` | Executa os testes unitários e de widget (454 testes — contagem estática, a confirmar pela CI). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
