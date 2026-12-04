@@ -83,7 +83,10 @@ void main() {
     addTearDown(viewModel.dispose);
 
     await _pumpSplash(tester, viewModel);
-    await tester.pumpAndSettle();
+    // Sem pumpAndSettle: o CircularProgressIndicator indeterminado anima
+    // para sempre e o settle nunca acontece. A inicialização nunca conclui
+    // (repositório pendente), então avançar o relógio não navega.
+    await tester.pump(const Duration(seconds: 2));
 
     expect(find.text('Ninho'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);

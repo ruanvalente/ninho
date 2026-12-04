@@ -237,7 +237,9 @@ void main() {
     final indeterminate = tester.getSemantics(
       find.byType(LinearProgressIndicator),
     );
-    expect(indeterminate.getSemanticsData().value, isNull);
+    // SemanticsData.value nunca é null: sem valor, ele é '' (a ausência de
+    // porcentagem do progresso indeterminado).
+    expect(indeterminate.getSemanticsData().value, isEmpty);
     expect(
       tester
           .widget<LinearProgressIndicator>(
@@ -372,7 +374,10 @@ void main() {
     expect(_ringBorderColor(tester), AppTheme.light().colorScheme.primary);
 
     focusNode.unfocus();
-    await tester.pump();
+    // A mudança de foco é aplicada pelo FocusManager em microtask e a
+    // notificação pode atrasar até um frame; pumpAndSettle garante que o
+    // anel seja lido após a reconstrução.
+    await tester.pumpAndSettle();
     expect(_ringBorderColor(tester), Colors.transparent);
     expect(tester.takeException(), isNull);
   });

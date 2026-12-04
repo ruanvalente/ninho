@@ -28,7 +28,7 @@ class NinhoProgress extends StatelessWidget {
           semanticsLabel: semanticLabel,
           semanticsValue: value == null
               ? null
-              : '${(value! * 100).round()}%' ,
+              : '${(value! * 100).round()}%',
         ),
       ),
     );
