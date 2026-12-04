@@ -26,12 +26,13 @@ class ProgressCard extends StatelessWidget {
     this.subtitle,
     this.metrics = const <ProgressMetric>[],
     this.progressTitle,
-    required this.progressValue,
+    this.progressValue,
     this.progressSummaryLabel,
     this.progressSemanticLabel,
     this.percentLabel,
     this.semanticLabel,
-  }) : assert(progressValue >= 0 && progressValue <= 1);
+  }) : assert(progressValue == null ||
+            (progressValue >= 0 && progressValue <= 1));
 
   final String title;
 
@@ -51,8 +52,10 @@ class ProgressCard extends StatelessWidget {
   /// Label shown above the progress bar (for example the routine name).
   final String? progressTitle;
 
-  /// Progress from 0 to 1.
-  final double progressValue;
+  /// Progress from 0 to 1. Null hides the bar — use when the period has no
+  /// declared denominator (for example the Progress screen's "Tudo" filter,
+  /// where the span since the first session is not stated in the label).
+  final double? progressValue;
 
   /// Human summary shown below the bar, such as "4 de 5 etapas concluídas".
   /// Hidden when null.
@@ -124,12 +127,14 @@ class ProgressCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(progressTitle!, style: textTheme.labelMedium),
         ],
-        const SizedBox(height: AppSpacing.sm),
-        NinhoProgress(
-          value: progressValue,
-          semanticLabel:
-              progressSemanticLabel ?? progressSummaryLabel ?? title,
-        ),
+        if (progressValue != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          NinhoProgress(
+            value: progressValue,
+            semanticLabel:
+                progressSemanticLabel ?? progressSummaryLabel ?? title,
+          ),
+        ],
         if (progressSummaryLabel != null || percentLabel != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Row(

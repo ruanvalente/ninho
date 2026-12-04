@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/entities/activity.dart';
 import '../models/entities/activity_session.dart';
 import '../models/repositories/activity_repository.dart';
+import '../models/repositories/activity_session_repository.dart';
 
 enum ActivitySessionStatus {
   idle,
@@ -18,11 +21,16 @@ class ActivitySessionViewModel extends ChangeNotifier {
   ActivitySessionViewModel({
     required this.activityRepository,
     required this.activityId,
+    this.activitySessionRepository,
     DateTime Function()? now,
   }) : _now = now ?? (() => DateTime.now().toUtc());
 
   final ActivityRepository activityRepository;
   final String activityId;
+
+  /// Optional persistence for finished sessions (ADR-0012). The contract,
+  /// never the implementation, is injected so tests can use a fake.
+  final ActivitySessionRepository? activitySessionRepository;
   final DateTime Function() _now;
 
   ActivitySessionStatus _status = ActivitySessionStatus.idle;
@@ -111,6 +119,14 @@ class ActivitySessionViewModel extends ChangeNotifier {
         completedSteps: _completedSteps,
       );
       _status = ActivitySessionStatus.completed;
+      // Fire-and-forget: persisting never changes the status and never
+      // shows an error; a failed save must not regress the flow.
+      final repository = activitySessionRepository;
+      if (repository != null) {
+        unawaited(
+          repository.save(_session!).catchError((Object _) {}),
+        );
+      }
     }
     notifyListeners();
   }
