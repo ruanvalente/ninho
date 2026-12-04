@@ -48,7 +48,7 @@ class ProgressViewModel extends ChangeNotifier {
     final total = totalTime;
     final hours = total.inHours;
     final minutes = total.inMinutes % 60;
-    if (hours > 0) return '$hours h ${minutes} min';
+    if (hours > 0) return '$hours h $minutes min';
     if (minutes > 0) return '$minutes min';
     return '${total.inSeconds} s';
   }

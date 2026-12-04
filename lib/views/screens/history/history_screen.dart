@@ -12,7 +12,7 @@ const double _contentMaxWidth = 640;
 String _formatDuration(Duration duration) {
   final hours = duration.inHours;
   final minutes = duration.inMinutes % 60;
-  if (hours > 0) return '$hours h ${minutes} min';
+  if (hours > 0) return '$hours h $minutes min';
   if (minutes > 0) return '$minutes min';
   return '${duration.inSeconds} s';
 }

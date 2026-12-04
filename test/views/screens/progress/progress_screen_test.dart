@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -239,8 +239,8 @@ void _expectNoPercent(WidgetTester tester) {
     return true;
   }
 
-  final root =
-      tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  final root = RendererBinding.instance.rootPipelineOwner.semanticsOwner
+      ?.rootSemanticsNode;
   if (root != null) visit(root);
   expect(
     texts.where((text) => text.contains('%')),
