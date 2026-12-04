@@ -52,3 +52,68 @@ jobs:
 
       - name: Build debug APK
         run: flutter build apk --debug
+
+  build-android:
+    name: Build release APK & App Bundle
+    runs-on: ubuntu-latest
+    needs: analyze-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Validate Fastfile syntax
+        run: ruby -c fastlane/Fastfile
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninho-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload release App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninho-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+  build-ios:
+    name: Build release iOS (no codesign)
+    runs-on: macos-latest
+    needs: analyze-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release iOS app (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload release iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninho-release-ios-app
+          path: build/ios/iphoneos/Runner.app
+          retention-days: 14

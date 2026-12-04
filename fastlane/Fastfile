@@ -1,0 +1,42 @@
+# fastlane/Fastfile — Ninho
+#
+# Build lanes for Android and iOS. CI runs the same `flutter build`
+# commands directly (see .github/workflows/ci.yml); these lanes are for
+# local builds and for future release automation.
+#
+# Release signing and store deployment are NOT configured here — that is
+# issue #58. No keystore, certificate or secret is versioned; when signing
+# lands it will read credentials from GitHub Secrets / fastlane match.
+#
+# Usage:
+#   bundle exec fastlane android build_apk
+#   bundle exec fastlane android build_aab
+#   bundle exec fastlane android build   # APK + App Bundle
+#   bundle exec fastlane ios build       # --no-codesign, no Apple Developer account needed
+
+default_platform(:ios)
+
+platform :android do
+  desc "Build the release APK (signed with the debug key for now — see android/app/build.gradle.kts)"
+  lane :build_apk do
+    sh("flutter build apk --release")
+  end
+
+  desc "Build the release App Bundle (signed with the debug key for now — see android/app/build.gradle.kts)"
+  lane :build_aab do
+    sh("flutter build appbundle --release")
+  end
+
+  desc "Build the release APK and App Bundle"
+  lane :build do
+    build_apk
+    build_aab
+  end
+end
+
+platform :ios do
+  desc "Build the release iOS app without code signing (no Apple Developer account needed)"
+  lane :build do
+    sh("flutter build ios --release --no-codesign")
+  end
+end
