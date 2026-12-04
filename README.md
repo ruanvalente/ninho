@@ -38,6 +38,15 @@ flutter run
 
 Não há formatter configurado: siga o estilo existente de cada arquivo.
 
+## CI
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (GitHub Actions) roda em todo PR para `develop` e `main` e em pushes para essas branches:
+
+- **Analyze & test**: `flutter pub get`, `flutter analyze` e `flutter test` (Flutter 3.14.x, canal stable, runner `ubuntu-latest`).
+- **Build debug APK**: `flutter build apk --debug`, após o job de análise e testes.
+
+Não há segredos, deploy, assinatura de release nem build iOS neste workflow — o build iOS fica para a [#60](https://github.com/ruanvalente/ninho/issues/60).
+
 ## Arquitetura
 
 O código segue MVVM ([ADR-0001](docs/adr/0001-mvvm-architecture.md), [`docs/architecture/layers.md`](docs/architecture/layers.md)):
