@@ -8,6 +8,8 @@ import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity_session.dart';
 import '../../../viewmodels/activity_session_view_model.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
 
 const double _executionMaxWidth = 560;
 const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
@@ -166,24 +168,23 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
         return _buildLoading(theme);
       case ActivitySessionStatus.notFound:
         return _buildStatusCard(
-          theme: theme,
-          icon: Icons.search_off_outlined,
-          iconColor: theme.colorScheme.primary,
-          title: 'Não encontramos essa atividade',
-          message: 'Vamos voltar e escolher outra atividade?',
-          actionLabel: 'Voltar',
-          onAction: _back,
+          EmptyState(
+            icon: Icons.search_off_outlined,
+            title: 'Não encontramos essa atividade',
+            message: 'Vamos voltar e escolher outra atividade?',
+            actionLabel: 'Voltar',
+            onAction: _back,
+          ),
         );
       case ActivitySessionStatus.failure:
         return _buildStatusCard(
-          theme: theme,
-          icon: Icons.cloud_off_outlined,
-          iconColor: theme.colorScheme.error,
-          title: 'Não foi possível preparar a atividade',
-          message:
-              widget.viewModel.errorMessage ?? 'Tente novamente em instantes.',
-          actionLabel: 'Tentar novamente',
-          onAction: widget.viewModel.load,
+          ErrorState(
+            title: 'Não foi possível preparar a atividade',
+            message:
+                widget.viewModel.errorMessage ?? 'Tente novamente em instantes.',
+            actionLabel: 'Tentar novamente',
+            onAction: widget.viewModel.load,
+          ),
         );
       case ActivitySessionStatus.ready:
         return _buildReady(theme);
@@ -468,41 +469,13 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     return minutes < 1 ? 'menos de 1 min' : '$minutes min';
   }
 
-  Widget _buildStatusCard({
-    required ThemeData theme,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-  }) {
+  Widget _buildStatusCard(Widget child) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
-          child: NinhoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 36, color: iconColor),
-                const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(message, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: AppSpacing.lg),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: NinhoButton(label: actionLabel, onPressed: onAction),
-                ),
-              ],
-            ),
-          ),
+          child: child,
         ),
       ),
     );
