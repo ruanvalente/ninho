@@ -1,5 +1,11 @@
 name: CI
 
+# NOTE: do not pin flutter-version as a range (e.g. "3.14.x").
+# subosito/flutter-action@v2 resolved "3.14.x" to 3.38.7 and passed
+# that value as the channel, failing with:
+# "The channel '3.38.7' is not a valid channel."
+# Using only channel: stable installs the latest stable SDK.
+
 on:
   pull_request:
     branches: [develop, main]
@@ -17,7 +23,6 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.14.x"
           channel: stable
 
       - name: Install dependencies
@@ -40,7 +45,6 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.14.x"
           channel: stable
 
       - name: Install dependencies
