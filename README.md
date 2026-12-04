@@ -34,8 +34,12 @@ flutter run
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
 | `flutter test` | Executa os testes unitários e de widget (397 testes na v0.2.2). |
-| `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
-| `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
+| `flutter build apk --debug` | Gera o APK de debug; depende de Android SDK. |
+| `flutter build apk --release` | Gera o APK de release (assinado com a chave de debug por enquanto, ver `android/app/build.gradle.kts`); depende de Android SDK. |
+| `flutter build appbundle --release` | Gera o App Bundle de release para a Play Store; depende de Android SDK. |
+| `flutter build ios --release --no-codesign` | Gera o app iOS de release sem assinatura (validação de compilação); depende de Xcode/macOS. |
+| `bundle exec fastlane android build` | Gera APK e App Bundle de release via Fastlane (mesmos comandos acima). |
+| `bundle exec fastlane ios build` | Gera o app iOS de release sem assinatura via Fastlane. |
 
 Não há formatter configurado: siga o estilo existente de cada arquivo.
 
@@ -43,10 +47,12 @@ Não há formatter configurado: siga o estilo existente de cada arquivo.
 
 O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (GitHub Actions) roda em todo PR para `develop` e `main` e em pushes para essas branches:
 
-- **Analyze & test**: `flutter pub get`, `flutter analyze` e `flutter test` (Flutter 3.14.x, canal stable, runner `ubuntu-latest`).
+- **Analyze & test**: `flutter pub get`, `flutter analyze` e `flutter test` (canal stable, runner `ubuntu-latest`).
 - **Build debug APK**: `flutter build apk --debug`, após o job de análise e testes.
+- **Build release Android**: `flutter build apk --release` e `flutter build appbundle --release` (runner `ubuntu-latest`), após o job de análise e testes; o APK e o App Bundle são publicados como artifacts do workflow (`ninho-release-apk`, `ninho-release-aab`, retenção de 14 dias).
+- **Build release iOS**: `flutter build ios --release --no-codesign` (runner `macos-latest`), após o job de análise e testes; o `.app` é publicado como artifact (`ninho-release-ios-app`, retenção de 14 dias). Não exige conta Apple Developer nem assinatura.
 
-Não há segredos, deploy, assinatura de release nem build iOS neste workflow — o build iOS fica para a [#60](https://github.com/ruanvalente/ninho/issues/60).
+Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa hoje a chave de debug (ver `android/app/build.gradle.kts`); a assinatura de release e o deploy em lojas ficam para a [#58](https://github.com/ruanvalente/ninho/issues/58). As lanes do Fastlane ([`fastlane/`](fastlane/)) reproduzem os mesmos builds localmente.
 
 ## Arquitetura
 
