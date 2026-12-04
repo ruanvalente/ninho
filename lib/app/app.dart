@@ -187,9 +187,9 @@ class NinhoApp extends StatelessWidget {
                 ),
               ),
               '/termos-de-uso': (_) =>
-                  const LegalDocumentScreen(document: termsOfUse),
+                  LegalDocumentScreen(document: termsOfUse),
               '/politica-de-privacidade': (_) =>
-                  const LegalDocumentScreen(document: privacyPolicy),
+                  LegalDocumentScreen(document: privacyPolicy),
               '/execucao-atividade': (context) {
                 final arguments = ModalRoute.of(context)?.settings.arguments;
                 return _ActivityExecutionRoute(

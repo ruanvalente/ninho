@@ -16,7 +16,8 @@ const String _draftNotice =
     'Minuta — este texto ainda passará por revisão de produto e jurídico '
     'e não é a versão final.';
 
-const LegalDocument termsOfUse = LegalDocument(
+// final, e não const: DateTime não possui construtor const.
+final LegalDocument termsOfUse = LegalDocument(
   id: 'terms-of-use',
   title: 'Termos de uso',
   version: '1.0',
@@ -90,7 +91,7 @@ const LegalDocument termsOfUse = LegalDocument(
   ],
 );
 
-const LegalDocument privacyPolicy = LegalDocument(
+final LegalDocument privacyPolicy = LegalDocument(
   id: 'privacy-policy',
   title: 'Política de privacidade',
   version: '1.0',
@@ -176,7 +177,7 @@ const LegalDocument privacyPolicy = LegalDocument(
   ],
 );
 
-const List<LegalDocument> legalDocuments = <LegalDocument>[
+final List<LegalDocument> legalDocuments = <LegalDocument>[
   termsOfUse,
   privacyPolicy,
 ];

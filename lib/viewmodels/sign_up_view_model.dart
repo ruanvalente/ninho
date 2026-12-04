@@ -11,11 +11,10 @@ enum SignUpStatus { idle, loading, success, failure }
 /// UI state and actions for account creation.
 class SignUpViewModel extends ChangeNotifier {
   SignUpViewModel({
-    required AuthRepository authRepository,
+    required this._authRepository,
     ConsentRepository? consentRepository,
     DateTime Function()? now,
-  }) : _authRepository = authRepository,
-       _consentRepository =
+  }) : _consentRepository =
            consentRepository ?? const DefaultConsentRepository(),
        _now = now ?? DateTime.now {
     nameController.addListener(_onInputChanged);

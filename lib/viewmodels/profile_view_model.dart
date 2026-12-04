@@ -11,10 +11,9 @@ enum ProfileAction { signOut, deleteChildData, deleteAccount }
 
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
-    required AuthRepository authRepository,
+    required this._authRepository,
     DataDeletionRepository? dataDeletionRepository,
-  }) : _authRepository = authRepository,
-       _dataDeletionRepository =
+  }) : _dataDeletionRepository =
            dataDeletionRepository ?? const DefaultDataDeletionRepository();
 
   final AuthRepository _authRepository;

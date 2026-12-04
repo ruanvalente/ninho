@@ -368,9 +368,9 @@ Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel) {
         '/onboarding': (_) => const Scaffold(body: Text('Onboarding')),
         '/login': (_) => const Scaffold(body: Text('Login')),
         '/termos-de-uso': (_) =>
-            const LegalDocumentScreen(document: termsOfUse),
+            LegalDocumentScreen(document: termsOfUse),
         '/politica-de-privacidade': (_) =>
-            const LegalDocumentScreen(document: privacyPolicy),
+            LegalDocumentScreen(document: privacyPolicy),
       },
     ),
   );
@@ -411,6 +411,10 @@ class _FakeSignUpRepository implements AuthRepository {
 
   @override
   Future<bool> sendPasswordResetEmail(String email) async => false;
+
+  @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
 
   @override
   Future<void> signOut() async {}

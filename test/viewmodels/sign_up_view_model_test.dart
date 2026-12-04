@@ -311,6 +311,10 @@ class _FakeSignUpRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
+  @override
   Future<void> signOut() async {}
 }
 
