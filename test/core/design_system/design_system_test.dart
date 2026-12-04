@@ -5,7 +5,9 @@ import 'package:ninho/app/theme/app_colors.dart';
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/core/design_system/ninho_button.dart';
 import 'package:ninho/core/design_system/ninho_card.dart';
+import 'package:ninho/core/design_system/ninho_focus_ring.dart';
 import 'package:ninho/core/design_system/ninho_progress.dart';
+import 'package:ninho/core/design_system/ninho_selection_card.dart';
 import 'package:ninho/core/design_system/ninho_text_field.dart';
 import 'package:ninho/core/design_system/ninho_toggle.dart';
 import 'package:ninho/core/design_system/tokens.dart';
@@ -201,6 +203,180 @@ void main() {
     expect(find.bySemanticsLabel('Progresso da rotina'), findsOneWidget);
   });
 
+  testWidgets('NinhoButton com ícone exibe o ícone ao lado do rótulo',
+      (tester) async {
+    await _pump(
+      tester,
+      const NinhoButton(
+        label: 'Continuar',
+        icon: Icons.arrow_forward,
+        onPressed: null,
+      ),
+    );
+
+    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NinhoProgress anuncia a porcentagem quando há valor',
+      (tester) async {
+    await _pump(
+      tester,
+      const NinhoProgress(semanticLabel: 'Progresso da rotina', value: 0.5),
+    );
+
+    final semantics = tester.ensureSemantics();
+    final node = tester.getSemantics(find.byType(LinearProgressIndicator));
+    expect(node.getSemanticsData().value, '50%');
+
+    await _pump(
+      tester,
+      const NinhoProgress(semanticLabel: 'Progresso da rotina'),
+    );
+    final indeterminate = tester.getSemantics(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(indeterminate.getSemanticsData().value, isNull);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator),
+          )
+          .value,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('NinhoSelectionCard exibe subtítulo e marca a seleção',
+      (tester) async {
+    await _pump(
+      tester,
+      NinhoSelectionCard(
+        label: 'Sons suaves',
+        subtitle: 'Sem sons altos.',
+        icon: Icons.music_note_outlined,
+        selected: true,
+        enabled: true,
+        onTap: () {},
+      ),
+    );
+
+    expect(find.text('Sons suaves'), findsOneWidget);
+    expect(find.text('Sem sons altos.'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(
+      tester
+          .widget<Semantics>(
+            find.bySemanticsLabel('Sons suaves. Sem sons altos.'),
+          )
+          .properties
+          .selected,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NinhoSelectionCard sem seleção responde ao toque',
+      (tester) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      NinhoSelectionCard(
+        label: 'Sons suaves',
+        icon: Icons.music_note_outlined,
+        selected: false,
+        enabled: true,
+        onTap: () => taps++,
+      ),
+    );
+
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+
+    await tester.tap(find.text('Sons suaves'));
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NinhoSelectionCard desabilitado não responde ao toque',
+      (tester) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      NinhoSelectionCard(
+        label: 'Sons suaves',
+        icon: Icons.music_note_outlined,
+        selected: false,
+        enabled: false,
+        onTap: () => taps++,
+      ),
+    );
+
+    await tester.tap(find.text('Sons suaves'));
+    expect(taps, 0);
+
+    final semantics = tester.widget<Semantics>(
+      find.bySemanticsLabel('Sons suaves'),
+    );
+    expect(semantics.properties.enabled, isFalse);
+    expect(semantics.properties.onTap, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NinhoSelectionCard exclusivo anuncia escolha única',
+      (tester) async {
+    await _pump(
+      tester,
+      NinhoSelectionCard(
+        label: 'Sons suaves',
+        icon: Icons.music_note_outlined,
+        selected: false,
+        enabled: true,
+        exclusive: true,
+        onTap: () {},
+      ),
+    );
+
+    expect(
+      tester
+          .widget<Semantics>(find.bySemanticsLabel('Sons suaves'))
+          .properties
+          .inMutuallyExclusiveGroup,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NinhoFocusRing mostra o contorno apenas com foco',
+      (tester) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    await _pump(
+      tester,
+      Focus(
+        focusNode: focusNode,
+        child: NinhoFocusRing(
+          focusNode: focusNode,
+          child: const Text('Campo'),
+        ),
+      ),
+    );
+
+    expect(_ringBorderColor(tester), Colors.transparent);
+
+    focusNode.requestFocus();
+    await tester.pump();
+    expect(_ringBorderColor(tester), AppTheme.light().colorScheme.primary);
+
+    focusNode.unfocus();
+    await tester.pump();
+    expect(_ringBorderColor(tester), Colors.transparent);
+    expect(tester.takeException(), isNull);
+  });
+
   test('tema aplica foco e estado pressed', () {
     final style = AppTheme.light().filledButtonTheme.style!;
 
@@ -235,6 +411,17 @@ Future<void> _pump(WidgetTester tester, Widget child) {
       home: Scaffold(body: Center(child: child)),
     ),
   );
+}
+
+Color _ringBorderColor(WidgetTester tester) {
+  final container = tester.widget<Container>(
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is Container && widget.foregroundDecoration is BoxDecoration,
+    ),
+  );
+  final decoration = container.foregroundDecoration! as BoxDecoration;
+  return decoration.border!.top.color;
 }
 
 class _ToggleHost extends StatefulWidget {
