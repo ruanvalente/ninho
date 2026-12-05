@@ -8,8 +8,18 @@ class ActivitySession {
     required this.totalSteps,
     required this.completedSteps,
     this.finishedAt,
+    this.attempts,
+    this.correctAnswers,
+    this.totalQuestions,
   }) : assert(totalSteps > 0),
-       assert(completedSteps >= 0 && completedSteps <= totalSteps);
+       assert(completedSteps >= 0 && completedSteps <= totalSteps),
+       assert(attempts == null || attempts >= 0),
+       assert(
+         correctAnswers == null ||
+             totalQuestions == null ||
+             correctAnswers <= totalQuestions,
+       ),
+       assert(totalQuestions == null || totalQuestions > 0);
 
   final Activity activity;
   final DateTime startedAt;
@@ -17,22 +27,38 @@ class ActivitySession {
   final int totalSteps;
   final int completedSteps;
 
+  /// Memory-game counts (variant B, PRODUCT.md §11.5). Null for every other
+  /// activity, so nothing is invented where the game was not played.
+  final int? attempts;
+  final int? correctAnswers;
+  final int? totalQuestions;
+
   bool get isFinished => finishedAt != null;
 
   Duration get elapsed => (finishedAt ?? startedAt).difference(startedAt);
 
-  /// Minimal, non-clinical snapshot (ADR-0012): only the seven fields the
-  /// History and Progress screens need. The full [Activity] is never
-  /// serialized, and no child identifier is stored.
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'activityId': activity.id,
-        'activityTitle': activity.title,
-        'category': activity.category.label,
-        'startedAt': startedAt.toIso8601String(),
-        'finishedAt': finishedAt?.toIso8601String(),
-        'totalSteps': totalSteps,
-        'completedSteps': completedSteps,
-      };
+  /// Minimal, non-clinical snapshot (ADR-0012): only the fields the History
+  /// and Progress screens need. The full [Activity] is never serialized, and
+  /// no child identifier is stored. The memory-game counts are included only
+  /// when present, so older snapshots stay valid.
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{
+      'activityId': activity.id,
+      'activityTitle': activity.title,
+      'category': activity.category.label,
+      'startedAt': startedAt.toIso8601String(),
+      'finishedAt': finishedAt?.toIso8601String(),
+      'totalSteps': totalSteps,
+      'completedSteps': completedSteps,
+    };
+    final attempts = this.attempts;
+    if (attempts != null) json['attempts'] = attempts;
+    final correctAnswers = this.correctAnswers;
+    if (correctAnswers != null) json['correctAnswers'] = correctAnswers;
+    final totalQuestions = this.totalQuestions;
+    if (totalQuestions != null) json['totalQuestions'] = totalQuestions;
+    return json;
+  }
 
   /// Builds a session from a stored snapshot. Throws [FormatException] when
   /// a required field is missing or invalid, so the reader can discard that
@@ -78,6 +104,19 @@ class ActivitySession {
       throw const FormatException('Invalid activity session snapshot');
     }
 
+    final attempts = _readCount(json['attempts']);
+    final correctAnswers = _readCount(json['correctAnswers']);
+    final totalQuestions = _readCount(json['totalQuestions']);
+    final validTotalQuestions = totalQuestions == null || totalQuestions == 0
+        ? null
+        : totalQuestions;
+    final validCorrectAnswers =
+        correctAnswers != null &&
+            validTotalQuestions != null &&
+            correctAnswers > validTotalQuestions
+        ? null
+        : correctAnswers;
+
     return ActivitySession(
       // The snapshot keeps only the fields the screens need; the remaining
       // activity metadata is rebuilt as neutral placeholders.
@@ -95,7 +134,17 @@ class ActivitySession {
       finishedAt: parsedFinishedAt,
       totalSteps: totalSteps,
       completedSteps: completedSteps,
+      attempts: attempts,
+      correctAnswers: validCorrectAnswers,
+      totalQuestions: validTotalQuestions,
     );
+  }
+
+  /// Memory-game counts are optional: an absent or mistyped value reads as
+  /// null instead of discarding the whole snapshot.
+  static int? _readCount(Object? value) {
+    if (value is! int || value < 0) return null;
+    return value;
   }
 
   static ActivityCategory? _categoryFromLabel(String label) {

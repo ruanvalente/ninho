@@ -95,11 +95,11 @@ void main() {
     await _pumpApp(tester);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/execucao-atividade', arguments: 'pares');
+    navigator.pushNamed('/execucao-atividade', arguments: 'objeto');
     await tester.pumpAndSettle();
 
     expect(find.text('Execução da atividade em construção.'), findsNothing);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(find.text('Entendi, continuar'), findsOneWidget);
     expect(find.bySemanticsLabel('Etapa 1 de 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
