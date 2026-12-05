@@ -20,7 +20,6 @@ void main() {
       (tester) async {
     final repository = _FakeGuardianHomeRepository(
       const GuardianHomeSummary(
-        guardianName: 'Ana',
         childName: 'Luna',
         quickAccess: <GuardianQuickAccess>[
           GuardianQuickAccess(
@@ -53,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, 1);
-    expect(find.text('Olá, Ana 👋'), findsOneWidget);
+    expect(find.text('Olá!'), findsOneWidget);
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -75,7 +74,29 @@ void main() {
         onboardingRepository: _FakeOnboardingRepository(),
         childProfileRepository: _FakeChildProfileRepository(),
         sensoryPreferencesViewModel: preferencesViewModel,
-        guardianHomeRepository: const InMemoryGuardianHomeRepository(),
+        guardianHomeRepository: _FakeGuardianHomeRepository(
+          const GuardianHomeSummary(
+            childName: 'Luna',
+            quickAccess: <GuardianQuickAccess>[
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.history,
+                label: 'Histórico',
+              ),
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.routine,
+                label: 'Rotina',
+              ),
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.activities,
+                label: 'Atividades',
+              ),
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.preferences,
+                label: 'Preferências',
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 1));

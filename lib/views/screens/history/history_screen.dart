@@ -2,20 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
+import '../../../models/duration_labels.dart';
 import '../../../models/entities/activity_session.dart';
 import '../../../viewmodels/history_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 
 const double _contentMaxWidth = 640;
-
-String _formatDuration(Duration duration) {
-  final hours = duration.inHours;
-  final minutes = duration.inMinutes % 60;
-  if (hours > 0) return '$hours h $minutes min';
-  if (minutes > 0) return '$minutes min';
-  return '${duration.inSeconds} s';
-}
 
 /// History of finished activities, grouped by day, most recent first
 /// (PRODUCT.md §30). Shows real, locally stored sessions only — no demo
@@ -137,7 +130,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final colors = theme.colorScheme;
     final stepsLabel =
         '${session.completedSteps} de ${session.totalSteps} passos concluídos';
-    final timeLabel = _formatDuration(session.elapsed);
+    final timeLabel = elapsedLabel(session.elapsed);
 
     return Semantics(
       container: true,

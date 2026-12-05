@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/app.dart';
+import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/home_summary.dart';
 import 'package:ninho/models/entities/sensory_preferences.dart';
@@ -22,6 +23,7 @@ void main() {
     final homeRepository = _FakeHomeRepository(
       const HomeSummary(
         routine: HomeRoutineProgress(completed: 1, total: 2),
+        categories: <ActivityCategory>[ActivityCategory.memory],
       ),
     );
     final preferencesViewModel = SensoryPreferencesViewModel(

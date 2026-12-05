@@ -2,22 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
+import '../../../models/entities/activity.dart';
 import '../../../models/entities/home_summary.dart';
 import '../../../viewmodels/home_view_model.dart';
 import '../../widgets/achievement_card.dart';
+import '../../widgets/activity_category_icon.dart';
 import '../../widgets/content_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/routine_card.dart';
 
 const double _contentMaxWidth = 640;
-
-IconData _categoryIcon(HomeCategory category) => switch (category) {
-  HomeCategory.attention => Icons.center_focus_strong_outlined,
-  HomeCategory.memory => Icons.psychology_outlined,
-  HomeCategory.emotions => Icons.sentiment_satisfied_outlined,
-  HomeCategory.communication => Icons.chat_bubble_outline,
-};
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.viewModel});
@@ -76,11 +71,11 @@ class _HomeScreenState extends State<HomeScreen> {
       case HomeStatus.failure:
         return _buildScrollableState(_buildError(viewModel));
       case HomeStatus.success:
-        final summary = viewModel.summary;
-        if (summary == null || summary.isEmpty) {
-          return _buildScrollableState(_buildEmpty());
-        }
-        return _buildContent(viewModel, summary, theme);
+        return _buildContent(
+          viewModel,
+          viewModel.summary ?? HomeSummary.empty(),
+          theme,
+        );
     }
   }
 
@@ -147,19 +142,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildEmpty() {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-      child: EmptyState(
-        title: 'Ainda não há atividades por aqui',
-        message: 'Quando houver novidades, elas aparecem neste espaço.',
-        actionLabel: 'Explorar atividades',
-        actionIcon: Icons.grid_view_outlined,
-        onAction: () => _openRoute('/atividades'),
-      ),
-    );
-  }
-
   Widget _buildContent(
     HomeViewModel viewModel,
     HomeSummary summary,
@@ -188,43 +170,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text('O que vamos fazer hoje?', style: textTheme.bodyMedium),
                   const SizedBox(height: AppSpacing.lg),
                   if (summary.routine case final routine?)
-                    _buildRoutineCard(routine),
-                  if (summary.routine != null)
-                    const SizedBox(height: AppSpacing.xl),
-                  if (summary.continueActivity case final activity?) ...[
+                    _buildRoutineCard(routine)
+                  else
+                    EmptyState(
+                      icon: Icons.calendar_month_outlined,
+                      title: 'Sua rotina',
+                      message: 'Crie uma rotina para organizar seu dia.',
+                      actionLabel: 'Criar rotina',
+                      actionIcon: Icons.add_outlined,
+                      onAction: () => _openRoute('/criar-rotina'),
+                    ),
+                  const SizedBox(height: AppSpacing.xl),
+                  if (summary.categories.isNotEmpty) ...[
                     Semantics(
                       header: true,
                       child: Text(
-                        'Continue de onde parou',
+                        'Para você',
                         style: textTheme.titleMedium,
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildContinueCard(activity, theme),
-                    const SizedBox(height: AppSpacing.xl),
-                  ],
-                  if (summary.suggestions.isNotEmpty) ...[
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Explorar por categoria',
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '${summary.suggestions.length} áreas',
-                      style: textTheme.bodySmall,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Wrap(
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.sm,
                       children: [
-                        for (final suggestion in summary.suggestions)
+                        for (final category in summary.categories)
                           SizedBox(
-                            width: _suggestionCardWidth(constraints.maxWidth),
-                            child: _buildSuggestionCard(suggestion, theme),
+                            width: _categoryCardWidth(constraints.maxWidth),
+                            child: _buildCategoryCard(category, theme),
                           ),
                       ],
                     ),
@@ -243,7 +216,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       achievement,
                       viewModel.achievementMessage ?? achievement.message,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
+                  ] else ...[
+                    const EmptyState(
+                      icon: Icons.emoji_events_outlined,
+                      title: 'Pequenas conquistas de hoje',
+                      message: 'Suas conquistas aparecerão aqui.',
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
                   ],
                   _buildPauseCard(theme),
                 ],
@@ -255,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  double _suggestionCardWidth(double availableWidth) {
+  double _categoryCardWidth(double availableWidth) {
     final contentWidth =
         (availableWidth > _contentMaxWidth
             ? _contentMaxWidth
@@ -285,42 +265,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildContinueCard(HomeContinueActivity activity, ThemeData theme) {
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
-    return ContentCard(
-      leading: Icon(
-        Icons.psychology_outlined,
-        color: colors.primary,
-        size: 32,
-      ),
-      actionLabel: 'Continuar jogando',
-      actionIcon: Icons.play_arrow,
-      onAction: () => _openRoute('/atividade'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(activity.title, style: textTheme.titleSmall),
-          const SizedBox(height: AppSpacing.xs),
-          Text(activity.subtitle, style: textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            activity.progressLabel,
-            style: textTheme.bodySmall?.copyWith(color: colors.primary),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSuggestionCard(HomeSuggestion suggestion, ThemeData theme) {
+  Widget _buildCategoryCard(ActivityCategory category, ThemeData theme) {
     final colors = theme.colorScheme;
     final textTheme = theme.textTheme;
 
     return Semantics(
       button: true,
-      label: '${suggestion.semanticLabel} Abrir atividades',
+      label: '${category.label}. Abrir atividades',
       onTap: () => _openRoute('/atividades'),
       child: ExcludeSemantics(
         child: NinhoCard(
@@ -329,16 +280,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_categoryIcon(suggestion.category), color: colors.primary),
+              Icon(activityCategoryIcon(category), color: colors.primary),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                suggestion.categoryLabel,
-                style: textTheme.labelSmall?.copyWith(color: colors.primary),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(suggestion.title, style: textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.xs),
-              Text(suggestion.subtitle, style: textTheme.bodySmall),
+              Text(category.label, style: textTheme.titleSmall),
             ],
           ),
         ),

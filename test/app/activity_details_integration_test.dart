@@ -7,6 +7,7 @@ import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
@@ -191,6 +192,7 @@ Future<InMemoryRoutineRepository> _pumpApp(
       childProfileRepository: _FakeChildProfileRepository(),
       sensoryPreferencesViewModel: preferencesViewModel,
       activityRepository: const InMemoryActivityRepository(),
+      activitySessionRepository: InMemoryActivitySessionRepository(),
       routineRepository: routine,
     ),
   );
