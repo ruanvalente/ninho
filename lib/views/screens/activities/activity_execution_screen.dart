@@ -19,7 +19,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/memory_card.dart';
 
 const double _executionMaxWidth = 560;
-const double _feedbackAreaHeight = 56;
+const double _feedbackAreaMinHeight = 56;
 const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
 
 /// Distraction-free execution of one activity, outside the persistent shell.
@@ -390,7 +390,12 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
                 },
               ),
               const SizedBox(height: AppSpacing.lg),
-              SizedBox(height: _feedbackAreaHeight, child: _buildMemoryFeedback(theme)),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: _feedbackAreaMinHeight,
+                ),
+                child: _buildMemoryFeedback(theme),
+              ),
             ],
           ),
         ),

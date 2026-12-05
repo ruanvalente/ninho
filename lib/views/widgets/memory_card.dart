@@ -184,7 +184,11 @@ class _MemoryCardState extends State<MemoryCard>
                       excludeFromSemantics: true,
                       errorBuilder: (context, _, _) => Text(
                         widget.pair.label,
-                        style: theme.textTheme.labelLarge,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: matched
+                              ? colors.onSecondaryContainer
+                              : colors.onSurface,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -197,7 +201,9 @@ class _MemoryCardState extends State<MemoryCard>
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: colors.onSurface,
+                    color: matched
+                        ? colors.onSecondaryContainer
+                        : colors.onSurface,
                   ),
                 ),
               ],

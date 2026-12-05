@@ -437,6 +437,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Mensagem de duas linhas não é cortada com texto muito grande',
+      (tester) async {
+    final viewModel = _makeGameViewModel(
+      delay: (_) => Completer<void>().future,
+    );
+    await _pumpScreenLargeText(tester, viewModel);
+    final indices = _mismatchIndices(viewModel);
+
+    await _tapCard(tester, indices[0]);
+    await _tapCard(tester, indices[1]);
+
+    const message = 'São diferentes. Tudo bem, vamos tentar de novo.';
+    expect(find.text(message), findsOneWidget);
+    expect(tester.getSize(find.text(message)).height, greaterThan(56));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Sair do jogo pede confirmação e não salva sessão',
       (tester) async {
     final sessionRepository = _FakeActivitySessionRepository();
@@ -595,6 +612,41 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Tela de 360px com texto "Muito grande" (1,4x), como no finding C-02.
+Future<void> _pumpScreenLargeText(
+  WidgetTester tester,
+  ActivitySessionViewModel viewModel,
+) async {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: const TextScaler.linear(1.4)),
+        child: child!,
+      ),
+      initialRoute: '/detalhe',
+      routes: <String, WidgetBuilder>{
+        '/execucao': (_) => ActivityExecutionScreen(viewModel: viewModel),
+        '/detalhe': (_) => const Scaffold(body: Text('Detalhe da atividade')),
+      },
+    ),
+  );
+  addTearDown(viewModel.dispose);
+  await tester.pump();
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed<bool>('/execucao');
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
 }
 

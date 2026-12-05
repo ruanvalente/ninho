@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -121,6 +123,82 @@ void main() {
     expect(find.text('Sol'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'Carta combinada usa onSecondaryContainer no rótulo em alto contraste',
+      (tester) async {
+    await _pumpCard(
+      tester,
+      const MemoryCardState(pairId: 'flor', position: 5, isMatched: true),
+      theme: AppTheme.highContrast(),
+    );
+
+    final colors = AppTheme.highContrast().colorScheme;
+    final label = tester.widget<Text>(find.text('Flor'));
+    expect(label.style?.color, colors.onSecondaryContainer);
+    expect(
+      _contrastRatio(
+        colors.onSecondaryContainer,
+        colors.secondaryContainer,
+      ),
+      greaterThanOrEqualTo(4.5),
+    );
+    final check = tester.widget<Icon>(find.byIcon(Icons.check_rounded));
+    expect(check.color, colors.onSecondaryContainer);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Carta combinada sem figura usa onSecondaryContainer no rótulo reserva em alto contraste',
+      (tester) async {
+    await _pumpCard(
+      tester,
+      const MemoryCardState(pairId: 'sol', position: 0, isMatched: true),
+      theme: AppTheme.highContrast(),
+      assetPath: 'assets/images/memory/inexistente.svg',
+    );
+
+    final colors = AppTheme.highContrast().colorScheme;
+    final labels = tester.widgetList<Text>(find.text('Sol'));
+    expect(labels, hasLength(2));
+    for (final label in labels) {
+      expect(label.style?.color, colors.onSecondaryContainer);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Carta virada mantém onSurface no rótulo em alto contraste',
+      (tester) async {
+    await _pumpCard(
+      tester,
+      const MemoryCardState(pairId: 'gato', position: 3, isFaceUp: true),
+      theme: AppTheme.highContrast(),
+    );
+
+    final colors = AppTheme.highContrast().colorScheme;
+    final label = tester.widget<Text>(find.text('Gato'));
+    expect(label.style?.color, colors.onSurface);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// Contraste WCAG entre a cor do texto e o fundo da carta.
+double _contrastRatio(Color foreground, Color background) {
+  double luminance(Color color) {
+    double channel(double component) {
+      return component <= 0.03928
+          ? component / 12.92
+          : math.pow((component + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    return 0.2126 * channel(color.r) +
+        0.7152 * channel(color.g) +
+        0.0722 * channel(color.b);
+  }
+
+  final lighter = math.max(luminance(foreground), luminance(background));
+  final darker = math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 Future<void> _pumpCard(
@@ -128,11 +206,12 @@ Future<void> _pumpCard(
   MemoryCardState state, {
   VoidCallback? onTap,
   String? assetPath,
+  ThemeData? theme,
 }) async {
   final pair = memoryPairs.firstWhere((pair) => pair.id == state.pairId);
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       home: Scaffold(
         body: Center(
           child: SizedBox(
