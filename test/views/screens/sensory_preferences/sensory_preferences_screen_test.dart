@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ninho/app/child_profile_setup_origin.dart';
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
@@ -157,6 +158,42 @@ void main() {
       message,
     );
     expect(find.textContaining('Exception'), findsNothing);
+  });
+
+  testWidgets('Origem responsável volta para a Home do responsável',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        initialRoute: '/home-responsavel',
+        routes: {
+          '/home-responsavel': (_) =>
+              const Scaffold(body: Text('Home do responsável')),
+          '/preferencias-sensoriais': (_) =>
+              SensoryPreferencesScreen(viewModel: _makeViewModel()),
+          '/home': (_) => const Scaffold(body: Text('Início')),
+        },
+      ),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed(
+      '/preferencias-sensoriais',
+      arguments: ChildProfileSetupOrigin.guardianHome,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(_headline), findsOneWidget);
+
+    final finder = find.bySemanticsLabel(_saveLabel);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home do responsável'), findsOneWidget);
+    expect(find.text('Início'), findsNothing);
+    expect(find.text(_headline), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   for (final label in <String>[_saveLabel, _laterLabel]) {

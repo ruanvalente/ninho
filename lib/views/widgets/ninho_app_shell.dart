@@ -91,12 +91,17 @@ class NinhoAppShell extends StatefulWidget {
     required this.home,
     required this.tabRoutes,
     this.bottomNavigationKey,
+    this.onHomeSelected,
   });
 
   final ShellProfile profile;
   final Widget home;
   final Map<String, WidgetBuilder> tabRoutes;
   final Key? bottomNavigationKey;
+
+  /// Called when the home tab becomes selected from another tab, so the
+  /// home can refresh summaries whose source data changed elsewhere.
+  final VoidCallback? onHomeSelected;
 
   @override
   State<NinhoAppShell> createState() => _NinhoAppShellState();
@@ -144,7 +149,11 @@ class _NinhoAppShellState extends State<NinhoAppShell> {
       _navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
       return;
     }
+    final wasHome = _selectedIndex == ShellTab.home.index;
     setState(() => _selectedIndex = index);
+    if (index == ShellTab.home.index && !wasHome) {
+      widget.onHomeSelected?.call();
+    }
   }
 
   void _onPopInvoked(bool didPop, Object? result) {

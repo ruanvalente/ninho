@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/duration_labels.dart';
 import '../models/entities/activity.dart';
 import '../models/entities/activity_session.dart';
 import '../models/repositories/activity_session_repository.dart';
@@ -44,14 +45,7 @@ class ProgressViewModel extends ChangeNotifier {
     (total, session) => total + session.elapsed,
   );
 
-  String get totalTimeLabel {
-    final total = totalTime;
-    final hours = total.inHours;
-    final minutes = total.inMinutes % 60;
-    if (hours > 0) return '$hours h $minutes min';
-    if (minutes > 0) return '$minutes min';
-    return '${total.inSeconds} s';
-  }
+  String get totalTimeLabel => elapsedLabel(totalTime);
 
   /// Number of distinct local days with at least one finished session.
   /// A count, never a streak.
