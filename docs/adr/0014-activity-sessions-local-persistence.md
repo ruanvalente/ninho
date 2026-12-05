@@ -1,4 +1,4 @@
-# ADR-0012: Persistência local de sessões de atividade, Histórico e Progresso
+# ADR-0014: Persistência local de sessões de atividade, Histórico e Progresso
 
 ## Status
 
@@ -103,8 +103,7 @@ só a conclusão grava.
 - Nenhuma dependência nova é adicionada; testes usam
   `SharedPreferences.setMockInitialValues` e relógio/repositório falsos,
   seguindo a convenção existente.
-- Histórico e Progresso mostram somente dados reais; a Home do responsável
-  continua com dados de exemplo (Q7, follow-up).
+- Histórico e Progresso mostram somente dados reais; o follow-up Q7 (Home do responsável com dados de exemplo) foi resolvido pela #53 ([ADR-0015](0015-real-home-data.md)).
 - JSON inválido ou registros malformados são ignorados com segurança, sem
   quebrar o app. Falha de leitura em runtime degrada para empty/error,
   nunca crash.

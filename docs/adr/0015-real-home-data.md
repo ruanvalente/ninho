@@ -1,4 +1,4 @@
-# ADR-0013: Dados reais nas Homes (criança e responsável)
+# ADR-0015: Dados reais nas Homes (criança e responsável)
 
 ## Status
 
@@ -13,7 +13,7 @@ Accepted
 A issue #53 pede que a Home da criança e a Home do responsável deixem de
 exibir conteúdo de demonstração como se fosse real (`demoHomeSummary`,
 `demoGuardianHomeSummary`). As sessões concluídas já persistem localmente
-([ADR-0012](0012-activity-sessions-local-persistence.md)), a rotina salva
+([ADR-0014](0014-activity-sessions-local-persistence.md)), a rotina salva
 já existe ([ADR-0011](0011-single-local-routine-with-daily-completion.md))
 e o perfil da criança já é configurável; faltava derivar as duas Homes
 dessas fontes. Não há espaço para sincronização remota, para dados
@@ -32,7 +32,7 @@ inventados preencherem lacunas nem para linguagem clínica (`PRODUCT.md`
   conquista da criança, o resumo do dia e as atividades recentes do
   responsável. O tempo somado é sempre o `elapsed` da própria sessão;
   `description`, `difficulty` e `estimatedMinutes` da atividade
-  reidratada nunca são consumidos ([ADR-0012](0012-activity-sessions-local-persistence.md)).
+  reidratada nunca são consumidos ([ADR-0014](0014-activity-sessions-local-persistence.md)).
 - Carga atômica por tela: se qualquer fonte obrigatória lançar exceção,
   o repositório propaga e o ViewModel vai para falha com retry; nenhum
   bloco é renderizado com dado parcial. Exceções: o nome da criança na
