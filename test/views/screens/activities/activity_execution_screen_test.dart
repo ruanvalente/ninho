@@ -1,15 +1,24 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ninho/app/sensory_preferences_scope.dart';
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/activity_session.dart';
+import 'package:ninho/models/entities/memory_pair.dart';
+import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
+import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/viewmodels/activity_session_view_model.dart';
+import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 import 'package:ninho/views/screens/activities/activity_execution_screen.dart';
+import 'package:ninho/views/widgets/memory_card.dart';
 
 void main() {
   testWidgets('Execução mostra progresso e instrução sem linguagem clínica',
@@ -17,9 +26,9 @@ void main() {
     final viewModel = _makeViewModel();
     await _pumpScreen(tester, viewModel);
 
-    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(find.text('Encontre o Objeto'), findsOneWidget);
     expect(find.text('Etapa 1'), findsOneWidget);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     final progress =
         tester.widget<Semantics>(find.bySemanticsLabel('Etapa 1 de 3'));
     expect(progress.properties.role, ui.SemanticsRole.progressBar);
@@ -39,7 +48,7 @@ void main() {
 
     await _tap(tester, find.text('Entendi, continuar'));
     expect(find.text('Etapa 2'), findsOneWidget);
-    expect(find.text('Vire duas cartas e compare o que aparece.'), findsOneWidget);
+    expect(find.text('Procure o objeto pedido.'), findsOneWidget);
 
     await _tap(tester, find.text('Entendi, continuar'));
     expect(find.text('Concluir atividade'), findsOneWidget);
@@ -143,7 +152,7 @@ void main() {
     await _tap(tester, find.text('Fazer novamente'));
 
     expect(find.text('Etapa 1'), findsOneWidget);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(find.text('Você completou a atividade.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -188,7 +197,7 @@ void main() {
 
     await _tap(tester, find.text('Continuar atividade'));
 
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(find.text('Sair da atividade?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -201,7 +210,7 @@ void main() {
     await _tap(tester, find.byType(BackButton));
 
     expect(find.text('Sair da atividade?'), findsOneWidget);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -249,7 +258,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sair da atividade?'), findsOneWidget);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -291,7 +300,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sair da atividade?'), findsNothing);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -321,10 +330,10 @@ void main() {
     expect(find.bySemanticsLabel('Carregando atividade'), findsOneWidget);
     expect(find.text('Preparando a atividade...'), findsOneWidget);
 
-    completer.complete(demoActivities.first);
+    completer.complete(demoActivities[1]);
     await tester.pumpAndSettle();
 
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -346,7 +355,218 @@ void main() {
     repository.shouldFail = false;
     await _tap(tester, find.text('Tentar novamente'));
 
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Jogo mostra grade com 12 cartas e progresso de pares',
+      (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(find.text('No seu ritmo, sem pressa.'), findsOneWidget);
     expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.byType(MemoryCard), findsNWidgets(12));
+    final progress = tester.widget<Semantics>(
+      find.bySemanticsLabel('0 de 6 pares encontrados'),
+    );
+    expect(progress.properties.role, ui.SemanticsRole.progressBar);
+    expect(progress.properties.value, '0');
+    expect(progress.properties.maxValue, '6');
+    expect(find.text('Entendi, continuar'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Par certo anuncia o acerto em região viva', (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel);
+    final indices = _indicesOf(viewModel, viewModel.deck[0].pairId);
+    final label = memoryPairs
+        .firstWhere((pair) => pair.id == viewModel.deck[0].pairId)
+        .label;
+
+    await _tapCard(tester, indices[0]);
+    await _tapCard(tester, indices[1]);
+
+    final message = 'Você encontrou um par! É o $label.';
+    expect(find.text(message), findsOneWidget);
+    final announcement =
+        tester.widget<Semantics>(find.bySemanticsLabel(message));
+    expect(announcement.properties.liveRegion, isTrue);
+    expect(
+      find.bySemanticsLabel('1 de 6 pares encontrados'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Par errado mostra mensagem neutra e vira as cartas de volta',
+      (tester) async {
+    final delayCompleter = Completer<void>();
+    final viewModel = _makeGameViewModel(
+      delay: (_) => delayCompleter.future,
+    );
+    await _pumpScreen(tester, viewModel);
+    final indices = _mismatchIndices(viewModel);
+
+    await _tapCard(tester, indices[0]);
+    await _tapCard(tester, indices[1]);
+
+    const message = 'São diferentes. Tudo bem, vamos tentar de novo.';
+    expect(find.text(message), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(message),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.liveRegion == true,
+        ),
+      ),
+      findsNothing,
+    );
+
+    delayCompleter.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text(message), findsNothing);
+    expect(
+      find.bySemanticsLabel('0 de 6 pares encontrados'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mensagem de duas linhas não é cortada com texto muito grande',
+      (tester) async {
+    final viewModel = _makeGameViewModel(
+      delay: (_) => Completer<void>().future,
+    );
+    await _pumpScreenLargeText(tester, viewModel);
+    final indices = _mismatchIndices(viewModel);
+
+    await _tapCard(tester, indices[0]);
+    await _tapCard(tester, indices[1]);
+
+    const message = 'São diferentes. Tudo bem, vamos tentar de novo.';
+    expect(find.text(message), findsOneWidget);
+    expect(tester.getSize(find.text(message)).height, greaterThan(56));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Sair do jogo pede confirmação e não salva sessão',
+      (tester) async {
+    final sessionRepository = _FakeActivitySessionRepository();
+    final viewModel = _makeGameViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    await _pumpScreen(tester, viewModel);
+
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+    expect(find.text('Sair da atividade?'), findsOneWidget);
+    await _tap(tester, find.text('Sair'));
+
+    expect(find.text('Detalhe da atividade'), findsOneWidget);
+    expect(sessionRepository.saved, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Completar o jogo mostra pares, tentativas e acertos',
+      (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    for (final pair in memoryPairs) {
+      final indices = _indicesOf(viewModel, pair.id);
+      await _tapCard(tester, indices[0]);
+      await _tapCard(tester, indices[1]);
+    }
+
+    expect(find.text('Você completou a atividade.'), findsOneWidget);
+    expect(find.text('Pares encontrados'), findsOneWidget);
+    expect(find.text('6 de 6'), findsOneWidget);
+    expect(find.text('Tentativas'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('Acertos'), findsOneWidget);
+    expect(find.text('6 de 6 tentativas'), findsOneWidget);
+    expect(find.text('Sem contagem de erros'), findsOneWidget);
+    expect(find.text('Fazer novamente'), findsOneWidget);
+    expect(find.text('Voltar para atividades'), findsOneWidget);
+    expect(viewModel.session, isNotNull);
+    expect(viewModel.session!.attempts, 6);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fazer novamente zera contadores e reconstrói o baralho',
+      (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    for (final pair in memoryPairs) {
+      final indices = _indicesOf(viewModel, pair.id);
+      await _tapCard(tester, indices[0]);
+      await _tapCard(tester, indices[1]);
+    }
+    expect(find.text('Você completou a atividade.'), findsOneWidget);
+
+    await _tap(tester, find.text('Fazer novamente'));
+
+    expect(find.byType(MemoryCard), findsNWidgets(12));
+    expect(
+      find.bySemanticsLabel('0 de 6 pares encontrados'),
+      findsOneWidget,
+    );
+    expect(viewModel.matchedPairs, 0);
+    expect(viewModel.attempts, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Modo de animação da preferência define a pausa do jogo',
+      (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(
+      tester,
+      viewModel,
+      preferences: const SensoryPreferences(
+        animationMode: AnimationMode.normal,
+      ),
+    );
+
+    expect(viewModel.mismatchPause, const Duration(milliseconds: 900));
+    expect(viewModel.flipDuration, const Duration(milliseconds: 300));
+
+    final reducedViewModel = _makeGameViewModel();
+    await _pumpScreen(
+      tester,
+      reducedViewModel,
+      preferences: const SensoryPreferences(
+        animationMode: AnimationMode.reduced,
+      ),
+    );
+
+    expect(reducedViewModel.mismatchPause, const Duration(milliseconds: 600));
+    expect(reducedViewModel.flipDuration, const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Teclado vira a carta com Enter', (tester) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel);
+
+    for (var tab = 0; tab < 16; tab++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      if (FocusManager.instance.primaryFocus?.debugLabel == 'carta-0') break;
+    }
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'carta-0',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(viewModel.deck[0].isFaceUp, isTrue);
     expect(tester.takeException(), isNull);
   });
 }
@@ -356,17 +576,27 @@ Future<void> _pumpScreen(
   ActivitySessionViewModel viewModel, {
   bool settle = true,
   void Function(Future<bool?> result)? onPushed,
+  SensoryPreferences? preferences,
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light(),
-      initialRoute: '/detalhe',
-      routes: <String, WidgetBuilder>{
-        '/execucao': (_) => ActivityExecutionScreen(viewModel: viewModel),
-        '/detalhe': (_) => const Scaffold(body: Text('Detalhe da atividade')),
-      },
-    ),
+  Widget app = MaterialApp(
+    theme: AppTheme.light(),
+    initialRoute: '/detalhe',
+    routes: <String, WidgetBuilder>{
+      '/execucao': (_) => ActivityExecutionScreen(viewModel: viewModel),
+      '/detalhe': (_) => const Scaffold(body: Text('Detalhe da atividade')),
+    },
   );
+  final sensory = preferences;
+  if (sensory != null) {
+    app = SensoryPreferencesScope(
+      viewModel: SensoryPreferencesViewModel(
+        repository: _FakeSensoryPreferencesRepository(),
+        initialPreferences: sensory,
+      ),
+      child: app,
+    );
+  }
+  await tester.pumpWidget(app);
   addTearDown(viewModel.dispose);
   await tester.pump();
   final result = tester
@@ -385,15 +615,114 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Tela de 360px com texto "Muito grande" (1,4x), como no finding C-02.
+Future<void> _pumpScreenLargeText(
+  WidgetTester tester,
+  ActivitySessionViewModel viewModel,
+) async {
+  tester.view.physicalSize = const Size(360, 640);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: const TextScaler.linear(1.4)),
+        child: child!,
+      ),
+      initialRoute: '/detalhe',
+      routes: <String, WidgetBuilder>{
+        '/execucao': (_) => ActivityExecutionScreen(viewModel: viewModel),
+        '/detalhe': (_) => const Scaffold(body: Text('Detalhe da atividade')),
+      },
+    ),
+  );
+  addTearDown(viewModel.dispose);
+  await tester.pump();
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed<bool>('/execucao');
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+}
+
 ActivitySessionViewModel _makeViewModel({
   ActivityRepository? activityRepository,
+  ActivitySessionRepository? activitySessionRepository,
   DateTime Function()? now,
+  String activityId = 'objeto',
+  Random? random,
+  Future<void> Function(Duration)? delay,
 }) {
   return ActivitySessionViewModel(
     activityRepository: activityRepository ?? const InMemoryActivityRepository(),
-    activityId: 'pares',
+    activityId: activityId,
+    activitySessionRepository: activitySessionRepository,
     now: now,
+    random: random,
+    delay: delay,
   );
+}
+
+ActivitySessionViewModel _makeGameViewModel({
+  ActivitySessionRepository? activitySessionRepository,
+  Future<void> Function(Duration)? delay,
+}) {
+  return _makeViewModel(
+    activityId: 'pares',
+    activitySessionRepository: activitySessionRepository,
+    random: Random(7),
+    delay: delay,
+  );
+}
+
+Future<void> _tapCard(WidgetTester tester, int index) async {
+  final card = find.byType(MemoryCard).at(index);
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
+  await tester.pumpAndSettle();
+}
+
+List<int> _indicesOf(ActivitySessionViewModel viewModel, String pairId) {
+  return viewModel.deck
+      .indexed
+      .where((entry) => entry.$2.pairId == pairId)
+      .map((entry) => entry.$1)
+      .toList();
+}
+
+List<int> _mismatchIndices(ActivitySessionViewModel viewModel) {
+  final second = viewModel.deck.indexWhere(
+    (card) => card.pairId != viewModel.deck[0].pairId,
+  );
+  return <int>[0, second];
+}
+
+class _FakeActivitySessionRepository implements ActivitySessionRepository {
+  final List<ActivitySession> saved = <ActivitySession>[];
+
+  @override
+  Future<List<ActivitySession>> load() async => saved;
+
+  @override
+  Future<void> save(ActivitySession session) async => saved.add(session);
+
+  @override
+  Future<void> clear() async => saved.clear();
+}
+
+class _FakeSensoryPreferencesRepository
+    implements SensoryPreferencesRepository {
+  @override
+  Future<SensoryPreferences?> getPreferences() async => null;
+
+  @override
+  Future<void> savePreferences(SensoryPreferences preferences) async {}
 }
 
 class _FakeActivityRepository implements ActivityRepository {

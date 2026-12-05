@@ -54,4 +54,96 @@ void main() {
       throwsA(isA<AssertionError>()),
     );
   });
+
+  test('Tentativas e acertos do jogo fazem round-trip no JSON', () {
+    final session = ActivitySession(
+      activity: demoActivities.first,
+      startedAt: DateTime.utc(2026, 1, 1, 10),
+      finishedAt: DateTime.utc(2026, 1, 1, 10, 1),
+      totalSteps: 6,
+      completedSteps: 6,
+      attempts: 9,
+      correctAnswers: 6,
+      totalQuestions: 6,
+    );
+
+    final restored = ActivitySession.fromJson(session.toJson());
+
+    expect(restored.attempts, 9);
+    expect(restored.correctAnswers, 6);
+    expect(restored.totalQuestions, 6);
+  });
+
+  test('Sessão sem jogo omite tentativas e acertos do JSON', () {
+    final session = ActivitySession(
+      activity: demoActivities.first,
+      startedAt: DateTime.utc(2026, 1, 1, 10),
+      totalSteps: 3,
+      completedSteps: 3,
+    );
+
+    final json = session.toJson();
+
+    expect(json.containsKey('attempts'), isFalse);
+    expect(json.containsKey('correctAnswers'), isFalse);
+    expect(json.containsKey('totalQuestions'), isFalse);
+  });
+
+  test('JSON antigo sem os campos do jogo lê como nulo sem lançar', () {
+    final restored = ActivitySession.fromJson(_sessionJson());
+
+    expect(restored.attempts, isNull);
+    expect(restored.correctAnswers, isNull);
+    expect(restored.totalQuestions, isNull);
+  });
+
+  test('Tipo inválido nos campos do jogo lê como nulo sem lançar', () {
+    final json = _sessionJson()
+      ..['attempts'] = 'nove'
+      ..['correctAnswers'] = 6.5
+      ..['totalQuestions'] = true;
+
+    final restored = ActivitySession.fromJson(json);
+
+    expect(restored.attempts, isNull);
+    expect(restored.correctAnswers, isNull);
+    expect(restored.totalQuestions, isNull);
+  });
+
+  test('Sessão rejeita contagens de jogo fora do intervalo', () {
+    expect(
+      () => ActivitySession(
+        activity: demoActivities.first,
+        startedAt: DateTime.utc(2026, 1, 1, 10),
+        totalSteps: 6,
+        completedSteps: 6,
+        attempts: -1,
+        correctAnswers: 6,
+        totalQuestions: 6,
+      ),
+      throwsA(isA<AssertionError>()),
+    );
+    expect(
+      () => ActivitySession(
+        activity: demoActivities.first,
+        startedAt: DateTime.utc(2026, 1, 1, 10),
+        totalSteps: 6,
+        completedSteps: 6,
+        attempts: 9,
+        correctAnswers: 7,
+        totalQuestions: 6,
+      ),
+      throwsA(isA<AssertionError>()),
+    );
+  });
 }
+
+Map<String, dynamic> _sessionJson() => <String, dynamic>{
+      'activityId': 'pares',
+      'activityTitle': 'Encontre os Pares',
+      'category': 'Memória',
+      'startedAt': '2026-01-01T10:00:00.000Z',
+      'finishedAt': '2026-01-01T10:01:00.000Z',
+      'totalSteps': 6,
+      'completedSteps': 6,
+    };
