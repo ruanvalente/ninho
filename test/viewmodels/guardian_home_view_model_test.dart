@@ -123,6 +123,56 @@ void main() {
     expect(viewModel.status, GuardianHomeStatus.success);
   });
 
+  test('Recarregar com conteúdo não volta para loading', () async {
+    final first = Completer<GuardianHomeSummary>();
+    final second = Completer<GuardianHomeSummary>();
+    final viewModel = _makeViewModel(
+      repository: _QueuedGuardianHomeRepository(<Future<GuardianHomeSummary>>[
+        first.future,
+        second.future,
+      ]),
+    );
+    addTearDown(viewModel.dispose);
+
+    final firstLoad = viewModel.load();
+    first.complete(_summary);
+    await firstLoad;
+    expect(viewModel.status, GuardianHomeStatus.success);
+
+    final reload = viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+
+    second.complete(_summary);
+    await reload;
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+  });
+
+  test('Recarregar com falha preserva o último resumo válido', () async {
+    final repository = _FakeGuardianHomeRepository();
+    final viewModel = _makeViewModel(repository: repository);
+    addTearDown(viewModel.dispose);
+
+    await viewModel.load();
+    expect(viewModel.status, GuardianHomeStatus.success);
+
+    repository.shouldFail = true;
+    await viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+    expect(viewModel.errorMessage, isNull);
+
+    repository.shouldFail = false;
+    await viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+  });
+
   test('Resultado recebido após dispose é ignorado', () async {
     final completer = Completer<GuardianHomeSummary>();
     final viewModel = _makeViewModel(

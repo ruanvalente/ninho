@@ -31,9 +31,12 @@ class GuardianHomeViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_loadGeneration;
-    _status = GuardianHomeStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+    final hadContent = _summary != null;
+    if (!hadContent) {
+      _status = GuardianHomeStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final summary = await repository.getSummary();
@@ -41,8 +44,7 @@ class GuardianHomeViewModel extends ChangeNotifier {
       _summary = summary;
       _status = GuardianHomeStatus.success;
     } catch (_) {
-      if (!_isCurrent(generation)) return;
-      _summary = null;
+      if (!_isCurrent(generation) || hadContent) return;
       _status = GuardianHomeStatus.failure;
       _errorMessage = 'Não foi possível carregar o resumo agora. Tente novamente em instantes.';
     }

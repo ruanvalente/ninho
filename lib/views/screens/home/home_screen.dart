@@ -42,8 +42,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  void _openRoute(String route) {
-    if (mounted) Navigator.of(context).pushNamed(route);
+  /// The pushed route may change the data behind this summary (a saved
+  /// routine, a completed activity), so reload when returning to the home.
+  /// The result is not trusted: the activity flow replaces its own route
+  /// after completion and the pushed route then pops without a result.
+  Future<void> _openRoute(String route) async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) widget.viewModel.load();
   }
 
   @override

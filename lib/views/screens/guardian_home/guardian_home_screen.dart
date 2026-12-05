@@ -55,16 +55,23 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     if (mounted) setState(() {});
   }
 
-  void _openRoute(String route) {
-    if (mounted) Navigator.of(context).pushNamed(route);
+  /// The pushed route may change the data behind this summary (a saved
+  /// routine, a completed activity, a configured profile), so reload when
+  /// returning to the home. The result is not trusted: the activity flow
+  /// replaces its own route after completion and the pushed route then
+  /// pops without a result.
+  Future<void> _openRoute(String route) async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) widget.viewModel.load();
   }
 
   /// Root-only routes such as the child profile setup live outside the
   /// shell tabs; the nested navigator would show "Página não encontrada".
-  void _openRootRoute(String route) {
-    if (mounted) {
-      Navigator.of(context, rootNavigator: true).pushNamed(route);
-    }
+  Future<void> _openRootRoute(String route) async {
+    if (!mounted) return;
+    await Navigator.of(context, rootNavigator: true).pushNamed(route);
+    if (mounted) widget.viewModel.load();
   }
 
   @override

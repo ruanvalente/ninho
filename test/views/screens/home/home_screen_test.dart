@@ -171,6 +171,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Voltar de Criar rotina com rotina salva mostra o card da rotina',
+      (tester) async {
+    final repository = _FakeHomeRepository(
+      summary: const HomeSummary(
+        categories: <ActivityCategory>[ActivityCategory.memory],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Criar rotina'), findsOneWidget);
+    expect(find.text('Minha rotina de hoje'), findsNothing);
+
+    await _tapText(tester, 'Criar rotina');
+    expect(find.text('Destino: Criar rotina'), findsOneWidget);
+
+    repository.summary = const HomeSummary(
+      routine: HomeRoutineProgress(
+        completed: 1,
+        total: 3,
+        nextStep: 'Escovar os dentes',
+      ),
+      categories: <ActivityCategory>[ActivityCategory.memory],
+    );
+    await _tapText(tester, 'Salvar rotina');
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+    expect(find.text('1 de 3 etapas concluídas'), findsOneWidget);
+    expect(find.text('Criar rotina'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Voltar de uma atividade completada atualiza as conquistas de hoje',
+      (tester) async {
+    final repository = _FakeHomeRepository(
+      summary: const HomeSummary(
+        categories: <ActivityCategory>[ActivityCategory.memory],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Suas conquistas aparecerão aqui.'), findsOneWidget);
+
+    await _tapSemantics(tester, 'Memória. Abrir atividades');
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    repository.summary = _fullSummary;
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Você completou 3 atividades hoje!'), findsOneWidget);
+    expect(find.text('Suas conquistas aparecerão aqui.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Resselecionar Início recarrega o resumo', (tester) async {
+    final repository = _FakeHomeRepository(
+      summary: const HomeSummary(
+        categories: <ActivityCategory>[ActivityCategory.memory],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Suas conquistas aparecerão aqui.'), findsOneWidget);
+
+    await _tapNav(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    repository.summary = _fullSummary;
+    await _tapNav(tester, 'Início');
+
+    expect(find.text('Você completou 3 atividades hoje!'), findsOneWidget);
+    expect(find.text('Suas conquistas aparecerão aqui.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Exibe carregamento e depois o conteúdo', (tester) async {
     final completer = Completer<HomeSummary>();
     await _pumpScreen(
@@ -187,6 +262,86 @@ void main() {
 
     expect(find.bySemanticsLabel('Carregando sua página inicial'), findsNothing);
     expect(find.text('Bom dia!'), findsOneWidget);
+  });
+
+  testWidgets('Voltar de rota mantém o conteúdo visível durante o reload',
+      (tester) async {
+    final repository = _FakeHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+
+    final reload = Completer<HomeSummary>();
+    repository.nextLoad = reload;
+    await _tapSemantics(tester, 'Memória. Abrir atividades');
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Preparando seu espaço...'), findsNothing);
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+
+    reload.complete(_fullSummary);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Resselecionar Início mantém o conteúdo visível durante o reload',
+      (tester) async {
+    final repository = _FakeHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+
+    await _tapNav(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    final reload = Completer<HomeSummary>();
+    repository.nextLoad = reload;
+    await _tapNav(tester, 'Início');
+
+    expect(find.text('Preparando seu espaço...'), findsNothing);
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+
+    reload.complete(_fullSummary);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reload com falha mantém o conteúdo anterior visível',
+      (tester) async {
+    final repository = _FakeHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(homeRepository: repository));
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+
+    repository.shouldFail = true;
+    await _tapSemantics(tester, 'Memória. Abrir atividades');
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Minha rotina de hoje'), findsOneWidget);
+    expect(find.text('Preparando seu espaço...'), findsNothing);
+    expect(
+      find.text(
+        'Não foi possível carregar sua página inicial. Tente novamente em instantes.',
+      ),
+      findsNothing,
+    );
+
+    repository.shouldFail = false;
+    repository.summary = const HomeSummary(
+      categories: <ActivityCategory>[ActivityCategory.memory],
+    );
+    await _tapSemantics(tester, 'Memória. Abrir atividades');
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Criar rotina'), findsOneWidget);
+    expect(find.text('Minha rotina de hoje'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Falha mostra mensagem humana e permite tentar de novo',
@@ -419,13 +574,37 @@ Map<String, WidgetBuilder> _routes(HomeViewModel viewModel) {
       '/${destination.toLowerCase()}': (_) => Scaffold(
             body: Text('Destino: $destination'),
           ),
-    '/criar-rotina': (_) => const Scaffold(
-          body: Text('Destino: Criar rotina'),
+    '/criar-rotina': (_) => Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                const Text('Destino: Criar rotina'),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Salvar rotina'),
+                ),
+              ],
+            ),
+          ),
+        ),
+    '/atividades': (_) => Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                const Text('Destino: Atividades'),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Voltar'),
+                ),
+              ],
+            ),
+          ),
         ),
   };
   routes['/home'] = (_) => NinhoAppShell(
         profile: ShellProfile.child,
         home: HomeScreen(viewModel: viewModel),
+        onHomeSelected: viewModel.load,
         tabRoutes: routes,
       );
   return routes;
@@ -473,10 +652,16 @@ class _FakeHomeRepository implements HomeRepository {
   HomeSummary summary;
   bool shouldFail;
   final Completer<HomeSummary>? completer;
+  Completer<HomeSummary>? nextLoad;
 
   @override
   Future<HomeSummary> getSummary() async {
     if (shouldFail) throw Exception('.storage');
+    final pending = nextLoad;
+    if (pending != null) {
+      nextLoad = null;
+      return pending.future;
+    }
     if (completer != null) return completer!.future;
     return summary;
   }

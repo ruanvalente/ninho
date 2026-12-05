@@ -246,6 +246,109 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Voltar da Rotina com rotina salva mostra o resumo do dia',
+      (tester) async {
+    final repository = _FakeGuardianHomeRepository(
+      summary: const GuardianHomeSummary(
+        childName: 'Lucas',
+        quickAccess: <GuardianQuickAccess>[
+          GuardianQuickAccess(
+            kind: GuardianQuickAccessKind.routine,
+            label: 'Rotina',
+          ),
+        ],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Ainda não há atividades hoje.'), findsOneWidget);
+
+    await _tapSemantics(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    repository.summary = const GuardianHomeSummary(
+      childName: 'Lucas',
+      daySummary: GuardianDaySummary(
+        weekdayLabel: 'Segunda-feira',
+        activityCount: 0,
+        minutesLabel: '0 s',
+        routine: HomeRoutineProgress(completed: 1, total: 3),
+        routineLabel: 'Rotina da manhã',
+      ),
+      quickAccess: <GuardianQuickAccess>[
+        GuardianQuickAccess(
+          kind: GuardianQuickAccessKind.routine,
+          label: 'Rotina',
+        ),
+      ],
+    );
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(
+      find.text('1 de 3 etapas concluídas, rotina concluída'),
+      findsOneWidget,
+    );
+    expect(find.text('Ainda não há atividades hoje.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Voltar de uma atividade completada atualiza as recentes',
+      (tester) async {
+    final repository = _FakeGuardianHomeRepository(
+      summary: const GuardianHomeSummary(
+        childName: 'Lucas',
+        quickAccess: <GuardianQuickAccess>[
+          GuardianQuickAccess(
+            kind: GuardianQuickAccessKind.history,
+            label: 'Histórico',
+          ),
+        ],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+
+    await tester.tap(find.text('Explorar atividades').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    repository.summary = _fullSummary;
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Jogo da Memória: Bichinhos'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada ainda.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Resselecionar Início recarrega o resumo', (tester) async {
+    final repository = _FakeGuardianHomeRepository(
+      summary: const GuardianHomeSummary(
+        childName: 'Lucas',
+        quickAccess: <GuardianQuickAccess>[
+          GuardianQuickAccess(
+            kind: GuardianQuickAccessKind.history,
+            label: 'Histórico',
+          ),
+        ],
+      ),
+    );
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+
+    await _tapNav(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    repository.summary = _fullSummary;
+    await _tapNav(tester, 'Início');
+
+    expect(find.text('Jogo da Memória: Bichinhos'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada ainda.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Início permanece na Home do responsável ao voltar da pilha',
       (tester) async {
     await tester.pumpWidget(
@@ -286,6 +389,92 @@ void main() {
 
     expect(find.bySemanticsLabel('Carregando o resumo do dia'), findsNothing);
     expect(find.text('Resumo de hoje'), findsOneWidget);
+  });
+
+  testWidgets('Voltar de rota mantém o conteúdo visível durante o reload',
+      (tester) async {
+    final repository = _FakeGuardianHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    final reload = Completer<GuardianHomeSummary>();
+    repository.nextLoad = reload;
+    await _tapSemantics(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Preparando o resumo...'), findsNothing);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    reload.complete(_fullSummary);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Resselecionar Início mantém o conteúdo visível durante o reload',
+      (tester) async {
+    final repository = _FakeGuardianHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    await _tapNav(tester, 'Rotina');
+    expect(find.text('Destino: Rotina'), findsOneWidget);
+
+    final reload = Completer<GuardianHomeSummary>();
+    repository.nextLoad = reload;
+    await _tapNav(tester, 'Início');
+
+    expect(find.text('Preparando o resumo...'), findsNothing);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    reload.complete(_fullSummary);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reload com falha mantém o conteúdo anterior visível',
+      (tester) async {
+    final repository = _FakeGuardianHomeRepository();
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    repository.shouldFail = true;
+    await _tapSemantics(tester, 'Rotina');
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(find.text('Preparando o resumo...'), findsNothing);
+    expect(
+      find.text(
+        'Não foi possível carregar o resumo agora. Tente novamente em instantes.',
+      ),
+      findsNothing,
+    );
+
+    repository.shouldFail = false;
+    repository.summary = const GuardianHomeSummary(
+      childName: 'Lucas',
+      quickAccess: <GuardianQuickAccess>[
+        GuardianQuickAccess(
+          kind: GuardianQuickAccessKind.history,
+          label: 'Histórico',
+        ),
+      ],
+    );
+    await _tapSemantics(tester, 'Rotina');
+    await _tapText(tester, 'Voltar');
+
+    expect(find.text('Ainda não há atividades hoje.'), findsOneWidget);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Falha mostra mensagem humana e permite tentar de novo',
@@ -506,10 +695,37 @@ Map<String, WidgetBuilder> _routes(GuardianHomeViewModel viewModel) {
     '/child-profile-setup': (_) => const Scaffold(
           body: Text('Destino: Configurar perfil'),
         ),
+    '/atividades': (_) => Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                const Text('Destino: Atividades'),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Voltar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+    '/rotina': (_) => Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                const Text('Destino: Rotina'),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Voltar'),
+                ),
+              ],
+            ),
+          ),
+        ),
   };
   routes['/home-responsavel'] = (_) => NinhoAppShell(
         profile: ShellProfile.guardian,
         home: GuardianHomeScreen(viewModel: viewModel),
+        onHomeSelected: viewModel.load,
         tabRoutes: routes,
       );
   return routes;
@@ -551,10 +767,16 @@ class _FakeGuardianHomeRepository implements GuardianHomeRepository {
   GuardianHomeSummary summary;
   bool shouldFail;
   final Completer<GuardianHomeSummary>? completer;
+  Completer<GuardianHomeSummary>? nextLoad;
 
   @override
   Future<GuardianHomeSummary> getSummary() async {
     if (shouldFail) throw Exception('.storage');
+    final pending = nextLoad;
+    if (pending != null) {
+      nextLoad = null;
+      return pending.future;
+    }
     if (completer != null) return completer!.future;
     return summary;
   }

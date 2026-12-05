@@ -267,25 +267,29 @@ class NinhoApp extends StatelessWidget {
                   activityId: arguments is String ? arguments : '',
                 );
               },
-              '/home': (_) => NinhoAppShell(
-                profile: ShellProfile.child,
-                home: HomeScreen(
-                  viewModel: HomeViewModel(
-                    homeRepository: _homeRepository,
-                    childProfileRepository: childProfileRepository,
-                  ),
-                ),
-                tabRoutes: childShellRoutes,
-              ),
-              '/home-responsavel': (_) => NinhoAppShell(
-                profile: ShellProfile.guardian,
-                home: GuardianHomeScreen(
-                  viewModel: GuardianHomeViewModel(
-                    repository: _guardianHomeRepository,
-                  ),
-                ),
-                tabRoutes: guardianShellRoutes,
-              ),
+              '/home': (_) {
+                final viewModel = HomeViewModel(
+                  homeRepository: _homeRepository,
+                  childProfileRepository: childProfileRepository,
+                );
+                return NinhoAppShell(
+                  profile: ShellProfile.child,
+                  home: HomeScreen(viewModel: viewModel),
+                  onHomeSelected: viewModel.load,
+                  tabRoutes: childShellRoutes,
+                );
+              },
+              '/home-responsavel': (_) {
+                final viewModel = GuardianHomeViewModel(
+                  repository: _guardianHomeRepository,
+                );
+                return NinhoAppShell(
+                  profile: ShellProfile.guardian,
+                  home: GuardianHomeScreen(viewModel: viewModel),
+                  onHomeSelected: viewModel.load,
+                  tabRoutes: guardianShellRoutes,
+                );
+              },
               ...childShellRoutes,
               '/profile-selection': (_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
