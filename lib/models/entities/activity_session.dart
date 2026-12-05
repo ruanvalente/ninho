@@ -37,7 +37,7 @@ class ActivitySession {
 
   Duration get elapsed => (finishedAt ?? startedAt).difference(startedAt);
 
-  /// Minimal, non-clinical snapshot (ADR-0012): only the fields the History
+  /// Minimal, non-clinical snapshot (ADR-0014): only the fields the History
   /// and Progress screens need. The full [Activity] is never serialized, and
   /// no child identifier is stored. The memory-game counts are included only
   /// when present, so older snapshots stay valid.

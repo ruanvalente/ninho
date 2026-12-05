@@ -2,7 +2,7 @@ import '../datasources/activity_session_local_data_source.dart';
 import '../entities/activity_session.dart';
 
 /// Source of truth for finished activity sessions, behind a contract so the
-/// presentation never touches persistence (ADR-0002, ADR-0012).
+/// presentation never touches persistence (ADR-0002, ADR-0014).
 ///
 /// Only finished sessions are stored, as a minimal non-clinical snapshot,
 /// locally and never sent remotely. The list is capped so local storage

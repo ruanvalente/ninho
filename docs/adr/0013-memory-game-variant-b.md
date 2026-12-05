@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (caminho de implementação); D-01/D-02/D-03 pendentes no human gate
+Accepted. D-01 (variante B), D-02 (`flutter_svg`) e D-03 (arte dos 6 pares) aprovados no human gate em 2026-12-05 e implementados no PR #70.
 
 ## Date
 
@@ -15,10 +15,9 @@ Pares" (memória) — sobre a interface comum de atividade (PRODUCT.md §41),
 registrando tentativas e acertos na sessão (AC-02). A issue #51 havia
 implementado a variante A (passos + tempo) e deixado a variante B
 (`attempts`, `correctAnswers`, `totalQuestions`, PRODUCT.md §11.5) pendente
-de aprovação do owner (ADR-0012). A decisão D-01 (variante B), a D-02
-(`flutter_svg`) e a D-03 (6 pares + arte final) seguem pendentes no human
-gate; o fluxo implementa o caminho recomendado, sem apresentá-lo como
-aprovado.
+de aprovação do owner (ADR-0014). A decisão D-01 (variante B), a D-02
+(`flutter_svg`) e a D-03 (6 pares + arte final) foram aprovadas no human
+gate em 2026-12-05 e implementadas no PR #70.
 
 ## Decision
 

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../entities/activity_session.dart';
 
 /// Local source for the finished activity sessions, stored as one JSON list
-/// (ADR-0012, same pattern as the routine in ADR-0011).
+/// (ADR-0014, same pattern as the routine in ADR-0011).
 abstract class ActivitySessionLocalDataSource {
   Future<List<ActivitySession>> read();
 

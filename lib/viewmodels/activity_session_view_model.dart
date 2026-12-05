@@ -43,7 +43,7 @@ class ActivitySessionViewModel extends ChangeNotifier {
   final ActivityRepository activityRepository;
   final String activityId;
 
-  /// Optional persistence for finished sessions (ADR-0012). The contract,
+  /// Optional persistence for finished sessions (ADR-0014). The contract,
   /// never the implementation, is injected so tests can use a fake.
   final ActivitySessionRepository? activitySessionRepository;
   final DateTime Function() _now;
