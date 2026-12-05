@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/date_labels.dart';
 import '../models/entities/activity_session.dart';
 import '../models/repositories/activity_session_repository.dart';
 
@@ -12,16 +13,6 @@ class HistoryDayGroup {
   /// Local calendar day of the sessions' [ActivitySession.finishedAt].
   final DateTime date;
   final List<ActivitySession> sessions;
-
-  static const List<String> _weekdays = <String>[
-    'Segunda-feira',
-    'Terça-feira',
-    'Quarta-feira',
-    'Quinta-feira',
-    'Sexta-feira',
-    'Sábado',
-    'Domingo',
-  ];
 
   static const List<String> _months = <String>[
     'janeiro',
@@ -39,7 +30,7 @@ class HistoryDayGroup {
   ];
 
   String get label =>
-      '${_weekdays[date.weekday - 1]}, ${date.day} de ${_months[date.month - 1]}';
+      '${weekdayLabel(date)}, ${date.day} de ${_months[date.month - 1]}';
 }
 
 /// State and actions for the History screen: finished sessions grouped by

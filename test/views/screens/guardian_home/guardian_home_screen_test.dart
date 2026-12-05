@@ -6,48 +6,92 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ninho/app/theme/app_theme.dart';
+import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/entities/guardian_home_summary.dart';
+import 'package:ninho/models/entities/home_summary.dart';
 import 'package:ninho/models/repositories/guardian_home_repository.dart';
 import 'package:ninho/viewmodels/guardian_home_view_model.dart';
 import 'package:ninho/views/screens/guardian_home/guardian_home_screen.dart';
 import 'package:ninho/views/widgets/ninho_app_shell.dart';
 
+const GuardianHomeSummary _fullSummary = GuardianHomeSummary(
+  childName: 'Lucas',
+  childAgeLabel: '(7 anos)',
+  daySummary: GuardianDaySummary(
+    weekdayLabel: 'Segunda-feira',
+    activityCount: 4,
+    minutesLabel: '32 min',
+    routine: HomeRoutineProgress(completed: 4, total: 5),
+    routineLabel: 'Rotina matinal e tarde',
+  ),
+  recentActivities: <GuardianRecentActivity>[
+    GuardianRecentActivity(
+      category: ActivityCategory.memory,
+      title: 'Jogo da Memória: Bichinhos',
+      description: '6 de 6 passos · 8 min',
+    ),
+    GuardianRecentActivity(
+      category: ActivityCategory.emotions,
+      title: 'Como Estou Me Sentindo?',
+      description: '4 de 4 passos · 5 min',
+    ),
+    GuardianRecentActivity(
+      category: ActivityCategory.attention,
+      title: 'Labirinto da Calma',
+      description: '2 de 5 passos · 3 min',
+    ),
+  ],
+  quickAccess: <GuardianQuickAccess>[
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.history,
+      label: 'Histórico',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.routine,
+      label: 'Rotina',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.activities,
+      label: 'Atividades',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.preferences,
+      label: 'Preferências',
+    ),
+  ],
+);
+
 void main() {
-  testWidgets('Home do responsável exibe resumo, atividades e sugestão',
+  testWidgets('Home do responsável exibe resumo e atividades recentes',
       (tester) async {
     await _pumpScreen(tester, _makeViewModel());
     final semantics = tester.ensureSemantics();
 
-    expect(find.text('Olá, Ana 👋'), findsOneWidget);
-    expect(
-      find.text('Veja como foi o dia do Lucas hoje com carinho e tranquilidade.'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá!'), findsOneWidget);
     expect(find.text('Lucas (7 anos)'), findsOneWidget);
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('Segunda-feira'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('atividades no ritmo da criança'), findsOneWidget);
-    expect(find.text('32 m'), findsOneWidget);
+    expect(find.text('32 min'), findsOneWidget);
     expect(find.text('tempo leve e guiado'), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
     expect(find.text('4 de 5 etapas concluídas, rotina concluída'), findsOneWidget);
     expect(find.text('Atividades recentes'), findsOneWidget);
-    expect(find.text('Momentos vivenciados hoje'), findsOneWidget);
+    expect(find.text('Momentos vivenciados hoje'), findsNothing);
     for (final label in <String>[
-      'Memória e Atenção',
-      'Concluída (8 min)',
+      'Memória',
+      '6 de 6 passos · 8 min',
       'Jogo da Memória: Bichinhos',
-      'Expressão Emocional',
+      'Emoções',
       'Como Estou Me Sentindo?',
-      'Foco e Respiração',
+      'Atenção',
       'Labirinto da Calma',
-      'Pausado com calma',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.text('Sugestão carinhosa para hoje'), findsOneWidget);
-    expect(find.textContaining('Que tal experimentar'), findsOneWidget);
+    expect(find.text('Sugestão carinhosa para hoje'), findsNothing);
+    expect(find.text('Um olhar carinhoso'), findsNothing);
     expect(find.text('Acesso rápido'), findsOneWidget);
 
     for (final label in <String>[
@@ -115,6 +159,93 @@ void main() {
     expect(find.text('Destino: Preferências sensoriais'), findsOneWidget);
   });
 
+  testWidgets('Perfil ausente mostra empty com CTA para configurar o perfil',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      _makeViewModel(
+        repository: _FakeGuardianHomeRepository(summary: _fullSummaryWithoutProfile),
+      ),
+    );
+
+    expect(find.text('Perfil ativo'), findsOneWidget);
+    expect(
+      find.text('Configure o perfil da criança para começar.'),
+      findsOneWidget,
+    );
+    expect(find.text('Trocar'), findsNothing);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+
+    await _tapText(tester, 'Configurar perfil');
+    expect(find.text('Destino: Configurar perfil'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Sem sessões e sem rotina, o resumo mostra empty com CTA',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      _makeViewModel(
+        repository: _FakeGuardianHomeRepository(
+          summary: const GuardianHomeSummary(
+            childName: 'Lucas',
+            quickAccess: <GuardianQuickAccess>[
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.history,
+                label: 'Histórico',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Lucas'), findsOneWidget);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(find.text('Ainda não há atividades hoje.'), findsOneWidget);
+    expect(find.text('Atividades recentes'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+
+    await tester.tap(find.text('Explorar atividades').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rotina sem sessões mostra o card com zeros', (tester) async {
+    await _pumpScreen(
+      tester,
+      _makeViewModel(
+        repository: _FakeGuardianHomeRepository(
+          summary: const GuardianHomeSummary(
+            childName: 'Lucas',
+            daySummary: GuardianDaySummary(
+              weekdayLabel: 'Segunda-feira',
+              activityCount: 0,
+              minutesLabel: '0 s',
+              routine: HomeRoutineProgress(completed: 0, total: 3),
+              routineLabel: 'Rotina da manhã',
+            ),
+            quickAccess: <GuardianQuickAccess>[
+              GuardianQuickAccess(
+                kind: GuardianQuickAccessKind.history,
+                label: 'Histórico',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0 s'), findsOneWidget);
+    expect(find.text('0 de 3 etapas concluídas, rotina concluída'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('Ainda não há atividades hoje.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Início permanece na Home do responsável ao voltar da pilha',
       (tester) async {
     await tester.pumpWidget(
@@ -128,12 +259,12 @@ void main() {
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá, Ana 👋'), findsOneWidget);
+    expect(find.text('Olá!'), findsOneWidget);
 
     await _tapNav(tester, 'Início');
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá, Ana 👋'), findsOneWidget);
+    expect(find.text('Olá!'), findsOneWidget);
     expect(find.text('Destino: Histórico'), findsNothing);
   });
 
@@ -150,7 +281,7 @@ void main() {
     expect(find.bySemanticsLabel('Carregando o resumo do dia'), findsOneWidget);
     expect(find.text('Preparando o resumo...'), findsOneWidget);
 
-    completer.complete(demoGuardianHomeSummary);
+    completer.complete(_fullSummary);
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Carregando o resumo do dia'), findsNothing);
@@ -180,7 +311,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Resumo vazio tem mensagem acolhedora e ação', (tester) async {
+  testWidgets('Resumo vazio mostra os empties por bloco', (tester) async {
     await _pumpScreen(
       tester,
       _makeViewModel(
@@ -190,13 +321,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Ainda não há novidades para mostrar'), findsOneWidget);
-    expect(
-      find.text('Quando houver atividades, elas aparecem neste espaço.'),
-      findsOneWidget,
-    );
-    await _tapText(tester, 'Explorar atividades');
-    expect(find.text('Destino: Atividades'), findsOneWidget);
+    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Perfil ativo'), findsOneWidget);
+    expect(find.text('Resumo de hoje'), findsOneWidget);
+    expect(find.text('Atividades recentes'), findsOneWidget);
+    expect(find.text('Acesso rápido'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   for (final size in <Size>[
@@ -296,6 +426,27 @@ void main() {
   });
 }
 
+const GuardianHomeSummary _fullSummaryWithoutProfile = GuardianHomeSummary(
+  daySummary: GuardianDaySummary(
+    weekdayLabel: 'Segunda-feira',
+    activityCount: 2,
+    minutesLabel: '13 min',
+  ),
+  recentActivities: <GuardianRecentActivity>[
+    GuardianRecentActivity(
+      category: ActivityCategory.memory,
+      title: 'Jogo da Memória: Bichinhos',
+      description: '6 de 6 passos · 8 min',
+    ),
+  ],
+  quickAccess: <GuardianQuickAccess>[
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.history,
+      label: 'Histórico',
+    ),
+  ],
+);
+
 Future<void> _tapText(WidgetTester tester, String label) async {
   final finder = find.text(label);
   await tester.ensureVisible(finder);
@@ -334,7 +485,7 @@ GuardianHomeViewModel _makeViewModel({
   GuardianHomeRepository? repository,
 }) {
   return GuardianHomeViewModel(
-    repository: repository ?? const InMemoryGuardianHomeRepository(),
+    repository: repository ?? _FakeGuardianHomeRepository(),
   );
 }
 
@@ -351,6 +502,9 @@ Map<String, WidgetBuilder> _routes(GuardianHomeViewModel viewModel) {
       entry.key: (_) => Scaffold(body: Text('Destino: ${entry.value}')),
     '/selecao-perfil': (_) => const Scaffold(
           body: Text('Destino: Seleção de perfil'),
+        ),
+    '/child-profile-setup': (_) => const Scaffold(
+          body: Text('Destino: Configurar perfil'),
         ),
   };
   routes['/home-responsavel'] = (_) => NinhoAppShell(
@@ -389,7 +543,7 @@ Future<void> _pumpScreen(
 
 class _FakeGuardianHomeRepository implements GuardianHomeRepository {
   _FakeGuardianHomeRepository({
-    this.summary = demoGuardianHomeSummary,
+    this.summary = _fullSummary,
     this.shouldFail = false,
     this.completer,
   });

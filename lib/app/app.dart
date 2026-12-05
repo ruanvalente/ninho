@@ -61,13 +61,13 @@ import 'theme/app_theme.dart';
 import 'theme/app_transitions.dart';
 
 class NinhoApp extends StatelessWidget {
-  NinhoApp({
-    super.key,
-    required this.startupRepository,
-    required this.authRepository,
-    required this.onboardingRepository,
-    required this.childProfileRepository,
-    required this.sensoryPreferencesViewModel,
+  factory NinhoApp({
+    Key? key,
+    required StartupRepository startupRepository,
+    required AuthRepository authRepository,
+    required OnboardingRepository onboardingRepository,
+    required ChildProfileRepository childProfileRepository,
+    required SensoryPreferencesViewModel sensoryPreferencesViewModel,
     HomeRepository? homeRepository,
     ActivitySessionRepository? activitySessionRepository,
     GuardianHomeRepository? guardianHomeRepository,
@@ -75,20 +75,65 @@ class NinhoApp extends StatelessWidget {
     RoutineRepository? routineRepository,
     ConsentRepository? consentRepository,
     DataDeletionRepository? dataDeletionRepository,
-  }) : _routineRepository = routineRepository ?? const DefaultRoutineRepository(),
-       _activitySessionRepository =
-           activitySessionRepository ?? const DefaultActivitySessionRepository(),
-       _homeRepository = homeRepository ?? InMemoryHomeRepository(
-             routineRepository: routineRepository ?? const DefaultRoutineRepository(),
-           ),
-       _guardianHomeRepository =
-           guardianHomeRepository ?? const InMemoryGuardianHomeRepository(),
-       _activityRepository =
-           activityRepository ?? const InMemoryActivityRepository(),
-       _consentRepository =
-           consentRepository ?? const DefaultConsentRepository(),
-       _dataDeletionRepository =
-           dataDeletionRepository ?? const DefaultDataDeletionRepository();
+  }) {
+    final resolvedRoutineRepository =
+        routineRepository ?? const DefaultRoutineRepository();
+    final resolvedSessionRepository =
+        activitySessionRepository ?? const DefaultActivitySessionRepository();
+    final resolvedActivityRepository =
+        activityRepository ?? const InMemoryActivityRepository();
+    return NinhoApp._(
+      key: key,
+      startupRepository: startupRepository,
+      authRepository: authRepository,
+      onboardingRepository: onboardingRepository,
+      childProfileRepository: childProfileRepository,
+      sensoryPreferencesViewModel: sensoryPreferencesViewModel,
+      homeRepo:
+          homeRepository ??
+          DefaultHomeRepository(
+            routineRepository: resolvedRoutineRepository,
+            sessionRepository: resolvedSessionRepository,
+            activityRepository: resolvedActivityRepository,
+          ),
+      sessionRepo: resolvedSessionRepository,
+      guardianHomeRepo:
+          guardianHomeRepository ??
+          DefaultGuardianHomeRepository(
+            childProfileRepository: childProfileRepository,
+            routineRepository: resolvedRoutineRepository,
+            sessionRepository: resolvedSessionRepository,
+          ),
+      activityRepo: resolvedActivityRepository,
+      routineRepo: resolvedRoutineRepository,
+      consentRepo: consentRepository ?? const DefaultConsentRepository(),
+      dataDeletionRepo:
+          dataDeletionRepository ?? const DefaultDataDeletionRepository(),
+    );
+  }
+
+  /// Only forwards the instances resolved by the factory above.
+  const NinhoApp._({
+    super.key,
+    required this.startupRepository,
+    required this.authRepository,
+    required this.onboardingRepository,
+    required this.childProfileRepository,
+    required this.sensoryPreferencesViewModel,
+    required HomeRepository homeRepo,
+    required ActivitySessionRepository sessionRepo,
+    required GuardianHomeRepository guardianHomeRepo,
+    required ActivityRepository activityRepo,
+    required RoutineRepository routineRepo,
+    required ConsentRepository consentRepo,
+    required DataDeletionRepository dataDeletionRepo,
+  }) : _routineRepository = routineRepo,
+       _activitySessionRepository = sessionRepo,
+       _homeRepository = homeRepo,
+       _guardianHomeRepository = guardianHomeRepo,
+       _activityRepository = activityRepo,
+       _consentRepository = consentRepo,
+       _dataDeletionRepository = dataDeletionRepo;
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;

@@ -1,21 +1,10 @@
+import 'activity.dart';
+
 /// Non-clinical summaries shown on the child home screen.
 ///
 /// These are read models, not the source of truth for routines, activities or
-/// achievements. Their real repositories will be introduced with those flows.
-enum HomeCategory {
-  attention,
-  memory,
-  emotions,
-  communication;
-
-  String get label => switch (this) {
-        HomeCategory.attention => 'Atenção',
-        HomeCategory.memory => 'Memória',
-        HomeCategory.emotions => 'Emoções',
-        HomeCategory.communication => 'Comunicação',
-      };
-}
-
+/// achievements. Every value is derived from the saved routine, the finished
+/// sessions of today and the activity catalog — nothing is invented.
 class HomeRoutineProgress {
   const HomeRoutineProgress({
     required this.completed,
@@ -36,34 +25,6 @@ class HomeRoutineProgress {
   String get percentLabel => '${(value * 100).round()}%';
 }
 
-class HomeContinueActivity {
-  const HomeContinueActivity({
-    required this.title,
-    required this.subtitle,
-    required this.progressLabel,
-  });
-
-  final String title;
-  final String subtitle;
-  final String progressLabel;
-}
-
-class HomeSuggestion {
-  const HomeSuggestion({
-    required this.category,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final HomeCategory category;
-  final String title;
-  final String subtitle;
-
-  String get semanticLabel => '$categoryLabel. $title. $subtitle';
-
-  String get categoryLabel => category.label;
-}
-
 class HomeAchievement {
   const HomeAchievement({required this.title, required this.message});
 
@@ -74,29 +35,18 @@ class HomeAchievement {
 class HomeSummary {
   const HomeSummary({
     this.routine,
-    this.continueActivity,
-    this.suggestions = const <HomeSuggestion>[],
+    this.categories = const <ActivityCategory>[],
     this.achievement,
   });
 
   factory HomeSummary.empty() => const HomeSummary();
 
   final HomeRoutineProgress? routine;
-  final HomeContinueActivity? continueActivity;
-  final List<HomeSuggestion> suggestions;
+
+  /// Distinct catalog categories, in order of first appearance.
+  final List<ActivityCategory> categories;
   final HomeAchievement? achievement;
 
   bool get isEmpty =>
-      routine == null &&
-      continueActivity == null &&
-      suggestions.isEmpty &&
-      achievement == null;
-
-  /// Keeps the other calm cards while replacing only the routine read model.
-  HomeSummary copyWithRoutine(HomeRoutineProgress? progress) => HomeSummary(
-        routine: progress,
-        continueActivity: continueActivity,
-        suggestions: suggestions,
-        achievement: achievement,
-      );
+      routine == null && categories.isEmpty && achievement == null;
 }

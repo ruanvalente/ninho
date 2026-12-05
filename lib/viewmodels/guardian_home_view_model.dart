@@ -21,7 +21,7 @@ class GuardianHomeViewModel extends ChangeNotifier {
   GuardianHomeSummary? get summary => _summary;
   String? get errorMessage => _errorMessage;
 
-  String get greeting => _summary?.greeting ?? 'Olá!';
+  String get greeting => 'Olá!';
 
   @override
   void dispose() {
