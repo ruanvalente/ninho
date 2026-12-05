@@ -8,6 +8,14 @@ Accepted
 
 2026-12-04
 
+## Emenda — 2026-12-05
+
+O gancho LGPD `clear()` passa a ser chamado: o `DataDeletionRepository`
+o invoca na exclusão de dados da criança (e, por delegação, na exclusão
+da conta) — decisão registrada no ADR-0012. A exclusão de sessões pelo
+usuário deixa de ser "fora deste escopo". Nenhuma decisão arquitetural
+nova; status continua `Accepted`.
+
 ## Context
 
 A issue #51 pede que as sessões de atividade persistam localmente e que as
@@ -39,8 +47,10 @@ O payload de cada sessão tem somente sete campos — `activityId`,
 `totalSteps`, `completedSteps` — sem serializar a `Activity` inteira e sem
 identificador de criança (perfil único, H4). A lista é limitada às **100
 sessões mais recentes** (FIFO na escrita), ordenadas por `finishedAt`
-descendente na leitura. `clear()` existe no contrato como gancho LGPD para
-uma futura ação de exclusão pelo usuário; nenhuma UI o chama ainda.
+descendente na leitura. `clear()` existe no contrato como gancho LGPD
+para a ação de exclusão pelo usuário; desde 2026-12-05 o
+`DataDeletionRepository` o chama na exclusão de dados da criança (e, por
+delegação, na exclusão da conta).
 
 `ActivitySession.toJson()`/`fromJson()` são tolerantes: JSON inválido lê
 como lista vazia e um registro malformado é descartado sem quebrar os demais.
@@ -110,6 +120,5 @@ só a conclusão grava.
 - Reverter o PR restaura os placeholders; a chave `activity_sessions`
   fica inerte no dispositivo (nenhuma migração, nenhum dado remoto, nenhum
   outro código a lê).
-- Exclusão de sessões pelo usuário, filtro de período além de
-  "Esta semana"/"Tudo" e a variante B continuam fora deste escopo e
-  exigirão decisão própria.
+- Filtro de período além de "Esta semana"/"Tudo" e a variante B
+  continuam fora deste escopo e exigirão decisão própria.
