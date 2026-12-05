@@ -33,11 +33,24 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
+  bool? _wasActive;
+
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive == false && active) {
+      widget.viewModel.load();
+    }
   }
 
   @override

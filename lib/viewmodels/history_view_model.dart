@@ -59,9 +59,12 @@ class HistoryViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_loadGeneration;
-    _status = HistoryStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+    final hadContent = _groups.isNotEmpty;
+    if (!hadContent) {
+      _status = HistoryStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final sessions = await repository.load();
@@ -69,7 +72,7 @@ class HistoryViewModel extends ChangeNotifier {
       _groups = _groupByDate(sessions);
       _status = _groups.isEmpty ? HistoryStatus.empty : HistoryStatus.ready;
     } catch (_) {
-      if (!_isCurrent(generation)) return;
+      if (!_isCurrent(generation) || hadContent) return;
       _status = HistoryStatus.failure;
       _errorMessage =
           'Ops, não conseguimos carregar seu histórico. Tente novamente em instantes.';

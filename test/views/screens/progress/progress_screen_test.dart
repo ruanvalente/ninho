@@ -177,6 +177,98 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byIcon(Icons.hourglass_top_outlined), findsOneWidget);
   });
+
+  testWidgets('recarrega ao ativar a aba depois de concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await repository.save(_session(finishedAt: DateTime(2026, 11, 27, 10)));
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('2'), findsNothing);
+    expect(find.text('5 min'), findsOneWidget);
+
+    await repository.save(
+      _session(finishedAt: DateTime(2026, 11, 27, 18), activityId: 'objeto'),
+    );
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('10 min'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refresh na ativação preserva o filtro selecionado',
+      (tester) async {
+    final repository = await _seededRepository();
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    await _tap(tester, find.text('Tudo'));
+    expect(find.text('4'), findsOneWidget);
+
+    await repository.save(_session(finishedAt: DateTime(2026, 11, 27, 20)));
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Tudo'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falha no refresh com conteúdo mantém os números exibidos',
+      (tester) async {
+    final repository = _FailingAfterFirstLoadRepository(
+      await _seededRepository(),
+    );
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('3'), findsOneWidget);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Não foi possível carregar agora'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _pumpWithVisibility(
+  WidgetTester tester,
+  ProgressViewModel viewModel, {
+  required bool active,
+}) async {
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(),
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: ShellTabVisibility(
+          active: active,
+          child: ProgressScreen(
+            viewModel: viewModel,
+            profile: ShellProfile.child,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpScreen(
@@ -279,4 +371,24 @@ class _SlowRepository implements ActivitySessionRepository {
 
   @override
   Future<void> clear() async {}
+}
+
+class _FailingAfterFirstLoadRepository implements ActivitySessionRepository {
+  _FailingAfterFirstLoadRepository(this._inner);
+
+  final ActivitySessionRepository _inner;
+  var _loaded = false;
+
+  @override
+  Future<List<ActivitySession>> load() async {
+    if (_loaded) throw StateError('falha de leitura');
+    _loaded = true;
+    return _inner.load();
+  }
+
+  @override
+  Future<void> save(ActivitySession session) => _inner.save(session);
+
+  @override
+  Future<void> clear() => _inner.clear();
 }

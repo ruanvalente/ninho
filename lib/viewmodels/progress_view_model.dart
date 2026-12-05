@@ -97,9 +97,12 @@ class ProgressViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_loadGeneration;
-    _status = ProgressStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+    final hadContent = _sessions.isNotEmpty;
+    if (!hadContent) {
+      _status = ProgressStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final all = await repository.load();
@@ -107,7 +110,7 @@ class ProgressViewModel extends ChangeNotifier {
       _sessions = _inPeriod(all);
       _status = _sessions.isEmpty ? ProgressStatus.empty : ProgressStatus.ready;
     } catch (_) {
-      if (!_isCurrent(generation)) return;
+      if (!_isCurrent(generation) || hadContent) return;
       _status = ProgressStatus.failure;
       _errorMessage =
           'Ops, não conseguimos carregar seu progresso. Tente novamente em instantes.';

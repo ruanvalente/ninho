@@ -83,6 +83,28 @@ const List<NavigationDestination> _destinations = <NavigationDestination>[
   ),
 ];
 
+/// Whether the tab subtree is the currently selected tab. Screens watch
+/// this to refresh when their tab becomes active again; outside the shell
+/// a screen counts as active, so its first load still happens in
+/// `initState`.
+class ShellTabVisibility extends InheritedWidget {
+  const ShellTabVisibility({
+    super.key,
+    required this.active,
+    required super.child,
+  });
+
+  final bool active;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellTabVisibility>()?.active ??
+      true;
+
+  @override
+  bool updateShouldNotify(ShellTabVisibility oldWidget) =>
+      active != oldWidget.active;
+}
+
 /// Persistent bottom navigation with one independent stack per tab.
 class NinhoAppShell extends StatefulWidget {
   const NinhoAppShell({
@@ -232,11 +254,14 @@ class _NinhoAppShellState extends State<NinhoAppShell> {
               index: _selectedIndex,
               children: [
                 for (var index = 0; index < tabs.length; index++)
-                  Navigator(
-                    key: _navigatorKeys[index],
-                    initialRoute: tabs[index].routeFor(widget.profile),
-                    onGenerateRoute: _createRoute,
-                    onGenerateInitialRoutes: _initialRoutes,
+                  ShellTabVisibility(
+                    active: _selectedIndex == index,
+                    child: Navigator(
+                      key: _navigatorKeys[index],
+                      initialRoute: tabs[index].routeFor(widget.profile),
+                      onGenerateRoute: _createRoute,
+                      onGenerateInitialRoutes: _initialRoutes,
+                    ),
                   ),
               ],
             ),
