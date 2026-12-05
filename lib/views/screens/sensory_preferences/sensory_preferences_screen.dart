@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/ninho_selection_card.dart';
@@ -139,7 +140,12 @@ class _SensoryPreferencesScreenState extends State<SensoryPreferencesScreen> {
     if (mounted) setState(() {});
   }
 
-  void _continue() {
+  Future<void> _continue() async {
+    if (ModalRoute.of(context)?.settings.arguments ==
+        ChildProfileSetupOrigin.guardianHome) {
+      if (await Navigator.of(context).maybePop()) return;
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed('/home');
   }
 

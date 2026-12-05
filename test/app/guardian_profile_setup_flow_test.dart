@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:ninho/app/app.dart';
+import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/child_profile.dart';
+import 'package:ninho/models/entities/guardian_home_summary.dart';
+import 'package:ninho/models/entities/home_summary.dart';
+import 'package:ninho/models/entities/sensory_preferences.dart';
+import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/child_profile_repository.dart';
+import 'package:ninho/models/repositories/guardian_home_repository.dart';
+import 'package:ninho/models/repositories/home_repository.dart';
+import 'package:ninho/models/repositories/onboarding_repository.dart';
+import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
+import 'package:ninho/models/repositories/startup_repository.dart';
+import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
+
+void main() {
+  testWidgets(
+    'Configurar perfil pela Home do responsável volta para ela',
+    (tester) async {
+      final profiles = _FakeChildProfileRepository();
+      await _pumpApp(tester, profiles);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pushNamed('/home-responsavel');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Olá!'), findsOneWidget);
+      expect(find.text('Configurar perfil'), findsOneWidget);
+
+      await _completeProfileSetup(tester);
+
+      expect(find.text('Olá!'), findsOneWidget);
+      expect(find.text('Luna'), findsOneWidget);
+      expect(find.text('Configurar perfil'), findsNothing);
+      expect(find.textContaining(', Luna 👋'), findsNothing);
+      expect(find.text('Minha rotina de hoje'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Onboarding normal termina na Home da criança',
+    (tester) async {
+      final profiles = _FakeChildProfileRepository();
+      await _pumpApp(tester, profiles);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pushNamed('/child-profile-setup');
+      await tester.pumpAndSettle();
+
+      await _completeProfileSetup(tester, fromGuardianHome: false);
+
+      expect(find.textContaining(', Luna 👋'), findsOneWidget);
+      expect(find.text('Minha rotina de hoje'), findsOneWidget);
+      expect(find.text('Olá!'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+Future<void> _completeProfileSetup(
+  WidgetTester tester, {
+  bool fromGuardianHome = true,
+}) async {
+  if (fromGuardianHome) {
+    await tester.ensureVisible(find.text('Configurar perfil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configurar perfil'));
+    await tester.pumpAndSettle();
+  }
+
+  expect(find.text('Vamos conhecer quem vai usar o Ninho'), findsOneWidget);
+
+  await tester.enterText(find.byType(TextField), 'Luna');
+  await tester.ensureVisible(
+    find.widgetWithText(FilledButton, 'Concluir e entrar no Ninho'),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.widgetWithText(FilledButton, 'Concluir e entrar no Ninho'),
+  );
+  await tester.pumpAndSettle();
+
+  expect(find.text('Preferências sensoriais'), findsOneWidget);
+
+  await tester.ensureVisible(find.text('Salvar preferências e continuar'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Salvar preferências e continuar'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester,
+  _FakeChildProfileRepository profiles,
+) async {
+  final preferencesViewModel = SensoryPreferencesViewModel(
+    repository: _FakeSensoryPreferencesRepository(),
+  );
+  addTearDown(preferencesViewModel.dispose);
+  await preferencesViewModel.load();
+
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    NinhoApp(
+      startupRepository: _PendingStartupRepository(),
+      authRepository: LocalAuthRepository(),
+      onboardingRepository: _FakeOnboardingRepository(),
+      childProfileRepository: profiles,
+      sensoryPreferencesViewModel: preferencesViewModel,
+      homeRepository: _FakeHomeRepository(
+        const HomeSummary(
+          routine: HomeRoutineProgress(completed: 1, total: 2),
+          categories: <ActivityCategory>[ActivityCategory.memory],
+        ),
+      ),
+      guardianHomeRepository: _FakeGuardianHomeRepository(profiles),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 1));
+}
+
+class _FakeHomeRepository implements HomeRepository {
+  _FakeHomeRepository(this.summary);
+
+  final HomeSummary summary;
+
+  @override
+  Future<HomeSummary> getSummary() async => summary;
+}
+
+class _FakeGuardianHomeRepository implements GuardianHomeRepository {
+  _FakeGuardianHomeRepository(this._profiles);
+
+  final _FakeChildProfileRepository _profiles;
+
+  @override
+  Future<GuardianHomeSummary> getSummary() async {
+    final profile = await _profiles.getProfile();
+    final name = profile?.name;
+    return GuardianHomeSummary(
+      childName: name == null || name.isEmpty ? null : name,
+    );
+  }
+}
+
+class _FakeChildProfileRepository implements ChildProfileRepository {
+  ChildProfile? _profile;
+
+  @override
+  Future<ChildProfile?> getProfile() async => _profile;
+
+  @override
+  Future<void> saveProfile(ChildProfile profile) async {
+    _profile = profile;
+  }
+
+  @override
+  Future<void> clearProfile() async {
+    _profile = null;
+  }
+}
+
+class _FakeSensoryPreferencesRepository
+    implements SensoryPreferencesRepository {
+  @override
+  Future<SensoryPreferences?> getPreferences() async =>
+      SensoryPreferences.defaults;
+
+  @override
+  Future<void> savePreferences(SensoryPreferences preferences) async {}
+}
+
+class _PendingStartupRepository implements StartupRepository {
+  @override
+  Future<StartupDestination> getInitialDestination() =>
+      Completer<StartupDestination>().future;
+}
+
+class _FakeOnboardingRepository implements OnboardingRepository {
+  @override
+  Future<bool> isCompleted() async => false;
+
+  @override
+  Future<void> markCompleted() async {}
+}

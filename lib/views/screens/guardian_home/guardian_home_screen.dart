@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
@@ -68,9 +69,12 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
 
   /// Root-only routes such as the child profile setup live outside the
   /// shell tabs; the nested navigator would show "Página não encontrada".
-  Future<void> _openRootRoute(String route) async {
+  Future<void> _openRootRoute(String route, {Object? arguments}) async {
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).pushNamed(route);
+    await Navigator.of(context, rootNavigator: true).pushNamed(
+      route,
+      arguments: arguments,
+    );
     if (mounted) widget.viewModel.load();
   }
 
@@ -201,7 +205,10 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
                   message: 'Configure o perfil da criança para começar.',
                   actionLabel: 'Configurar perfil',
                   actionIcon: Icons.person_add_outlined,
-                  onAction: () => _openRootRoute('/child-profile-setup'),
+                  onAction: () => _openRootRoute(
+                    '/child-profile-setup',
+                    arguments: ChildProfileSetupOrigin.guardianHome,
+                  ),
                 ),
               const SizedBox(height: AppSpacing.xl),
               if (summary.daySummary case final day?)
