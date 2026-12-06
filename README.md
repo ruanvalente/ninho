@@ -4,13 +4,13 @@ Ninho é um aplicativo Flutter para apoiar a rotina visual de crianças e acompa
 
 ## Estado atual
 
-- Release: [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) (2026-11-28).
+- Release: [v0.3.0](https://github.com/ruanvalente/ninho/releases/tag/v0.3.0) (2026-12-05).
 - Branches: `develop` integra features via PR; `main` recebe releases.
 - Stack: Flutter/Dart (`sdk: ^3.14.0`), Material 3 com Design System **Serene Nest** e tipografia Plus Jakarta Sans.
 - Persistência: `shared_preferences` para flags, perfil mínimo, preferências sensoriais e rotina; Firebase Auth para autenticação; `cloud_firestore` fica isolado em datasource com regras travadas.
 - Firebase configurado no console: providers E-mail/Senha e Google habilitados, Firestore criado em `southamerica-east1` com regras travadas publicadas, SHA-1 de debug registrado e `GoogleService-Info.plist` com `CLIENT_ID`/`REVERSED_CLIENT_ID`. Resta só a validação manual com conta real ([#40](https://github.com/ruanvalente/ninho/issues/40)).
 - O app Windows (`1:383597654851:web:0dd7594bea4e7da81bf5f6`) foi registrado por engano no `flutterfire configure` e é mantido no console Firebase; a decisão de remover ou manter está pendente do owner (achado NINHO-21). `firebase.json` cobre android/ios/web e não referencia esse app.
-- Testes: 585 testes unitários e de widget (contagem da CI, run #35 do PR #69); rodam em `flutter test` e na CI de todo PR para `develop`.
+- Testes: 624 testes unitários e de widget; rodam em `flutter test` e na CI de todo PR para `develop`.
 
 ## Andamento
 
@@ -56,7 +56,7 @@ flutter run
 | --- | --- |
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
-| `flutter test` | Executa os testes unitários e de widget (585 testes — contagem da CI, run #35 do PR #69). |
+| `flutter test` | Executa os testes unitários e de widget (616 testes na v0.3.0). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
@@ -121,13 +121,14 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 ## Releases e versionamento
 
 - Feature branch → PR para `develop`; release → merge de `develop` em `main`, seguido de tag e release no GitHub.
-- Regra de versionamento: `version` em `pubspec.yaml` segue a última tag de release (semVer), no formato `version: <versão da tag, sem o v>+<build>`. A versão atual é `0.2.2+1`, alinhada à tag `v0.2.2` (primeiro build alinhado).
+- Regra de versionamento: `version` em `pubspec.yaml` segue a última tag de release (semVer), no formato `version: <versão da tag, sem o v>+<build>`. A versão atual é `0.3.0+1`, alinhada à tag `v0.3.0` (primeiro build alinhado).
 - O build number (`+N`) incrementa a cada build daquela versão; nunca invente uma versão à frente das tags (sem `0.3.0` ou `1.0.0` antes da release correspondente).
 - `pubspec.yaml` nunca deve divergir das tags: ao criar uma release, atualize `version` no mesmo trabalho.
 - [v0.1.0](https://github.com/ruanvalente/ninho/releases/tag/v0.1.0) — MVP inicial.
 - [v0.2.0](https://github.com/ruanvalente/ninho/releases/tag/v0.2.0) — navegação por perfil, atividades, rotina diária e autenticação Firebase.
 - [v0.2.1](https://github.com/ruanvalente/ninho/releases/tag/v0.2.1) — README do projeto, governança de atualização documental e sincronização do `pubspec.lock`.
 - [v0.2.2](https://github.com/ruanvalente/ninho/releases/tag/v0.2.2) — logout com confirmação acessível e retorno seguro ao fluxo de entrada.
+- [v0.3.0](https://github.com/ruanvalente/ninho/releases/tag/v0.3.0) — LGPD, sessões com Histórico e Progresso, "Encontre os Pares", Homes com dados reais e CI com builds.
 
 ## Manutenção deste README
 

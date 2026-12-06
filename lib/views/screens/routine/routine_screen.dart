@@ -7,6 +7,7 @@ import '../../../models/entities/routine.dart';
 import '../../../viewmodels/routine_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
+import '../../widgets/ninho_app_shell.dart';
 import '../../widgets/progress_card.dart';
 
 const double _contentMaxWidth = 640;
@@ -31,11 +32,24 @@ class RoutineScreen extends StatefulWidget {
 }
 
 class _RoutineScreenState extends State<RoutineScreen> {
+  bool? _wasActive;
+
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive == false && active) {
+      widget.viewModel.load();
+    }
   }
 
   @override

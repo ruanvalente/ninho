@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,9 +13,6 @@ import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
 import 'package:ninho/views/screens/legal/legal_document_screen.dart';
 import 'package:ninho/views/screens/signup/sign_up_screen.dart';
-
-const String _termsLabel =
-    'Li e concordo com os termos de uso e a política de privacidade.';
 
 void main() {
   testWidgets('Cadastro expõe campos, consentimento e ação de envio',
@@ -31,23 +29,17 @@ void main() {
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
-    expect(find.text(_termsLabel), findsOneWidget);
-    expect(find.text('Campo obrigatório.'), findsOneWidget);
-    // Os links são spans com reconhecedor de toque: o parágrafo expõe um
-    // nó de semântica por span, sem rótulo mesclado com a frase inteira.
-    // A frase completa é a concatenação dos rótulos dos spans, na ordem —
-    // e os links aparecem como nós próprios, acionáveis pelo leitor de tela.
+    expect(find.textContaining('Li e concordo com os '), findsOneWidget);
+    expect(find.textContaining(' e a '), findsOneWidget);
     expect(
-      _consentSemanticsLabels(tester),
-      <String>[
-        'Campo obrigatório.',
-        'Li e concordo com os ',
-        'termos de uso',
-        ' e a ',
-        'política de privacidade',
-        '.',
-      ],
+      find.widgetWithText(TextButton, 'termos de uso'),
+      findsOneWidget,
     );
+    expect(
+      find.widgetWithText(TextButton, 'política de privacidade'),
+      findsOneWidget,
+    );
+    expect(find.text('Campo obrigatório.'), findsOneWidget);
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isFalse,
@@ -66,7 +58,9 @@ void main() {
     );
   });
 
-  test('Tema mantém foco visível no checkbox e no botão primário', () {
+  test(
+      'Tema mantém foco visível no checkbox, no botão primário e nos links de consentimento',
+      () {
     final theme = AppTheme.light();
     final states = <WidgetState>{WidgetState.focused};
 
@@ -78,6 +72,179 @@ void main() {
 
     final buttonSide = theme.filledButtonTheme.style?.side?.resolve(states);
     expect(buttonSide?.color, AppColors.primary);
+
+    final textButtonSide = theme.textButtonTheme.style?.side?.resolve(states);
+    expect(textButtonSide?.color, AppColors.primary);
+    expect(textButtonSide?.width, 2);
+    expect(
+      theme.textButtonTheme.style?.overlayColor?.resolve(states),
+      AppColors.primary.withValues(alpha: 0.12),
+    );
+  });
+
+  testWidgets('Tab alcança checkbox, termos e política nessa ordem',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await tester.tap(find.byType(TextField).at(3));
+    await tester.pump();
+    final stops = <String>[];
+    for (var i = 0; i < 12; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final stop = _focusedStop(tester);
+      if (stop != null && (stops.isEmpty || stops.last != stop)) {
+        stops.add(stop);
+      }
+    }
+    expect(stops, contains('checkbox'), reason: 'Paradas: $stops');
+    expect(stops, contains('termos de uso'), reason: 'Paradas: $stops');
+    expect(stops, contains('política de privacidade'),
+        reason: 'Paradas: $stops');
+    expect(
+      stops.indexOf('checkbox'),
+      lessThan(stops.indexOf('termos de uso')),
+    );
+    expect(
+      stops.indexOf('termos de uso'),
+      lessThan(stops.indexOf('política de privacidade')),
+    );
+  });
+
+  testWidgets('Enter abre os termos e Espaço abre a política',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    await _tabToLink(tester, 'termos de uso');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Termos de uso'), findsWidgets);
+    expect(find.text('1. O que é o Ninho'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _tabToLink(tester, 'política de privacidade');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Política de privacidade'), findsWidgets);
+    expect(find.text('1. Quais dados coletamos'), findsOneWidget);
+  });
+
+  testWidgets('Ativar um link não altera o consentimento', (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    for (final link in <(String, String)>[
+      ('termos de uso', 'Termos de uso'),
+      ('política de privacidade', 'Política de privacidade'),
+    ]) {
+      for (final checked in <bool>[false, true]) {
+        if (checked != viewModel.acceptedTerms) {
+          await _tapTerms(tester);
+        }
+        expect(viewModel.acceptedTerms, checked);
+
+        await tester.ensureVisible(
+          find.widgetWithText(TextButton, link.$1),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, link.$1));
+        await tester.pumpAndSettle();
+        expect(find.text(link.$2), findsWidgets);
+        expect(viewModel.acceptedTerms, checked,
+            reason: 'toque em ${link.$1} com checkbox $checked');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        final key = link.$1 == 'termos de uso'
+            ? LogicalKeyboardKey.enter
+            : LogicalKeyboardKey.space;
+        await _tabToLink(tester, link.$1);
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(find.text(link.$2), findsWidgets);
+        expect(viewModel.acceptedTerms, checked,
+            reason: 'teclado em ${link.$1} com checkbox $checked');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets('Links recebem foco com o contorno do tema', (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+    final theme = AppTheme.light();
+
+    for (final label in <String>['termos de uso', 'política de privacidade']) {
+      final button =
+          tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+      // O estilo efetivo é a mesclagem do tema com o estilo local: o
+      // contorno de foco (borda 2 px primária) e o overlay de foco vêm do
+      // tema, pois o estilo local não define `side`.
+      final effectiveStyle = theme.textButtonTheme.style?.merge(button.style);
+      final focusedSide =
+          effectiveStyle?.side?.resolve(<WidgetState>{WidgetState.focused});
+      expect(focusedSide?.color, AppColors.primary);
+      expect(focusedSide?.width, 2);
+      final focusedOverlay = effectiveStyle?.overlayColor
+          ?.resolve(<WidgetState>{WidgetState.focused});
+      expect(focusedOverlay, isNotNull);
+      expect(focusedOverlay?.r, AppColors.primary.r);
+      expect(focusedOverlay?.g, AppColors.primary.g);
+      expect(focusedOverlay?.b, AppColors.primary.b);
+      expect(focusedOverlay?.a, greaterThan(0));
+
+      await _tabToLink(tester, label);
+      expect(_focusedLinkLabel(tester), label);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Links usam a mesma tipografia dos fragmentos da frase',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.textContaining('Li e concordo com os '),
+    );
+    final linkParagraph = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.widgetWithText(TextButton, 'termos de uso'),
+        matching: find.byType(Text),
+      ),
+    );
+    final fragmentStyle = paragraph.text.style;
+    final linkStyle = linkParagraph.text.style;
+    expect(fragmentStyle, isNotNull);
+    expect(linkStyle?.fontSize, fragmentStyle?.fontSize);
+    expect(linkStyle?.height, fragmentStyle?.height);
+    expect(linkStyle?.fontWeight, fragmentStyle?.fontWeight);
+    expect(linkStyle?.fontFamily, fragmentStyle?.fontFamily);
+  });
+
+  testWidgets('Consentimento anuncia frase na ordem com links acionáveis',
+      (tester) async {
+    final viewModel = _makeViewModel();
+    await _pumpSignUp(tester, viewModel);
+
+    expect(
+      _consentSemanticsLabels(tester),
+      <String>[
+        _consentMergedLabel,
+        'termos de uso',
+        'política de privacidade',
+      ],
+    );
+    expect(
+      _consentSemanticsButtons(tester),
+      <String>['termos de uso', 'política de privacidade'],
+    );
   });
 
   testWidgets('Cadastro válido navega para o onboarding', (tester) async {
@@ -280,6 +447,22 @@ void main() {
         expect(headlineRect.center.dx, closeTo(viewportCenterX, 1));
         expect(formRect.center.dx, closeTo(viewportCenterX, 1));
         expect(formRect.width, lessThanOrEqualTo(480));
+        expect(
+          find.widgetWithText(TextButton, 'termos de uso'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(TextButton, 'política de privacidade'),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.widgetWithText(TextButton, 'política de privacidade'),
+        );
+        await tester.pumpAndSettle();
+        final linkRect = tester.getRect(
+          find.widgetWithText(TextButton, 'política de privacidade'),
+        );
+        expect(linkRect.width, greaterThan(0));
         expect(tester.takeException(), isNull);
       },
     );
@@ -290,7 +473,12 @@ void main() {
     final viewModel = _makeViewModel();
     await _pumpSignUp(tester, viewModel);
 
-    await _tapConsentLink(tester, 'termos de uso');
+    await tester.ensureVisible(
+      find.widgetWithText(TextButton, 'termos de uso'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'termos de uso'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Termos de uso'), findsWidgets);
     expect(find.text('1. O que é o Ninho'), findsOneWidget);
@@ -305,7 +493,14 @@ void main() {
     final viewModel = _makeViewModel();
     await _pumpSignUp(tester, viewModel);
 
-    await _tapConsentLink(tester, 'política de privacidade');
+    await tester.ensureVisible(
+      find.widgetWithText(TextButton, 'política de privacidade'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, 'política de privacidade'),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Política de privacidade'), findsWidgets);
     expect(find.text('1. Quais dados coletamos'), findsOneWidget);
@@ -354,16 +549,20 @@ Future<void> _tapSubmit(WidgetTester tester, {bool settle = true}) async {
   if (settle) await tester.pumpAndSettle();
 }
 
+/// Rótulo do nó mesclado do consentimento, na ordem em que o leitor de
+/// tela o anuncia: os fragmentos de texto puro e o subtítulo são
+/// concatenados com quebras de linha, e os dois links são nós próprios
+/// acionáveis, na ordem da frase.
+const String _consentMergedLabel =
+    'Li e concordo com os \n e a \n.\nCampo obrigatório.';
+
 /// Rótulos dos nós de semântica do consentimento, na ordem em que o
-/// leitor de tela os anuncia.
-///
-/// Os links são spans com reconhecedor de toque dentro de um [Text.rich]:
-/// o parágrafo é mesclado no nó do [CheckboxListTile], então
-/// [WidgetTester.getSemantics] devolve o nó mesclado — cujos descendentes
-/// são o subtítulo 'Campo obrigatório.' e um nó por span, sem rótulo
-/// mesclado com a frase inteira.
+/// leitor de tela os anuncia: o nó mesclado do [CheckboxListTile] e, como
+/// filhos, os dois links como botões.
 List<String> _consentSemanticsLabels(WidgetTester tester) {
-  final merged = tester.getSemantics(find.text(_termsLabel));
+  final merged = tester.getSemantics(
+    find.bySemanticsLabel(_consentMergedLabel),
+  );
   final labels = <String>[];
   void visit(SemanticsNode node) {
     if (node.label.isNotEmpty) labels.add(node.label);
@@ -377,26 +576,77 @@ List<String> _consentSemanticsLabels(WidgetTester tester) {
   return labels;
 }
 
-/// Toca no link do documento legal dentro da frase de consentimento.
-///
-/// O link é um [TextSpan] com reconhecedor de toque dentro de um
-/// [Text.rich]: o nó de semântica do span não tem elemento próprio, então
-/// [Finder.bySemanticsLabel] não o enxerga. Localiza-se o primeiro
-/// fragmento de linha do span no parágrafo e toca-se no centro dele — o
-/// retângulo único de semântica de um span quebrado em duas linhas tem o
-/// centro fora do texto.
-Future<void> _tapConsentLink(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.text(_termsLabel));
-  await tester.pumpAndSettle();
-  final paragraph =
-      tester.renderObject<RenderParagraph>(find.text(_termsLabel));
-  final start = _termsLabel.indexOf(label);
-  final boxes = paragraph.getBoxesForSelection(
-    TextSelection(baseOffset: start, extentOffset: start + label.length),
+/// Rótulos dos links de consentimento que o leitor de tela anuncia como
+/// botões acionáveis, na ordem da frase.
+List<String> _consentSemanticsButtons(WidgetTester tester) {
+  final merged = tester.getSemantics(
+    find.bySemanticsLabel(_consentMergedLabel),
   );
-  expect(boxes, isNotEmpty, reason: 'Link "$label" não encontrado');
-  await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
-  await tester.pumpAndSettle();
+  final buttons = <String>[];
+  void visit(SemanticsNode node) {
+    if (node.label.isNotEmpty && node.flagsCollection.isButton) {
+      buttons.add(node.label);
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(merged);
+  return buttons;
+}
+
+/// Leva o foco por Tab até o link de consentimento com o [label] dado.
+Future<void> _tabToLink(WidgetTester tester, String label) async {
+  await tester.tap(find.byType(TextField).at(3));
+  await tester.pump();
+  for (var i = 0; i < 15; i++) {
+    if (_focusedLinkLabel(tester) == label) return;
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  fail('foco não chegou ao link "$label" via Tab');
+}
+
+/// Rótulo do link de consentimento focado, ou nulo se o foco estiver
+/// noutro controle.
+String? _focusedLinkLabel(WidgetTester tester) {
+  final focused = FocusManager.instance.primaryFocus;
+  if (focused == null) return null;
+  final button = focused.context?.findAncestorWidgetOfExactType<TextButton>();
+  if (button == null) return null;
+  final child = button.child;
+  return child is Text ? child.data : null;
+}
+
+/// Identificação do controle focado, para assertar a ordem de tabulação.
+String? _focusedStop(WidgetTester tester) {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return null;
+  final button = context.findAncestorWidgetOfExactType<TextButton>();
+  if (button != null) {
+    final child = button.child;
+    return child is Text ? child.data : 'TextButton';
+  }
+  if (context.findAncestorWidgetOfExactType<Checkbox>() != null) {
+    return 'checkbox';
+  }
+  if (context.findAncestorWidgetOfExactType<CheckboxListTile>() != null) {
+    // O foco do tile é o controle do checkbox: o ListTile envolve o
+    // checkbox e o título num único InkWell focalizável.
+    return 'checkbox';
+  }
+  final textField = context.findAncestorWidgetOfExactType<TextField>();
+  if (textField != null) return textField.decoration?.labelText;
+  final filledButton = context.findAncestorWidgetOfExactType<FilledButton>();
+  if (filledButton != null) {
+    final child = filledButton.child;
+    return child is Text ? child.data : 'FilledButton';
+  }
+  final iconButton = context.findAncestorWidgetOfExactType<IconButton>();
+  if (iconButton != null) return iconButton.tooltip;
+  return null;
 }
 
 SignUpViewModel _makeViewModel({AuthRepository? repository}) {

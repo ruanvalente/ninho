@@ -33,11 +33,24 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
+  bool? _wasActive;
+
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive == false && active) {
+      widget.viewModel.load();
+    }
   }
 
   @override
@@ -48,6 +61,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _onViewModelChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// The pushed route may change the data behind this screen (a completed
+  /// activity), so reload when returning to the progress. The result is not
+  /// trusted: the activity flow replaces its own route after completion
+  /// and the pushed route then pops without a result.
+  Future<void> _openActivities() async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed('/atividades');
+    if (mounted) widget.viewModel.load();
   }
 
   bool get _isGuardian => widget.profile == ShellProfile.guardian;
@@ -97,7 +120,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 'Quando terminar uma atividade, seu progresso aparece aqui.',
             actionLabel: 'Explorar atividades',
             actionIcon: Icons.grid_view_outlined,
-            onAction: () => Navigator.of(context).pushNamed('/atividades'),
+            onAction: _openActivities,
           ),
         );
       case ProgressStatus.ready:

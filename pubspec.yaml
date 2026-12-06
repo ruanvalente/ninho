@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 # Version follows the latest release tag (see README "Releases e versionamento"):
 # version is <tag without the v>+<build number>, e.g. tag v0.2.2 -> 0.2.2+1.
-version: 0.2.2+1
+version: 0.3.0+1
 
 environment:
   sdk: ^3.14.0

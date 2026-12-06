@@ -25,6 +25,11 @@ class ProgressViewModel extends ChangeNotifier {
 
   ProgressStatus _status = ProgressStatus.idle;
   ProgressPeriod _period = ProgressPeriod.thisWeek;
+
+  /// The last period requested. It may run ahead of [_period] while its
+  /// load is in flight, so [_period] only ever names the period of the
+  /// sessions currently shown.
+  ProgressPeriod _requestedPeriod = ProgressPeriod.thisWeek;
   List<ActivitySession> _sessions = <ActivitySession>[];
   String? _errorMessage;
   int _loadGeneration = 0;
@@ -95,19 +100,31 @@ class ProgressViewModel extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> load() async {
+  Future<void> load() => _loadFor(_requestedPeriod);
+
+  /// Loads sessions for [period] and commits it together with its sessions,
+  /// so the label and the data can never disagree.
+  Future<void> _loadFor(ProgressPeriod period) async {
     final generation = ++_loadGeneration;
-    _status = ProgressStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+    final hadContent = _sessions.isNotEmpty;
+    if (!hadContent) {
+      _status = ProgressStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final all = await repository.load();
       if (!_isCurrent(generation)) return;
-      _sessions = _inPeriod(all);
+      _sessions = _inPeriod(all, period);
+      _period = period;
       _status = _sessions.isEmpty ? ProgressStatus.empty : ProgressStatus.ready;
     } catch (_) {
       if (!_isCurrent(generation)) return;
+      if (hadContent) {
+        _requestedPeriod = _period;
+        return;
+      }
       _status = ProgressStatus.failure;
       _errorMessage =
           'Ops, não conseguimos carregar seu progresso. Tente novamente em instantes.';
@@ -118,13 +135,16 @@ class ProgressViewModel extends ChangeNotifier {
   Future<void> retry() => load();
 
   Future<void> setPeriod(ProgressPeriod period) async {
-    if (period == _period) return;
-    _period = period;
-    await load();
+    if (period == _requestedPeriod) return;
+    _requestedPeriod = period;
+    await _loadFor(period);
   }
 
-  List<ActivitySession> _inPeriod(List<ActivitySession> sessions) {
-    if (_period == ProgressPeriod.all) return sessions;
+  List<ActivitySession> _inPeriod(
+    List<ActivitySession> sessions,
+    ProgressPeriod period,
+  ) {
+    if (period == ProgressPeriod.all) return sessions;
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     final weekStart = today.subtract(Duration(days: today.weekday - 1));
