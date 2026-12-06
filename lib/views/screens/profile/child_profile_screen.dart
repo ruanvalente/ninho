@@ -13,11 +13,11 @@ class ChildProfileScreen extends StatelessWidget {
   final ChildProfileViewModel viewModel;
 
   Future<void> _openForm(BuildContext context, {ChildProfile? profile}) async {
-    final saved = await Navigator.of(context).pushNamed<bool>(
+    await Navigator.of(context).pushNamed<bool>(
       profile == null ? '/child-profile-setup' : '/editar-perfil-crianca',
       arguments: profile ?? ChildProfileSetupOrigin.profile,
     );
-    if (context.mounted && saved == true) await viewModel.load();
+    if (context.mounted) await viewModel.load();
   }
 
   @override

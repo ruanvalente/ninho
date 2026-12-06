@@ -68,6 +68,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Voltar após conflito recarrega o perfil para nova edição', (
+    tester,
+  ) async {
+    final profiles = _FakeChildProfileRepository();
+    final created = DateTime.utc(2026);
+    await profiles.saveProfile(
+      ChildProfile(
+        id: 'perfil-existente',
+        name: 'Luna',
+        createdAt: created,
+        updatedAt: created,
+      ),
+    );
+
+    await _pumpApp(tester, profiles);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Ver perfil da criança');
+    await _tapProfileText(tester, 'Editar perfil');
+
+    final input = find.byType(TextField);
+    await tester.enterText(input, 'Nome antigo');
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Perfil da criança');
+    await _tapProfileText(tester, 'Editar perfil');
+    await tester.enterText(input, 'Sol');
+    await _tapProfileText(tester, 'Salvar perfil');
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Início'));
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Salvar perfil');
+    expect(find.textContaining('O perfil mudou'), findsOneWidget);
+    expect((await profiles.getProfile())?.name, 'Sol');
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Sol'), findsOneWidget);
+    await _tapProfileText(tester, 'Editar perfil');
+    expect(tester.widget<TextField>(input).controller?.text, 'Sol');
+
+    await tester.enterText(input, 'Estela');
+    await _tapProfileText(tester, 'Salvar perfil');
+    expect(find.text('Estela'), findsOneWidget);
+    expect((await profiles.getProfile())?.name, 'Estela');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Perfil abre as preferências e volta à mesma aba', (tester) async {
     final preferences = _FakeSensoryPreferencesRepository();
     await _pumpApp(
