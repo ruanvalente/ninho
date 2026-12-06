@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -22,20 +21,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
   final FocusNode _confirmPasswordFocusNode = FocusNode();
-  late final TapGestureRecognizer _termsRecognizer;
-  late final TapGestureRecognizer _privacyRecognizer;
   bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
-    _termsRecognizer =
-        TapGestureRecognizer()
-          ..onTap = () => Navigator.of(context).pushNamed('/termos-de-uso');
-    _privacyRecognizer =
-        TapGestureRecognizer()
-          ..onTap =
-              () => Navigator.of(context).pushNamed('/politica-de-privacidade');
     widget.viewModel.addListener(_onViewModelChanged);
   }
 
@@ -46,8 +36,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _emailFocusNode.dispose();
     _passwordFocusNode.dispose();
     _confirmPasswordFocusNode.dispose();
-    _termsRecognizer.dispose();
-    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -158,32 +146,42 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? null
                           : (value) =>
                               viewModel.setTermsAccepted(value ?? false),
-                      title: Text.rich(
-                        TextSpan(
-                          children: <TextSpan>[
-                            const TextSpan(
-                              text: 'Li e concordo com os ',
-                            ),
+                      title: Builder(
+                        builder: (context) {
+                          // O estilo do título é o aplicado pelo ListTile
+                          // aos fragmentos (bodyLarge do tema); derivá-lo
+                          // aqui garante que o texto do link seja
+                          // indistinguível do texto ao redor.
+                          final consentTextStyle =
+                              DefaultTextStyle.of(context).style;
+                          return Text.rich(
                             TextSpan(
-                              text: 'termos de uso',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: _termsRecognizer,
+                              children: <InlineSpan>[
+                                const TextSpan(
+                                  text: 'Li e concordo com os ',
+                                ),
+                                WidgetSpan(
+                                  child: _consentLinkButton(
+                                    context,
+                                    'termos de uso',
+                                    '/termos-de-uso',
+                                    consentTextStyle,
+                                  ),
+                                ),
+                                const TextSpan(text: ' e a '),
+                                WidgetSpan(
+                                  child: _consentLinkButton(
+                                    context,
+                                    'política de privacidade',
+                                    '/politica-de-privacidade',
+                                    consentTextStyle,
+                                  ),
+                                ),
+                                const TextSpan(text: '.'),
+                              ],
                             ),
-                            const TextSpan(text: ' e a '),
-                            TextSpan(
-                              text: 'política de privacidade',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: _privacyRecognizer,
-                            ),
-                            const TextSpan(text: '.'),
-                          ],
-                        ),
+                          );
+                        },
                       ),
                       subtitle: const Text('Campo obrigatório.'),
                       contentPadding: EdgeInsets.zero,
@@ -236,6 +234,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _consentLinkButton(
+    BuildContext context,
+    String label,
+    String route,
+    TextStyle textStyle,
+  ) {
+    return TextButton(
+      onPressed: () => Navigator.of(context).pushNamed(route),
+      style: TextButton.styleFrom(
+        minimumSize: Size.zero,
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        textStyle: textStyle,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(decoration: TextDecoration.underline),
       ),
     );
   }
