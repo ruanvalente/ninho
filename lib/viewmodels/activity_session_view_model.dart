@@ -14,6 +14,7 @@ import '../models/repositories/activity_session_repository.dart';
 enum ActivitySessionStatus {
   idle,
   loading,
+  preview,
   ready,
   completed,
   notFound,
@@ -67,6 +68,7 @@ class ActivitySessionViewModel extends ChangeNotifier {
   int? _firstFlippedIndex;
   String? _lastMatchedPairId;
   bool _isComparing = false;
+  bool _isPreviewCountingDown = false;
   MemoryFeedbackKind _feedbackKind = MemoryFeedbackKind.none;
 
   ActivitySessionStatus get status => _status;
@@ -90,6 +92,7 @@ class ActivitySessionViewModel extends ChangeNotifier {
   int get attempts => _attempts;
   int get correctAnswers => _correctAnswers;
   bool get isComparing => _isComparing;
+  bool get isPreviewCountingDown => _isPreviewCountingDown;
   MemoryFeedbackKind get feedbackKind => _feedbackKind;
   AnimationMode get animationMode => _animationMode;
 
@@ -176,9 +179,13 @@ class ActivitySessionViewModel extends ChangeNotifier {
         return;
       }
       _activity = activity;
-      _startedAt = _now();
-      if (isMemoryGame) _buildDeck();
-      _status = ActivitySessionStatus.ready;
+      if (isMemoryGame) {
+        _buildDeck();
+        _status = ActivitySessionStatus.preview;
+      } else {
+        _startedAt = _now();
+        _status = ActivitySessionStatus.ready;
+      }
     } catch (_) {
       if (!_isCurrent(generation)) return;
       _activity = null;
@@ -187,6 +194,30 @@ class ActivitySessionViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    notifyListeners();
+  }
+
+  void startAfterPreview() {
+    if (_disposed || _status != ActivitySessionStatus.preview ||
+        _isPreviewCountingDown) {
+      return;
+    }
+    final generation = _loadGeneration;
+    _isPreviewCountingDown = true;
+    notifyListeners();
+    unawaited(_delay(const Duration(seconds: 3)).then((_) {
+      if (_isCurrent(generation)) startMemoryGame();
+    }));
+  }
+
+  void startMemoryGame() {
+    if (_disposed || _status != ActivitySessionStatus.preview) return;
+    _deck = List.unmodifiable(
+      _deck.map((card) => card.copyWith(isFaceUp: false)),
+    );
+    _isPreviewCountingDown = false;
+    _startedAt = _now();
+    _status = ActivitySessionStatus.ready;
     notifyListeners();
   }
 
@@ -287,7 +318,11 @@ class ActivitySessionViewModel extends ChangeNotifier {
     _deck = List<MemoryCardState>.unmodifiable(
       cards.indexed.map((entry) {
         final card = entry.$2;
-        return MemoryCardState(pairId: card.pairId, position: entry.$1);
+        return MemoryCardState(
+          pairId: card.pairId,
+          position: entry.$1,
+          isFaceUp: true,
+        );
       }).toList(),
     );
   }
@@ -300,6 +335,7 @@ class ActivitySessionViewModel extends ChangeNotifier {
     _firstFlippedIndex = null;
     _lastMatchedPairId = null;
     _isComparing = false;
+    _isPreviewCountingDown = false;
     _feedbackKind = MemoryFeedbackKind.none;
   }
 

@@ -115,7 +115,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
       _precachedArt = false;
     }
     if (viewModel.isMemoryGame &&
-        viewModel.status == ActivitySessionStatus.ready &&
+        viewModel.status == ActivitySessionStatus.preview &&
         !_precachedArt) {
       _precachedArt = true;
       _precacheMemoryArt();
@@ -155,6 +155,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final status = widget.viewModel.status;
     return status == ActivitySessionStatus.idle ||
         status == ActivitySessionStatus.loading ||
+        status == ActivitySessionStatus.preview ||
         status == ActivitySessionStatus.ready;
   }
 
@@ -257,6 +258,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
             onAction: widget.viewModel.load,
           ),
         );
+      case ActivitySessionStatus.preview:
       case ActivitySessionStatus.ready:
         return _buildReady(theme);
       case ActivitySessionStatus.completed:
@@ -325,8 +327,12 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
 
   Widget _buildMemoryGame(ThemeData theme) {
     final viewModel = widget.viewModel;
-    final activity = viewModel.activity;
-    if (activity == null) return _buildLoading(theme);
+    final preview = viewModel.status == ActivitySessionStatus.preview;
+    final phaseMessage = !preview
+        ? 'Partida iniciada. Encontre os pares.'
+        : viewModel.isPreviewCountingDown
+        ? 'A partida começa em 3 segundos.'
+        : 'Prévia: observe as cartas no seu ritmo.';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -345,6 +351,25 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
                 viewModel.currentInstruction ?? '',
                 style: theme.textTheme.bodyMedium,
               ),
+              const SizedBox(height: AppSpacing.md),
+              Semantics(
+                liveRegion: true,
+                label: phaseMessage,
+                child: ExcludeSemantics(child: Text(phaseMessage)),
+              ),
+              if (preview) ...[
+                const SizedBox(height: AppSpacing.sm),
+                NinhoButton(
+                  label: 'Começar partida',
+                  onPressed: viewModel.startMemoryGame,
+                ),
+                if (!viewModel.isPreviewCountingDown)
+                  NinhoButton(
+                    label: 'Começar em 3 segundos',
+                    variant: NinhoButtonVariant.secondary,
+                    onPressed: viewModel.startAfterPreview,
+                  ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               Semantics(
                 label:
@@ -384,7 +409,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
                       flipDuration: viewModel.flipDuration,
                       rotate:
                           viewModel.animationMode == AnimationMode.normal,
-                      onTap: () => viewModel.flipCard(index),
+                      onTap: preview ? null : () => viewModel.flipCard(index),
                     ),
                   );
                 },
