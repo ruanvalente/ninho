@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/repositories/account_cleanup_store.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/data_deletion_repository.dart';
 
-enum ProfileStatus { idle, processing, success, failure }
+enum ProfileStatus { idle, processing, success, failure, cleanupPending }
 
 /// Ação concluída por último; a rota usa isso para decidir se navega para
 /// o login (sair e excluir conta) ou permanece no Perfil (excluir dados).
@@ -13,23 +14,40 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
     required this._authRepository,
     DataDeletionRepository? dataDeletionRepository,
+    this._accountCleanupStore,
+    bool resumeAccountCleanup = false,
   }) : _dataDeletionRepository =
-           dataDeletionRepository ?? const DefaultDataDeletionRepository();
+           dataDeletionRepository ?? const DefaultDataDeletionRepository(),
+       _status = resumeAccountCleanup
+           ? ProfileStatus.cleanupPending
+           : ProfileStatus.idle,
+       _completedAction = resumeAccountCleanup
+           ? ProfileAction.deleteAccount
+           : null;
 
   final AuthRepository _authRepository;
   final DataDeletionRepository _dataDeletionRepository;
 
-  ProfileStatus _status = ProfileStatus.idle;
+  final AccountCleanupStore? _accountCleanupStore;
+
+  ProfileStatus _status;
   ProfileAction? _completedAction;
   DeleteAccountOutcome? _deleteAccountOutcome;
+  bool _isRetryingCleanup = false;
 
   ProfileStatus get status => _status;
   ProfileAction? get completedAction => _completedAction;
   bool get isSignedIn => _authRepository.isSignedIn;
   bool get isProcessing => _status == ProfileStatus.processing;
   bool get isSuccess => _status == ProfileStatus.success;
-  bool get isFailure => _status == ProfileStatus.failure;
-  bool get canSubmit => !isProcessing && !isSuccess;
+  bool get isRetryingCleanup => _isRetryingCleanup;
+  bool get isCleanupPending => _status == ProfileStatus.cleanupPending;
+  bool get isFailure => _status == ProfileStatus.failure || isCleanupPending;
+  bool get canSubmit => !isProcessing && !isSuccess && !isCleanupPending;
+
+  static const cleanupPendingMessage =
+      'A conta foi excluída, mas ainda não foi possível remover todos os '
+      'dados deste aparelho. Tente concluir a limpeza.';
 
   String get successMessage {
     return switch (_completedAction) {
@@ -40,6 +58,7 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   String get failureMessage {
+    if (isCleanupPending) return cleanupPendingMessage;
     return switch (_completedAction) {
       ProfileAction.deleteChildData =>
         'Não foi possível excluir os dados agora. Tente novamente.',
@@ -68,7 +87,7 @@ class ProfileViewModel extends ChangeNotifier {
     );
   }
 
-  /// Exclui os dados locais da criança (perfil e rotina). A conta e a
+  /// Exclui os dados locais da criança (perfil, rotina e sessões). A conta e a
   /// sessão permanecem; o usuário continua no Perfil.
   Future<void> deleteChildData() async {
     if (!canSubmit) return;
@@ -87,9 +106,8 @@ class ProfileViewModel extends ChangeNotifier {
   /// Exclui a conta remota e, em seguida, os dados locais da conta.
   ///
   /// Se a exclusão remota falhar (por exemplo, por exigir login recente),
-  /// nada local é apagado. Se a limpeza local falhar depois da exclusão
-  /// remota, a ação ainda é sucesso: a conta já foi excluída e não pode
-  /// ser desfeita.
+  /// nada local é apagado. Se a limpeza local falhar após a exclusão
+  /// remota, só a limpeza pode ser repetida.
   Future<void> deleteAccount() async {
     if (!canSubmit) return;
     _completedAction = ProfileAction.deleteAccount;
@@ -110,17 +128,37 @@ class ProfileViewModel extends ChangeNotifier {
       return;
     }
 
+    await _finishLocalAccountCleanup();
+  }
+
+  Future<void> retryAccountCleanup() async {
+    if (!isCleanupPending) return;
+    _isRetryingCleanup = true;
+    _status = ProfileStatus.processing;
+    notifyListeners();
+    await _finishLocalAccountCleanup();
+  }
+
+  Future<void> _finishLocalAccountCleanup() async {
+    try {
+      await _accountCleanupStore?.markPending();
+    } catch (_) {
+      // Do not abandon the cleanup if saving the recovery marker failed.
+    }
     try {
       await _dataDeletionRepository.deleteAccountData();
+      await _accountCleanupStore?.clearPending();
+      _status = ProfileStatus.success;
     } catch (_) {
-      // Conta remota já excluída; limpeza local é melhor esforço.
+      _status = ProfileStatus.cleanupPending;
     }
-    _status = ProfileStatus.success;
+    _isRetryingCleanup = false;
     notifyListeners();
   }
 
   /// Volta ao estado inicial, para reabrir um diálogo sem estado anterior.
   void resetAction() {
+    if (isCleanupPending || isProcessing) return;
     _status = ProfileStatus.idle;
     _completedAction = null;
     _deleteAccountOutcome = null;

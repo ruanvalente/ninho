@@ -44,6 +44,8 @@ class SharedPreferencesChildProfileLocalDataSource
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_profileKey);
+    if (!await preferences.remove(_profileKey)) {
+      throw StateError('Could not clear local child profile');
+    }
   }
 }

@@ -65,7 +65,9 @@ class SharedPreferencesRoutineLocalDataSource implements RoutineLocalDataSource 
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_routineKey);
+    if (!await preferences.remove(_routineKey)) {
+      throw StateError('Could not clear local routine');
+    }
   }
 
   static ({Routine? routine, RoutineDayProgress? dayProgress}) get _empty =>

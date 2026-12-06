@@ -61,8 +61,15 @@ travadas).
 - **Ordem da exclusão da conta.** Primeiro a conta remota; só depois a
   limpeza local. Se a exclusão remota falhar (por exemplo,
   `requires-recent-login`, que vira mensagem pedindo novo login), nada
-  local é apagado. Se a limpeza local falhar depois da exclusão remota,
-  a ação ainda é sucesso: a conta já foi excluída e não pode ser desfeita.
+  local é apagado. Depois de confirmar a exclusão remota, o app registra
+  uma pendência local sem identificador de conta e tenta apagar os dados.
+  Uma falha é parcial, não sucesso: a interface só permite repetir a
+  limpeza local. Se o marcador tiver sido salvo, ao reabrir o app a tela
+  de recuperação vem antes do login ou da Home. O marcador só é removido
+  após limpar os dados. Não há atomicidade entre Firebase e o aparelho:
+  se o processo parar antes de gravar o marcador, ele não estará
+  disponível na próxima abertura. Se o armazenamento recusar a gravação,
+  a limpeza ainda é tentada e pode ser retomada na sessão atual.
 - **Preferências sensoriais preservadas.** São ajustes de acessibilidade
   do aparelho, não dados da criança: não são apagadas nem na exclusão
   de dados nem na da conta, como já acontece no logout.

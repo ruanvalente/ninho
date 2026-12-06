@@ -34,6 +34,7 @@ void main() {
     (StartupDestination.onboarding, 'Onboarding'),
     (StartupDestination.login, 'Login'),
     (StartupDestination.home, 'Home'),
+    (StartupDestination.accountCleanup, 'Limpeza pendente'),
   ]) {
     testWidgets('navega para ${entry.$2} quando a inicialização conclui',
         (tester) async {
@@ -51,6 +52,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('falha ao iniciar permite tentar novamente sem abrir o login',
+      (tester) async {
+    final viewModel = SplashViewModel(
+      startupRepository: _FailsOnceStartupRepository(),
+    );
+    addTearDown(viewModel.dispose);
+    await _pumpSplash(tester, viewModel);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login'), findsNothing);
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('aguarda o tempo de apresentação antes de navegar',
       (tester) async {
@@ -110,6 +130,8 @@ Future<void> _pumpSplash(
         '/onboarding': (_) => const _DestinationScreen(label: 'Onboarding'),
         '/login': (_) => const _DestinationScreen(label: 'Login'),
         '/home': (_) => const _DestinationScreen(label: 'Home'),
+        '/limpeza-pendente': (_) =>
+            const _DestinationScreen(label: 'Limpeza pendente'),
       },
     ),
   );
@@ -139,4 +161,17 @@ class _PendingStartupRepository implements StartupRepository {
   @override
   Future<StartupDestination> getInitialDestination() =>
       Completer<StartupDestination>().future;
+}
+
+class _FailsOnceStartupRepository implements StartupRepository {
+  bool _hasFailed = false;
+
+  @override
+  Future<StartupDestination> getInitialDestination() async {
+    if (!_hasFailed) {
+      _hasFailed = true;
+      throw StateError('Simulated storage failure');
+    }
+    return StartupDestination.login;
+  }
 }
