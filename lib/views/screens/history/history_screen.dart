@@ -7,6 +7,7 @@ import '../../../models/entities/activity_session.dart';
 import '../../../viewmodels/history_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
+import '../../widgets/ninho_app_shell.dart';
 
 const double _contentMaxWidth = 640;
 
@@ -23,11 +24,24 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  bool? _wasActive;
+
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive == false && active) {
+      widget.viewModel.load();
+    }
   }
 
   @override
@@ -38,6 +52,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   void _onViewModelChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// The pushed route may change the data behind this screen (a completed
+  /// activity), so reload when returning to the history. The result is not
+  /// trusted: the activity flow replaces its own route after completion
+  /// and the pushed route then pops without a result.
+  Future<void> _openActivities() async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed('/atividades');
+    if (mounted) widget.viewModel.load();
   }
 
   @override
@@ -78,7 +102,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             message: 'Quando terminar uma atividade, ela aparece aqui.',
             actionLabel: 'Explorar atividades',
             actionIcon: Icons.grid_view_outlined,
-            onAction: () => Navigator.of(context).pushNamed('/atividades'),
+            onAction: _openActivities,
           ),
         );
       case HistoryStatus.ready:

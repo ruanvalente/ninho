@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,7 +45,12 @@ void main() {
       navigator.pushNamed('/signup');
       await tester.pumpAndSettle();
 
-      await _tapConsentLink(tester, 'termos de uso');
+      await tester.ensureVisible(
+        find.widgetWithText(TextButton, 'termos de uso'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'termos de uso'));
+      await tester.pumpAndSettle();
 
       expect(find.text('1. O que é o Ninho'), findsOneWidget);
       expect(find.textContaining('Minuta'), findsOneWidget);
@@ -176,31 +180,6 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-}
-
-const String _consentLabel =
-    'Li e concordo com os termos de uso e a política de privacidade.';
-
-/// Toca no link do documento legal dentro da frase de consentimento.
-///
-/// O link é um [TextSpan] com reconhecedor de toque dentro de um
-/// [Text.rich]: o nó de semântica do span não tem elemento próprio, então
-/// [Finder.bySemanticsLabel] não o enxerga. Localiza-se o primeiro
-/// fragmento de linha do span no parágrafo e toca-se no centro dele — o
-/// retângulo único de semântica de um span quebrado em duas linhas tem o
-/// centro fora do texto.
-Future<void> _tapConsentLink(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.text(_consentLabel));
-  await tester.pumpAndSettle();
-  final paragraph =
-      tester.renderObject<RenderParagraph>(find.text(_consentLabel));
-  final start = _consentLabel.indexOf(label);
-  final boxes = paragraph.getBoxesForSelection(
-    TextSelection(baseOffset: start, extentOffset: start + label.length),
-  );
-  expect(boxes, isNotEmpty, reason: 'Link "$label" não encontrado');
-  await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
-  await tester.pumpAndSettle();
 }
 
 class _RecordingAuthRepository implements AuthRepository {

@@ -141,6 +141,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('recarrega ao voltar do catálogo após concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await _pumpScreen(
+      tester,
+      repository,
+      ShellProfile.child,
+      activitiesRoute: true,
+    );
+
+    expect(find.text('Nada por aqui ainda.'), findsOneWidget);
+
+    await _tap(tester, find.text('Explorar atividades'));
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('Seu progresso'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
+    expect(find.text('1 de 7 dias com atividades esta semana'),
+        findsOneWidget);
+    expect(find.text('Esta semana'), findsOneWidget);
+    expect(find.text('Nada por aqui ainda.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('voltar do catálogo sem concluir mantém o estado vazio',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      InMemoryActivitySessionRepository(),
+      ShellProfile.child,
+      activitiesRoute: true,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    await _tap(tester, find.text('Voltar'));
+
+    expect(find.text('Nada por aqui ainda.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Falha de carregamento mostra erro e permite tentar de novo',
       (tester) async {
     final repository = _FailingRepository();
@@ -177,6 +219,98 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byIcon(Icons.hourglass_top_outlined), findsOneWidget);
   });
+
+  testWidgets('recarrega ao ativar a aba depois de concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await repository.save(_session(finishedAt: DateTime(2026, 11, 27, 10)));
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('2'), findsNothing);
+    expect(find.text('5 min'), findsOneWidget);
+
+    await repository.save(
+      _session(finishedAt: DateTime(2026, 11, 27, 18), activityId: 'objeto'),
+    );
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('10 min'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refresh na ativação preserva o filtro selecionado',
+      (tester) async {
+    final repository = await _seededRepository();
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    await _tap(tester, find.text('Tudo'));
+    expect(find.text('4'), findsOneWidget);
+
+    await repository.save(_session(finishedAt: DateTime(2026, 11, 27, 20)));
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Tudo'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falha no refresh com conteúdo mantém os números exibidos',
+      (tester) async {
+    final repository = _FailingAfterFirstLoadRepository(
+      await _seededRepository(),
+    );
+    final viewModel = ProgressViewModel(
+      repository: repository,
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('3'), findsOneWidget);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Não foi possível carregar agora'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _pumpWithVisibility(
+  WidgetTester tester,
+  ProgressViewModel viewModel, {
+  required bool active,
+}) async {
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(),
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: ShellTabVisibility(
+          active: active,
+          child: ProgressScreen(
+            viewModel: viewModel,
+            profile: ShellProfile.child,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpScreen(
@@ -185,6 +319,7 @@ Future<void> _pumpScreen(
   ShellProfile profile, {
   MediaQueryData? mediaQuery,
   bool historyRoute = false,
+  bool activitiesRoute = false,
   bool settle = true,
 }) async {
   final viewModel = ProgressViewModel(
@@ -205,6 +340,27 @@ Future<void> _pumpScreen(
           if (historyRoute)
             '/historico': (_) => const Scaffold(
                   body: Text('Destino: Histórico'),
+                ),
+          if (activitiesRoute)
+            '/atividades': (context) => Scaffold(
+                  body: Column(
+                    children: [
+                      const Text('Destino: Atividades'),
+                      TextButton(
+                        onPressed: () async {
+                          await repository.save(_session());
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: const Text('Concluir atividade'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Voltar'),
+                      ),
+                    ],
+                  ),
                 ),
         },
       ),
@@ -279,4 +435,24 @@ class _SlowRepository implements ActivitySessionRepository {
 
   @override
   Future<void> clear() async {}
+}
+
+class _FailingAfterFirstLoadRepository implements ActivitySessionRepository {
+  _FailingAfterFirstLoadRepository(this._inner);
+
+  final ActivitySessionRepository _inner;
+  var _loaded = false;
+
+  @override
+  Future<List<ActivitySession>> load() async {
+    if (_loaded) throw StateError('falha de leitura');
+    _loaded = true;
+    return _inner.load();
+  }
+
+  @override
+  Future<void> save(ActivitySession session) => _inner.save(session);
+
+  @override
+  Future<void> clear() => _inner.clear();
 }

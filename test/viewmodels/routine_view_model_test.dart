@@ -110,6 +110,43 @@ void main() {
 
     expect(viewModel.status, RoutineStatus.loading);
   });
+
+  test('Recarregar com rotina não mostra carregamento nem limpa o conteúdo',
+      () async {
+    final repository = await _makeRepository();
+    final viewModel = _makeViewModel(repository);
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    expect(viewModel.status, RoutineStatus.success);
+
+    final seen = <RoutineStatus>[];
+    viewModel.addListener(() => seen.add(viewModel.status));
+
+    final reload = viewModel.load();
+    expect(viewModel.isLoading, isFalse);
+    expect(viewModel.status, RoutineStatus.success);
+    await reload;
+
+    expect(seen, everyElement(isNot(RoutineStatus.loading)));
+    expect(viewModel.status, RoutineStatus.success);
+    expect(viewModel.snapshot?.routine?.name, 'Manhã tranquila');
+  });
+
+  test('Falha ao recarregar com rotina mantém o conteúdo exibido', () async {
+    final repository = _FailingRoutineRepository()..shouldFail = false;
+    await repository.seed();
+    final viewModel = _makeViewModel(repository);
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    expect(viewModel.status, RoutineStatus.success);
+
+    repository.shouldFail = true;
+    await viewModel.load();
+
+    expect(viewModel.status, RoutineStatus.success);
+    expect(viewModel.snapshot?.routine?.name, 'Manhã tranquila');
+    expect(viewModel.errorMessage, isNull);
+  });
 }
 
 RoutineViewModel _makeViewModel(RoutineRepository repository) =>

@@ -14,8 +14,8 @@ abstract class ActivitySessionRepository {
   /// Adds a finished session, keeping at most [maxSessions] most recent.
   Future<void> save(ActivitySession session);
 
-  /// Removes every stored session (LGPD hook for a future user-facing
-  /// delete action; no UI calls it yet).
+  /// Removes every stored session. Called by DataDeletionRepository on
+  /// child-data and account deletion (ADR-0012, ADR-0014).
   Future<void> clear();
 }
 

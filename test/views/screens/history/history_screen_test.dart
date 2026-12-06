@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/activity_session.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
 import 'package:ninho/models/repositories/activity_session_repository.dart';
+import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/viewmodels/history_view_model.dart';
 import 'package:ninho/views/screens/history/history_screen.dart';
+import 'package:ninho/views/widgets/ninho_app_shell.dart';
 
 ActivitySession _session({
   String activityId = 'pares',
@@ -83,6 +86,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('recarrega ao voltar do catálogo após concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await _pumpScreen(tester, repository, activitiesRoute: true);
+
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsOneWidget,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('Sexta-feira, 27 de novembro'), findsOneWidget);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('voltar do catálogo sem concluir mantém o estado vazio',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      InMemoryActivitySessionRepository(),
+      activitiesRoute: true,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    await _tap(tester, find.text('Voltar'));
+
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Falha de carregamento mostra erro e permite tentar de novo',
       (tester) async {
     final repository = _FailingRepository();
@@ -121,6 +166,76 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byIcon(Icons.hourglass_top_outlined), findsOneWidget);
   });
+
+  testWidgets('recarrega ao ativar a aba e mantém a ordem por dia',
+      (tester) async {
+    final repository = await _seededRepository();
+    final viewModel = HistoryViewModel(repository: repository);
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Quinta-feira, 26 de novembro'), findsNothing);
+
+    await repository.save(
+      _session(finishedAt: DateTime(2026, 11, 26, 10), activityId: 'sentimentos'),
+    );
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('Quinta-feira, 26 de novembro'), findsOneWidget);
+    expect(find.text('Como ele está se sentindo?'), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final friday = tester.getTopLeft(find.text('Sexta-feira, 27 de novembro'));
+    final thursday =
+        tester.getTopLeft(find.text('Quinta-feira, 26 de novembro'));
+    final wednesday =
+        tester.getTopLeft(find.text('Quarta-feira, 25 de novembro'));
+    expect(friday.dy, lessThan(thursday.dy));
+    expect(thursday.dy, lessThan(wednesday.dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mostra o estado vazio ao ativar a aba após a exclusão',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final repository = await _seededRepository();
+    final viewModel = HistoryViewModel(repository: repository);
+    addTearDown(viewModel.dispose);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Sexta-feira, 27 de novembro'), findsOneWidget);
+
+    await DefaultDataDeletionRepository(
+      activitySessionRepository: repository,
+    ).deleteChildData();
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sexta-feira, 27 de novembro'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _pumpWithVisibility(
+  WidgetTester tester,
+  HistoryViewModel viewModel, {
+  required bool active,
+}) async {
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(),
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: ShellTabVisibility(
+          active: active,
+          child: HistoryScreen(viewModel: viewModel),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpScreen(
@@ -142,8 +257,25 @@ Future<void> _pumpScreen(
         routes: <String, WidgetBuilder>{
           '/historico': (_) => HistoryScreen(viewModel: viewModel),
           if (activitiesRoute)
-            '/atividades': (_) => const Scaffold(
-                  body: Text('Destino: Atividades'),
+            '/atividades': (context) => Scaffold(
+                  body: Column(
+                    children: [
+                      const Text('Destino: Atividades'),
+                      TextButton(
+                        onPressed: () async {
+                          await repository.save(_session());
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: const Text('Concluir atividade'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Voltar'),
+                      ),
+                    ],
+                  ),
                 ),
         },
       ),

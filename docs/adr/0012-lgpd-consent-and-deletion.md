@@ -8,6 +8,15 @@ Accepted
 
 2026-12-04
 
+## Emenda — 2026-12-05
+
+Desde a #51 as sessões de atividade passaram a persistir localmente
+(ADR-0014), mas este ADR ainda afirmava que viviam apenas em memória e
+que a exclusão da criança era só "perfil + rotina". Correção de drift,
+sem decisão nova: a exclusão de dados da criança passa a incluir as
+sessões (`DataDeletionRepository` chama `ActivitySessionRepository.clear()`),
+e a exclusão da conta as inclui por delegação. Status continua `Accepted`.
+
 ## Context
 
 O cadastro exibia o checkbox "Li e concordo com os termos de uso e
@@ -16,10 +25,10 @@ ou no repositório — o usuário consentia com documentos inacessíveis. Além
 disso, o PRODUCT.md §45 exige exclusão de dados e o Perfil só oferecia
 "Sair" (issue #50, achados NINHO-02 e NINHO-08 da auditoria 2026-12-04).
 
-No MVP, os dados da criança (perfil e rotina) e as preferências vivem em
-`SharedPreferences`; as sessões de atividade vivem apenas em memória; a
-conta de acesso vive no Firebase Authentication; nenhuma collection do
-Firestore é lida ou escrita (ADR-0009, regras travadas).
+No MVP, os dados da criança (perfil, rotina e sessões de atividade) vivem
+em `SharedPreferences`; a conta de acesso vive no Firebase Authentication;
+nenhuma collection do Firestore é lida ou escrita (ADR-0009, regras
+travadas).
 
 ## Decision
 
@@ -44,7 +53,7 @@ Firestore é lida ou escrita (ADR-0009, regras travadas).
   `ConsentRepository`. Uma falha no registro local não desfaz o cadastro.
 - **Exclusão pelo responsável, em Perfil.** A seção "PRIVACIDADE E
   DADOS" oferece: leitura dos documentos, "Excluir dados da criança"
-  (perfil + rotina locais) e "Excluir conta" (conta remota via
+  (perfil, rotina e sessões de atividade locais) e "Excluir conta" (conta remota via
   `FirebaseAuth.currentUser.delete()`, seguida da limpeza local:
   dados da criança, consentimento e marcador de onboarding). Ambas
   pedem confirmação em diálogo modal, com foco inicial na opção segura,
