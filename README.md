@@ -90,7 +90,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 ## Funcionalidades implementadas
 
 - Splash, onboarding, login/cadastro, recuperação de senha, seleção e setup de perfil.
-- Perfil e configurações ([#22](https://github.com/ruanvalente/ninho/issues/22)): consulta ao perfil da criança, acesso às preferências sensoriais, privacidade e logout. Notificações, Segurança, Ajuda e Sobre aparecem como “Em breve”.
+- Perfil e configurações ([#22](https://github.com/ruanvalente/ninho/issues/22)): consulta e edição local do perfil da criança ([#30](https://github.com/ruanvalente/ninho/issues/30)), acesso às preferências sensoriais, privacidade e logout. Notificações, Segurança, Ajuda e Sobre aparecem como “Em breve”.
 - Preferências sensoriais globais: o Ninho preserva a escala de texto do aparelho, respeita o alto contraste e aplica o ajuste mais restritivo de movimento entre o app e o sistema.
 - Home da criança e Home do responsável.
 - Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.

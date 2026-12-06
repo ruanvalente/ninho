@@ -19,6 +19,55 @@ import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 
 void main() {
+  testWidgets('Edição pelo resumo guarda os campos e volta ao perfil', (tester) async {
+    final profiles = _FakeChildProfileRepository();
+    final created = DateTime.utc(2026);
+    await profiles.saveProfile(ChildProfile(
+      id: 'perfil-existente',
+      name: 'Luna',
+      createdAt: created,
+      updatedAt: created,
+      avatar: ChildAvatar.bird,
+      ageRange: ChildAgeRange.sevenToNine,
+      favoriteActivities: const [FavoriteActivity.matchingPairs],
+    ));
+    await _pumpApp(tester, profiles);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Ver perfil da criança');
+    await _tapProfileText(tester, 'Editar perfil');
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Luna');
+    expect(find.text('Configurar isso mais tarde'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Sol');
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Estrela');
+    await _tapProfileText(tester, '10 a 12 anos');
+    await _tapProfileText(tester, 'Encontre os pares');
+    await _tapProfileText(tester, 'Encontre o objeto');
+    await _tapProfileText(tester, 'Salvar perfil');
+
+    expect(find.text('Sol'), findsOneWidget);
+    expect(find.text('Avatar: Estrela'), findsOneWidget);
+    expect(find.text('10 a 12 anos'), findsOneWidget);
+    expect(find.text('Encontre o objeto'), findsOneWidget);
+    expect(find.text('Encontre os pares'), findsNothing);
+    expect(find.text('Preferências sensoriais'), findsNothing);
+    final saved = (await profiles.getProfile())!;
+    expect(saved.id, 'perfil-existente');
+    expect(saved.createdAt, created);
+
+    await _tapProfileText(tester, 'Editar perfil');
+    await tester.enterText(find.byType(TextField), 'Nome não salvo');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Sol'), findsOneWidget);
+    expect((await profiles.getProfile())?.name, 'Sol');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Perfil abre as preferências e volta à mesma aba', (tester) async {
     final preferences = _FakeSensoryPreferencesRepository();
     await _pumpApp(
@@ -203,6 +252,14 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+Future<void> _tapProfileText(WidgetTester tester, String label) async {
+  final text = find.text(label);
+  await tester.ensureVisible(text);
+  await tester.pumpAndSettle();
+  await tester.tap(text);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _completeProfileSetup(
