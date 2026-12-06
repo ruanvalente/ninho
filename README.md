@@ -91,7 +91,7 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 ## Funcionalidades implementadas
 
 - Splash, onboarding, login/cadastro, recuperação de senha, seleção e setup de perfil.
-- Preferências sensoriais aplicadas de forma global (som, animação, feedback, contraste e texto).
+- Preferências sensoriais globais: o Ninho preserva a escala de texto do aparelho, respeita o alto contraste e aplica o ajuste mais restritivo de movimento entre o app e o sistema.
 - Home da criança e Home do responsável.
 - Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.
 - Rotina visual diária: conclusão por data, criação/edição, reordenação e remoção de etapas, integração com "Adicionar à rotina" e card da Home ([ADR-0011](docs/adr/0011-single-local-routine-with-daily-completion.md)).

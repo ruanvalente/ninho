@@ -13,9 +13,12 @@ import 'package:ninho/models/repositories/onboarding_repository.dart';
 import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
+import 'package:ninho/views/screens/activities/activity_execution_screen.dart';
 
 void main() {
-  testWidgets('Preferências salvas são aplicadas na casca da app', (tester) async {
+  testWidgets('Preferências salvas são aplicadas na casca da app', (
+    tester,
+  ) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
@@ -81,6 +84,132 @@ void main() {
     expect(repository.preferences?.textSize, TextSize.veryLarge);
     expect(repository.preferences?.animationMode, AnimationMode.normal);
   });
+
+  testWidgets(
+    'preferências do sistema não são apagadas pelo modo normal do app',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(
+            highContrast: true,
+            reduceMotion: true,
+          );
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final repository = _FakeSensoryPreferencesRepository(
+        SensoryPreferences.defaults.copyWith(
+          animationMode: AnimationMode.normal,
+        ),
+      );
+      final viewModel = SensoryPreferencesViewModel(repository: repository);
+      addTearDown(viewModel.dispose);
+      await viewModel.load();
+      await tester.pumpWidget(_buildApp(viewModel));
+      await tester.pump(const Duration(seconds: 2));
+
+      final context = tester.element(find.text('Ninho'));
+      expect(Theme.of(context).colorScheme.primary, const Color(0xFF003B37));
+      expect(MediaQuery.highContrastOf(context), isTrue);
+      expect(MediaQuery.reduceMotionOf(context), isTrue);
+      expect(MediaQuery.disableAnimationsOf(context), isFalse);
+      expect(
+        Theme.of(context).pageTransitionsTheme.builders[TargetPlatform.android],
+        isA<FadeForwardsPageTransitionsBuilder>(),
+      );
+
+      await viewModel.update(animationMode: AnimationMode.disabled);
+      await tester.pump();
+      final staticContext = tester.element(find.text('Ninho'));
+      expect(MediaQuery.disableAnimationsOf(staticContext), isTrue);
+      final transition = Theme.of(staticContext)
+          .pageTransitionsTheme
+          .builders[TargetPlatform.android]!;
+      expect(transition.transitionDuration, Duration.zero);
+      expect(transition.reverseTransitionDuration, Duration.zero);
+      expect(repository.preferences?.animationMode, AnimationMode.disabled);
+      expect(repository.preferences?.contrastMode, ContrastMode.soft);
+    },
+  );
+
+  testWidgets('movimento desativado no sistema chega à execução do jogo', (
+    tester,
+  ) async {
+    final repository = _FakeSensoryPreferencesRepository(
+      SensoryPreferences.defaults.copyWith(animationMode: AnimationMode.normal),
+    );
+    final viewModel = SensoryPreferencesViewModel(repository: repository);
+    addTearDown(viewModel.dispose);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await viewModel.load();
+    await tester.pumpWidget(_buildApp(viewModel));
+    await tester.pump();
+
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    navigator.pushNamed('/execucao-atividade', arguments: 'pares');
+    await tester.pumpAndSettle();
+    final execution = find.byType(ActivityExecutionScreen);
+    expect(
+      tester.widget<ActivityExecutionScreen>(execution).viewModel.animationMode,
+      AnimationMode.disabled,
+    );
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ActivityExecutionScreen>(execution).viewModel.animationMode,
+      AnimationMode.reduced,
+    );
+    expect(repository.preferences?.animationMode, AnimationMode.normal);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'tamanho local preserva o escalonamento não linear em tela estreita',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const deviceScaler = _DeviceTextScaler();
+      final viewModel = SensoryPreferencesViewModel(
+        repository: _FakeSensoryPreferencesRepository(),
+      );
+      addTearDown(viewModel.dispose);
+
+      final app = _buildApp(viewModel);
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: deviceScaler),
+            child: app,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final initial = MediaQuery.textScalerOf(
+        tester.element(find.text('Ninho')),
+      );
+      expect(initial, same(deviceScaler));
+
+      await viewModel.update(textSize: TextSize.veryLarge);
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      navigator.pushNamed('/login');
+      await tester.pumpAndSettle();
+      final context = tester.element(find.text('Que bom ter você de volta.'));
+      final actual = MediaQuery.textScalerOf(context);
+      expect(actual.scale(12), closeTo(deviceScaler.scale(12) * 1.4, 0.01));
+      expect(actual.scale(30), closeTo(deviceScaler.scale(30) * 1.4, 0.01));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Widget _buildApp(SensoryPreferencesViewModel viewModel) {
@@ -91,6 +220,17 @@ Widget _buildApp(SensoryPreferencesViewModel viewModel) {
     childProfileRepository: _FakeChildProfileRepository(),
     sensoryPreferencesViewModel: viewModel,
   );
+}
+
+class _DeviceTextScaler extends TextScaler {
+  const _DeviceTextScaler();
+
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 16 ? fontSize * 1.5 : 24 + (fontSize - 16) * 1.2;
+
+  @override
+  double get textScaleFactor => 1.5;
 }
 
 class _FakeSensoryPreferencesRepository
