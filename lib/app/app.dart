@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/legal_documents.dart';
 import '../models/repositories/activity_repository.dart';
+import '../models/repositories/account_access_repository.dart';
 import '../models/repositories/account_cleanup_store.dart';
+import '../models/repositories/account_startup_repository.dart';
 import '../models/repositories/activity_session_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
@@ -18,6 +20,7 @@ import '../models/repositories/home_repository.dart';
 import '../models/repositories/onboarding_repository.dart';
 import '../models/repositories/routine_repository.dart';
 import '../models/repositories/startup_repository.dart';
+import '../viewmodels/account_consent_view_model.dart';
 import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/activity_detail_view_model.dart';
 import '../viewmodels/activity_session_view_model.dart';
@@ -36,6 +39,7 @@ import '../viewmodels/routine_view_model.dart';
 import '../viewmodels/sensory_preferences_view_model.dart';
 import '../viewmodels/sign_up_view_model.dart';
 import '../viewmodels/splash_view_model.dart';
+import '../views/screens/account_consent/account_consent_screen.dart';
 import '../views/screens/activities/activities_screen.dart';
 import '../views/screens/activities/activity_detail_screen.dart';
 import '../views/screens/activities/activity_execution_screen.dart';
@@ -77,7 +81,12 @@ class NinhoApp extends StatelessWidget {
     ConsentRepository? consentRepository,
     DataDeletionRepository? dataDeletionRepository,
     AccountCleanupStore? accountCleanupStore,
+    VoidCallback? onAccountTransition,
+    ValueChanged<bool>? onAccountMutation,
   }) {
+    assert(
+      startupRepository is! AccountStartupRepository || onAccountTransition != null,
+    );
     final resolvedRoutineRepository =
         routineRepository ?? const DefaultRoutineRepository();
     final resolvedSessionRepository =
@@ -115,6 +124,8 @@ class NinhoApp extends StatelessWidget {
             activitySessionRepository: resolvedSessionRepository,
           ),
       accountCleanupStore: accountCleanupStore,
+      onAccountTransition: onAccountTransition,
+      onAccountMutation: onAccountMutation,
     );
   }
 
@@ -134,6 +145,8 @@ class NinhoApp extends StatelessWidget {
     required ConsentRepository consentRepo,
     required DataDeletionRepository dataDeletionRepo,
     required this.accountCleanupStore,
+    required this.onAccountTransition,
+    required this.onAccountMutation,
   }) : _routineRepository = routineRepo,
        _activitySessionRepository = sessionRepo,
        _homeRepository = homeRepo,
@@ -155,6 +168,8 @@ class NinhoApp extends StatelessWidget {
   final ConsentRepository _consentRepository;
   final DataDeletionRepository _dataDeletionRepository;
   final AccountCleanupStore? accountCleanupStore;
+  final VoidCallback? onAccountTransition;
+  final ValueChanged<bool>? onAccountMutation;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +177,18 @@ class NinhoApp extends StatelessWidget {
       listenable: sensoryPreferencesViewModel,
       builder: (context, _) {
         final preferences = sensoryPreferencesViewModel.preferences;
+        final startup = startupRepository;
+        final accountStartup =
+            startup is AccountStartupRepository ? startup : null;
+        Widget splash() => SplashScreen(
+          viewModel: SplashViewModel(startupRepository: startup),
+        );
+        WidgetBuilder protect(WidgetBuilder builder) => (context) =>
+            accountStartup?.mayAccessData == false ? splash() : builder(context);
+        WidgetBuilder authEntry(WidgetBuilder builder) => (context) =>
+            accountStartup?.mayAuthenticate == false ? splash() : builder(context);
+        Map<String, WidgetBuilder> protectAll(Map<String, WidgetBuilder> routes) =>
+            routes.map((route, builder) => MapEntry(route, protect(builder)));
         final shellRoutes = <String, WidgetBuilder>{
           '/atividade': (context) {
             final arguments = ModalRoute.of(context)?.settings.arguments;
@@ -183,6 +210,11 @@ class NinhoApp extends StatelessWidget {
             authRepository: authRepository,
             dataDeletionRepository: _dataDeletionRepository,
             accountCleanupStore: accountCleanupStore,
+            onAccountTransition: onAccountTransition,
+            onAccountMutation: onAccountMutation,
+            mayMutateAccount: accountStartup == null
+                ? null
+                : () => accountStartup.mayAccessData,
           ),
           '/selecao-perfil': (_) =>
               const PlaceholderScreen(title: 'Seleção de perfil'),
@@ -242,58 +274,66 @@ class NinhoApp extends StatelessWidget {
             },
             initialRoute: '/',
             routes: {
-              '/': (_) => SplashScreen(
-                viewModel: SplashViewModel(
-                  startupRepository: startupRepository,
-                ),
-              ),
+              '/': (_) => splash(),
               '/limpeza-pendente': (context) {
                 final request = ModalRoute.of(context)?.settings.arguments;
+                final target = accountStartup?.cleanupTarget;
                 // A direct link must not offer unverified account cleanup.
-                if (request != StartupDestination.accountCleanup) {
-                  return SplashScreen(
-                    viewModel: SplashViewModel(
-                      startupRepository: startupRepository,
-                    ),
-                  );
+                if (request != StartupDestination.accountCleanup ||
+                    (accountStartup != null && target == null)) {
+                  return splash();
                 }
                 return _ProfileRoute(
                   authRepository: authRepository,
-                  dataDeletionRepository: _dataDeletionRepository,
-                  accountCleanupStore: accountCleanupStore,
+                  dataDeletionRepository:
+                      target?.repository ?? _dataDeletionRepository,
+                  accountCleanupStore: target?.store ?? accountCleanupStore,
+                  onAccountTransition: onAccountTransition,
+                  onAccountMutation: onAccountMutation,
                   resumeAccountCleanup: true,
                 );
               },
-              '/onboarding': (_) => OnboardingScreen(
-                viewModel: OnboardingViewModel(
-                  repository: onboardingRepository,
-                ),
-              ),
-              '/login': (_) => LoginScreen(
+              '/aceite': (_) {
+                if (accountStartup == null || !accountStartup.mayRequestConsent) {
+                  return splash();
+                }
+                return _AccountConsentRoute(
+                  access: accountStartup.access,
+                  authRepository: authRepository,
+                  onFinished: onAccountTransition!,
+                );
+              },
+              '/onboarding': protect((_) => OnboardingScreen(
+                viewModel: OnboardingViewModel(repository: onboardingRepository),
+                signedIn: accountStartup != null,
+              )),
+              '/login': authEntry((_) => LoginScreen(
                 viewModel: LoginViewModel(authRepository: authRepository),
-              ),
-              '/forgot-password': (_) => ForgotPasswordScreen(
+                onAuthenticated: onAccountTransition,
+              )),
+              '/forgot-password': authEntry((_) => ForgotPasswordScreen(
                 viewModel: ForgotPasswordViewModel(authRepository: authRepository),
-              ),
-              '/signup': (_) => SignUpScreen(
+              )),
+              '/signup': authEntry((_) => SignUpScreen(
                 viewModel: SignUpViewModel(
                   authRepository: authRepository,
                   consentRepository: _consentRepository,
                 ),
-              ),
+                onAuthenticated: onAccountTransition,
+              )),
               '/termos-de-uso': (_) =>
                   LegalDocumentScreen(document: termsOfUse),
               '/politica-de-privacidade': (_) =>
                   LegalDocumentScreen(document: privacyPolicy),
-              '/execucao-atividade': (context) {
+              '/execucao-atividade': protect((context) {
                 final arguments = ModalRoute.of(context)?.settings.arguments;
                 return _ActivityExecutionRoute(
                   repository: _activityRepository,
                   activitySessionRepository: _activitySessionRepository,
                   activityId: arguments is String ? arguments : '',
                 );
-              },
-              '/home': (_) {
+              }),
+              '/home': protect((_) {
                 final viewModel = HomeViewModel(
                   homeRepository: _homeRepository,
                   childProfileRepository: childProfileRepository,
@@ -302,10 +342,10 @@ class NinhoApp extends StatelessWidget {
                   profile: ShellProfile.child,
                   home: HomeScreen(viewModel: viewModel),
                   onHomeSelected: viewModel.load,
-                  tabRoutes: childShellRoutes,
+                  tabRoutes: protectAll(childShellRoutes),
                 );
-              },
-              '/home-responsavel': (_) {
+              }),
+              '/home-responsavel': protect((_) {
                 final viewModel = GuardianHomeViewModel(
                   repository: _guardianHomeRepository,
                 );
@@ -313,18 +353,18 @@ class NinhoApp extends StatelessWidget {
                   profile: ShellProfile.guardian,
                   home: GuardianHomeScreen(viewModel: viewModel),
                   onHomeSelected: viewModel.load,
-                  tabRoutes: guardianShellRoutes,
+                  tabRoutes: protectAll(guardianShellRoutes),
                 );
-              },
-              ...childShellRoutes,
-              '/profile-selection': (_) => ProfileSelectionScreen(
+              }),
+              ...protectAll(childShellRoutes),
+              '/profile-selection': protect((_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
-              ),
-              '/child-profile-setup': (_) => ChildProfileSetupScreen(
+              )),
+              '/child-profile-setup': protect((_) => ChildProfileSetupScreen(
                 viewModel: ChildProfileSetupViewModel(
                   repository: childProfileRepository,
                 ),
-              ),
+              )),
             },
           ),
         );
@@ -352,18 +392,58 @@ class _ActivitiesRouteState extends State<_ActivitiesRoute> {
   Widget build(BuildContext context) => ActivitiesScreen(viewModel: _viewModel);
 }
 
+class _AccountConsentRoute extends StatefulWidget {
+  const _AccountConsentRoute({
+    required this.access,
+    required this.authRepository,
+    required this.onFinished,
+  });
+
+  final AccountAccessRepository access;
+  final AuthRepository authRepository;
+  final VoidCallback onFinished;
+
+  @override
+  State<_AccountConsentRoute> createState() => _AccountConsentRouteState();
+}
+
+class _AccountConsentRouteState extends State<_AccountConsentRoute> {
+  late final _viewModel = AccountConsentViewModel(
+    access: widget.access,
+    auth: widget.authRepository,
+  );
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AccountConsentScreen(
+    viewModel: _viewModel,
+    onFinished: widget.onFinished,
+  );
+}
+
 class _ProfileRoute extends StatefulWidget {
   const _ProfileRoute({
     required this.authRepository,
     required this.dataDeletionRepository,
     required this.accountCleanupStore,
     this.resumeAccountCleanup = false,
+    this.onAccountTransition,
+    this.onAccountMutation,
+    this.mayMutateAccount,
   });
 
   final AuthRepository authRepository;
   final DataDeletionRepository dataDeletionRepository;
   final AccountCleanupStore? accountCleanupStore;
   final bool resumeAccountCleanup;
+  final VoidCallback? onAccountTransition;
+  final ValueChanged<bool>? onAccountMutation;
+  final bool Function()? mayMutateAccount;
 
   @override
   State<_ProfileRoute> createState() => _ProfileRouteState();
@@ -377,8 +457,10 @@ class _ProfileRouteState extends State<_ProfileRoute> {
     dataDeletionRepository: widget.dataDeletionRepository,
     accountCleanupStore: widget.accountCleanupStore,
     resumeAccountCleanup: widget.resumeAccountCleanup,
+    mayMutateAccount: widget.mayMutateAccount,
   );
   bool _navigated = false;
+  bool _holdsTransition = false;
 
   @override
   void initState() {
@@ -395,13 +477,19 @@ class _ProfileRouteState extends State<_ProfileRoute> {
 
   void _onViewModelChanged() {
     if (!mounted || _navigated) return;
-    if (_viewModel.status != ProfileStatus.success) return;
-    // Sair e excluir a conta levam ao login; excluir só os dados da
-    // criança mantém o usuário no Perfil.
-    if (_viewModel.completedAction != ProfileAction.signOut &&
-        _viewModel.completedAction != ProfileAction.deleteAccount) {
-      return;
+    final changesAccount =
+        _viewModel.completedAction == ProfileAction.signOut ||
+        _viewModel.completedAction == ProfileAction.deleteAccount;
+    final hold = changesAccount &&
+        (_viewModel.isProcessing ||
+            _viewModel.isCleanupPending ||
+            _viewModel.isSuccess);
+    if (hold != _holdsTransition) {
+      _holdsTransition = hold;
+      widget.onAccountMutation?.call(hold);
     }
+    if (_viewModel.status != ProfileStatus.success) return;
+    if (!changesAccount) return;
     _navigated = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -410,6 +498,11 @@ class _ProfileRouteState extends State<_ProfileRoute> {
   }
 
   void _navigateToLogin() {
+    final onAccountTransition = widget.onAccountTransition;
+    if (onAccountTransition != null) {
+      onAccountTransition();
+      return;
+    }
     final nestedNavigator = Navigator.maybeOf(context);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     if (nestedNavigator != null && !identical(nestedNavigator, rootNavigator)) {

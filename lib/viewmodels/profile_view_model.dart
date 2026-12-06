@@ -15,6 +15,7 @@ class ProfileViewModel extends ChangeNotifier {
     required this._authRepository,
     DataDeletionRepository? dataDeletionRepository,
     this._accountCleanupStore,
+    this._mayMutateAccount,
     bool resumeAccountCleanup = false,
   }) : _dataDeletionRepository =
            dataDeletionRepository ?? const DefaultDataDeletionRepository(),
@@ -29,11 +30,13 @@ class ProfileViewModel extends ChangeNotifier {
   final DataDeletionRepository _dataDeletionRepository;
 
   final AccountCleanupStore? _accountCleanupStore;
+  final bool Function()? _mayMutateAccount;
 
   ProfileStatus _status;
   ProfileAction? _completedAction;
   DeleteAccountOutcome? _deleteAccountOutcome;
   bool _isRetryingCleanup = false;
+  bool _disposed = false;
 
   ProfileStatus get status => _status;
   ProfileAction? get completedAction => _completedAction;
@@ -44,6 +47,7 @@ class ProfileViewModel extends ChangeNotifier {
   bool get isCleanupPending => _status == ProfileStatus.cleanupPending;
   bool get isFailure => _status == ProfileStatus.failure || isCleanupPending;
   bool get canSubmit => !isProcessing && !isSuccess && !isCleanupPending;
+  bool get _canStartAction => canSubmit && (_mayMutateAccount?.call() ?? true);
 
   static const cleanupPendingMessage =
       'A conta foi excluída, mas ainda não foi possível remover todos os '
@@ -71,43 +75,43 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    if (!canSubmit) return;
+    if (!_canStartAction) return;
     _completedAction = ProfileAction.signOut;
     _status = ProfileStatus.processing;
-    notifyListeners();
+    _notifyAlive();
     await Future<void>.sync(() => _authRepository.signOut()).then(
       (_) {
         _status = ProfileStatus.success;
-        notifyListeners();
+        _notifyAlive();
       },
       onError: (Object _) {
         _status = ProfileStatus.failure;
-        notifyListeners();
+        _notifyAlive();
       },
     );
   }
 
   Future<void> deleteChildData() async {
-    if (!canSubmit) return;
+    if (!_canStartAction) return;
     _completedAction = ProfileAction.deleteChildData;
     _status = ProfileStatus.processing;
-    notifyListeners();
+    _notifyAlive();
     try {
       await _dataDeletionRepository.deleteChildData();
       _status = ProfileStatus.success;
     } catch (_) {
       _status = ProfileStatus.failure;
     }
-    notifyListeners();
+    _notifyAlive();
   }
 
   /// A limpeza local só começa após a confirmação da exclusão remota.
   Future<void> deleteAccount() async {
-    if (!canSubmit) return;
+    if (!_canStartAction) return;
     _completedAction = ProfileAction.deleteAccount;
     _deleteAccountOutcome = null;
     _status = ProfileStatus.processing;
-    notifyListeners();
+    _notifyAlive();
 
     DeleteAccountOutcome outcome;
     try {
@@ -118,7 +122,7 @@ class ProfileViewModel extends ChangeNotifier {
     _deleteAccountOutcome = outcome;
     if (outcome != DeleteAccountOutcome.deleted) {
       _status = ProfileStatus.failure;
-      notifyListeners();
+      _notifyAlive();
       return;
     }
 
@@ -129,7 +133,7 @@ class ProfileViewModel extends ChangeNotifier {
     if (!isCleanupPending) return;
     _isRetryingCleanup = true;
     _status = ProfileStatus.processing;
-    notifyListeners();
+    _notifyAlive();
     await _finishLocalAccountCleanup();
   }
 
@@ -147,7 +151,7 @@ class ProfileViewModel extends ChangeNotifier {
       _status = ProfileStatus.cleanupPending;
     }
     _isRetryingCleanup = false;
-    notifyListeners();
+    _notifyAlive();
   }
 
   /// Volta ao estado inicial, para reabrir um diálogo sem estado anterior.
@@ -156,6 +160,16 @@ class ProfileViewModel extends ChangeNotifier {
     _status = ProfileStatus.idle;
     _completedAction = null;
     _deleteAccountOutcome = null;
-    notifyListeners();
+    _notifyAlive();
+  }
+
+  void _notifyAlive() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

@@ -22,6 +22,7 @@ Trabalho guiado pela auditoria de 2026-12-04 (ver [GitHub Issues](https://github
 - Design System Serene Nest ([#55](https://github.com/ruanvalente/ninho/issues/55)) e cobertura de testes ([#56](https://github.com/ruanvalente/ninho/issues/56)).
 - README e versionamento alinhados às releases ([#57](https://github.com/ruanvalente/ninho/issues/57)).
 - LGPD: Termos/Privacidade no app, consentimento registrado e exclusão de dados/conta ([#50](https://github.com/ruanvalente/ninho/issues/50)).
+- Em aparelhos compartilhados, cada conta tem perfil, rotina, histórico, aceite e onboarding próprios; preferências sensoriais continuam globais. Dados antigos sem titularidade não são atribuídos nem apagados automaticamente ([ADR-0016](docs/adr/0016-account-local-data-scope.md)).
 - Sessões persistidas localmente, com Histórico e Progresso com dados reais ([#51](https://github.com/ruanvalente/ninho/issues/51)).
 - Primeira atividade jogável, "Encontre os Pares" ([#52](https://github.com/ruanvalente/ninho/issues/52)).
 - Homes da criança e do responsável com dados reais ([#53](https://github.com/ruanvalente/ninho/issues/53)).

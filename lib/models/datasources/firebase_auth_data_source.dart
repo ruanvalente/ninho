@@ -26,6 +26,11 @@ class FirebaseAuthDataSource implements AuthDataSource {
   @override
   bool get isSignedIn => _auth.currentUser != null;
 
+  String? get currentAccountId => _auth.currentUser?.uid;
+
+  Stream<String?> get accountChanges =>
+      _auth.authStateChanges().map((user) => user?.uid);
+
   @override
   Future<AuthOutcome> signIn({
     required String email,
