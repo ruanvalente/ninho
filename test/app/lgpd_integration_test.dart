@@ -146,6 +146,7 @@ void main() {
 
       expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Política de privacidade'));
       await tester.tap(find.text('Política de privacidade'));
       await tester.pumpAndSettle();
       expect(find.text('1. Quais dados coletamos'), findsOneWidget);
@@ -154,6 +155,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Excluir dados da criança'));
       await tester.tap(find.text('Excluir dados da criança'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir dados'));
@@ -202,6 +204,7 @@ void main() {
       await _seedActivitySession();
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Excluir conta'));
       await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir conta').last);
@@ -258,6 +261,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Excluir conta'));
       await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir conta').last);

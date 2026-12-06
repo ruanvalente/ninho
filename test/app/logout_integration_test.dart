@@ -48,6 +48,7 @@ void main() {
       expect(find.text('Sair'), findsOneWidget);
       expect(find.text('Sair da atividade'), findsNothing);
 
+      await tester.ensureVisible(find.text('Sair'));
       await tester.tap(find.text('Sair'));
       await tester.pumpAndSettle();
 
@@ -100,6 +101,7 @@ void main() {
     navigator.pushNamed('/perfil');
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -138,6 +140,7 @@ void main() {
     navigator.pushNamed('/perfil');
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));

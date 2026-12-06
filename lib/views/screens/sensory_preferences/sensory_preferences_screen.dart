@@ -141,8 +141,12 @@ class _SensoryPreferencesScreenState extends State<SensoryPreferencesScreen> {
   }
 
   Future<void> _continue() async {
-    if (ModalRoute.of(context)?.settings.arguments ==
-        ChildProfileSetupOrigin.guardianHome) {
+    final origin = ModalRoute.of(context)?.settings.arguments;
+    if (origin == ChildProfileSetupOrigin.profile) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (origin == ChildProfileSetupOrigin.guardianHome) {
       if (await Navigator.of(context).maybePop()) return;
     }
     if (!mounted) return;
@@ -155,6 +159,8 @@ class _SensoryPreferencesScreenState extends State<SensoryPreferencesScreen> {
     final preferences = viewModel.preferences;
     final textTheme = Theme.of(context).textTheme;
     final canContinue = !viewModel.isSaving;
+    final fromProfile = ModalRoute.of(context)?.settings.arguments ==
+        ChildProfileSetupOrigin.profile;
     final announcement = viewModel.errorMessage ?? viewModel.statusMessage ?? '';
     final isError = viewModel.errorMessage != null;
 
@@ -262,16 +268,18 @@ class _SensoryPreferencesScreenState extends State<SensoryPreferencesScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   NinhoButton(
-                    label: _saveLabel,
+                    label: fromProfile ? 'Concluir' : _saveLabel,
                     icon: Icons.check,
                     onPressed: canContinue ? _continue : null,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  NinhoButton(
-                    label: _laterLabel,
-                    variant: NinhoButtonVariant.ghost,
-                    onPressed: canContinue ? _continue : null,
-                  ),
+                  if (!fromProfile) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoButton(
+                      label: _laterLabel,
+                      variant: NinhoButtonVariant.ghost,
+                      onPressed: canContinue ? _continue : null,
+                    ),
+                  ],
                 ],
               ),
             ),
