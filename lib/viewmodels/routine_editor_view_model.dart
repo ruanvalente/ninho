@@ -151,6 +151,20 @@ class RoutineEditorViewModel extends ChangeNotifier {
     );
 
     try {
+      if (!_isNew) {
+        // The draft may outlive the routine it edits: re-read the store
+        // right before writing, so a routine deleted after the editor
+        // opened is never brought back by this save.
+        final stored = await repository.load();
+        if (!_isCurrentSave(generation)) return false;
+        if (stored.routine == null) {
+          _status = RoutineEditorStatus.saveFailure;
+          _errorMessage =
+              'Ops, essa rotina não existe mais. Você pode criar uma nova quando quiser.';
+          notifyListeners();
+          return false;
+        }
+      }
       await repository.save(routine);
       if (!_isCurrentSave(generation)) return false;
       _status = RoutineEditorStatus.success;

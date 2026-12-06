@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/routine.dart';
+import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/models/repositories/routine_repository.dart';
 import 'package:ninho/viewmodels/routine_editor_view_model.dart';
 import 'package:ninho/views/screens/routine/routine_editor_screen.dart';
@@ -165,6 +167,41 @@ void main() {
 
     expect((await repository.load()).routine?.steps.single.title, 'Acordar');
     expect(find.text('Voltou para a rotina'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Salvar rascunho de rotina excluída mostra mensagem e mantém o editor aberto',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final repository = DefaultRoutineRepository(
+      now: () => DateTime(2026, 11, 27, 9),
+    );
+    await repository.save(
+      Routine(
+        name: 'Minha rotina',
+        description: 'Calma',
+        steps: const <RoutineStep>[
+          RoutineStep(id: 'a', title: 'Acordar'),
+        ],
+      ),
+    );
+    await _pumpEditor(tester, repository);
+
+    expect(find.text('Editar rotina'), findsOneWidget);
+
+    await const DefaultDataDeletionRepository().deleteChildData();
+    await _tap(tester, find.text('Salvar rotina'));
+
+    expect(
+      find.text(
+        'Ops, essa rotina não existe mais. Você pode criar uma nova quando quiser.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Voltou para a rotina'), findsNothing);
+    expect(find.text('Nome da rotina'), findsOneWidget);
+    expect((await repository.load()).routine, isNull);
     expect(tester.takeException(), isNull);
   });
 
