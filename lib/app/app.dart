@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/legal_documents.dart';
 import '../models/repositories/activity_repository.dart';
+import '../models/repositories/account_access_repository.dart';
 import '../models/repositories/account_cleanup_store.dart';
 import '../models/repositories/account_startup_repository.dart';
 import '../models/repositories/activity_session_repository.dart';
@@ -296,11 +297,9 @@ class NinhoApp extends StatelessWidget {
                 if (accountStartup == null || !accountStartup.mayRequestConsent) {
                   return splash();
                 }
-                return AccountConsentScreen(
-                  viewModel: AccountConsentViewModel(
-                    access: accountStartup.access,
-                    auth: authRepository,
-                  ),
+                return _AccountConsentRoute(
+                  access: accountStartup.access,
+                  authRepository: authRepository,
                   onFinished: onAccountTransition!,
                 );
               },
@@ -391,6 +390,40 @@ class _ActivitiesRouteState extends State<_ActivitiesRoute> {
 
   @override
   Widget build(BuildContext context) => ActivitiesScreen(viewModel: _viewModel);
+}
+
+class _AccountConsentRoute extends StatefulWidget {
+  const _AccountConsentRoute({
+    required this.access,
+    required this.authRepository,
+    required this.onFinished,
+  });
+
+  final AccountAccessRepository access;
+  final AuthRepository authRepository;
+  final VoidCallback onFinished;
+
+  @override
+  State<_AccountConsentRoute> createState() => _AccountConsentRouteState();
+}
+
+class _AccountConsentRouteState extends State<_AccountConsentRoute> {
+  late final _viewModel = AccountConsentViewModel(
+    access: widget.access,
+    auth: widget.authRepository,
+  );
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AccountConsentScreen(
+    viewModel: _viewModel,
+    onFinished: widget.onFinished,
+  );
 }
 
 class _ProfileRoute extends StatefulWidget {

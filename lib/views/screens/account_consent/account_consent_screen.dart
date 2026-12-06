@@ -33,7 +33,6 @@ class _AccountConsentScreenState extends State<AccountConsentScreen> {
   @override
   void dispose() {
     widget.viewModel.removeListener(_onChanged);
-    widget.viewModel.dispose();
     super.dispose();
   }
 

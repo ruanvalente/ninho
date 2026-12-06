@@ -8,6 +8,7 @@ import 'package:ninho/app/account_scoped_ninho_app.dart';
 import 'package:ninho/models/datasources/account_storage_scope.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/consent_record.dart';
+import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/legal_documents.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/local_account_repositories.dart';
@@ -53,6 +54,37 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('aceite continua após reconstruir a rota por mudança de tema', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()..id = 'email';
+    addTearDown(auth.changes.close);
+    final app = _app(auth, tester);
+    await tester.pumpWidget(app);
+    await _settleStartup(tester);
+
+    final checkbox = find.byType(CheckboxListTile);
+    await tester.tap(checkbox);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+
+    await app.sensoryPreferencesViewModel.update(
+      contrastMode: ContrastMode.high,
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+    await tester.tap(find.text('Aceitar e continuar'));
+    await tester.pump();
+    await _settleStartup(tester);
+
+    expect(find.text('Antes de continuar'), findsNothing);
+    expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+    expect(await _data('email').consent.getConsent(), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('sessão retomada com aceite antigo não chega à Home', (
     tester,
