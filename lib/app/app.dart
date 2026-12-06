@@ -62,6 +62,7 @@ import '../views/screens/signup/sign_up_screen.dart';
 import '../views/screens/splash/splash_screen.dart';
 import '../views/widgets/ninho_app_shell.dart';
 import 'sensory_preferences_scope.dart';
+import 'theme/app_accessibility.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_transitions.dart';
 
@@ -176,7 +177,10 @@ class NinhoApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: sensoryPreferencesViewModel,
       builder: (context, _) {
-        final preferences = sensoryPreferencesViewModel.preferences;
+        final accessibility = AppAccessibility(
+          MediaQuery.maybeOf(context) ?? const MediaQueryData(),
+          sensoryPreferencesViewModel.preferences,
+        );
         final startup = startupRepository;
         final accountStartup =
             startup is AccountStartupRepository ? startup : null;
@@ -247,31 +251,21 @@ class NinhoApp extends StatelessWidget {
             localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
               DefaultCupertinoLocalizations.delegate,
             ],
-            theme:
-                AppTheme.forContrast(
-                  enabled: preferences.contrastMode == ContrastMode.high,
-                ).copyWith(
-                  pageTransitionsTheme: AppTransitions.forAnimationMode(
-                    preferences.animationMode,
-                  ),
-                ),
-            builder: (context, child) {
-              final mediaQuery = MediaQuery.of(context);
-              final baseScale = mediaQuery.textScaler.scale(16) / 16;
-              return MediaQuery(
-                data: mediaQuery.copyWith(
-                  textScaler: TextScaler.linear(
-                    baseScale * preferences.textSize.scale,
-                  ),
-                  highContrast: preferences.contrastMode == ContrastMode.high,
-                  reduceMotion:
-                      preferences.animationMode != AnimationMode.normal,
-                  disableAnimations:
-                      preferences.animationMode == AnimationMode.disabled,
-                ),
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
+            theme: AppTheme.forContrast(
+              enabled: accessibility.highContrast,
+            ).copyWith(
+              pageTransitionsTheme: AppTransitions.forAnimationMode(
+                accessibility.animationMode,
+              ),
+            ),
+            themeAnimationDuration:
+                accessibility.animationMode == AnimationMode.disabled
+                ? Duration.zero
+                : kThemeAnimationDuration,
+            builder: (context, child) => MediaQuery(
+              data: accessibility.applyTo(MediaQuery.of(context)),
+              child: child ?? const SizedBox.shrink(),
+            ),
             initialRoute: '/',
             routes: {
               '/': (_) => splash(),
