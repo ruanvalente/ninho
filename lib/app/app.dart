@@ -25,6 +25,7 @@ import '../viewmodels/activities_view_model.dart';
 import '../viewmodels/activity_detail_view_model.dart';
 import '../viewmodels/activity_session_view_model.dart';
 import '../viewmodels/child_profile_setup_view_model.dart';
+import '../viewmodels/child_profile_view_model.dart';
 import '../viewmodels/forgot_password_view_model.dart';
 import '../viewmodels/guardian_home_view_model.dart';
 import '../viewmodels/history_view_model.dart';
@@ -226,7 +227,7 @@ class NinhoApp extends StatelessWidget {
           '/historico': (_) =>
               _HistoryRoute(repository: _activitySessionRepository),
           '/perfil-crianca': (_) =>
-              ChildProfileScreen(loadProfile: childProfileRepository.getProfile),
+              _ChildProfileRoute(repository: childProfileRepository),
           '/child-profile-setup': (_) =>
               _ChildProfileSetupRoute(repository: childProfileRepository),
           '/preferencias-sensoriais': (_) =>
@@ -418,6 +419,34 @@ class _AccountConsentRouteState extends State<_AccountConsentRoute> {
     viewModel: _viewModel,
     onFinished: widget.onFinished,
   );
+}
+
+class _ChildProfileRoute extends StatefulWidget {
+  const _ChildProfileRoute({required this.repository});
+
+  final ChildProfileRepository repository;
+
+  @override
+  State<_ChildProfileRoute> createState() => _ChildProfileRouteState();
+}
+
+class _ChildProfileRouteState extends State<_ChildProfileRoute> {
+  late final _viewModel = ChildProfileViewModel(repository: widget.repository);
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.load();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ChildProfileScreen(viewModel: _viewModel);
 }
 
 class _ChildProfileSetupRoute extends StatefulWidget {
