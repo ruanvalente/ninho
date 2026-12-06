@@ -4,11 +4,11 @@ import 'package:ninho/models/entities/usage_profile.dart';
 import 'package:ninho/viewmodels/profile_selection_view_model.dart';
 
 void main() {
-  test('Começa sem saída', () {
+  test('Começa sem modo escolhido', () {
     final viewModel = ProfileSelectionViewModel();
     addTearDown(viewModel.dispose);
 
-    expect(viewModel.exit, ProfileSelectionExit.none);
+    expect(viewModel.selectedProfile, isNull);
   });
 
   test('Criança/adolescente sinaliza o setup do perfil', () {
@@ -18,11 +18,11 @@ void main() {
     viewModel.addListener(() => notifications += 1);
 
     viewModel.select(UsageProfile.child);
-    expect(viewModel.exit, ProfileSelectionExit.childProfileSetup);
+    expect(viewModel.selectedProfile, UsageProfile.child);
     expect(notifications, 1);
 
     viewModel.select(UsageProfile.child);
-    expect(viewModel.exit, ProfileSelectionExit.childProfileSetup);
+    expect(viewModel.selectedProfile, UsageProfile.child);
     expect(notifications, 2);
   });
 
@@ -34,7 +34,7 @@ void main() {
 
     viewModel.select(UsageProfile.guardian);
 
-    expect(viewModel.exit, ProfileSelectionExit.childProfileSetup);
+    expect(viewModel.selectedProfile, UsageProfile.guardian);
     expect(notifications, 1);
   });
 
@@ -46,7 +46,7 @@ void main() {
 
     viewModel.select(UsageProfile.professional);
 
-    expect(viewModel.exit, ProfileSelectionExit.none);
+    expect(viewModel.selectedProfile, isNull);
     expect(notifications, 0);
   });
 }

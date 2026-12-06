@@ -12,7 +12,6 @@ import '../../widgets/error_state.dart';
 import '../../widgets/progress_card.dart';
 
 const double _contentMaxWidth = 640;
-const String _profileSwitchPlaceholder = '/selecao-perfil';
 
 String _quickAccessRoute(GuardianQuickAccessKind kind) => switch (kind) {
       GuardianQuickAccessKind.history => '/historico',
@@ -279,19 +278,18 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     final colors = theme.colorScheme;
     final textTheme = theme.textTheme;
 
-    return Semantics(
-      button: true,
-      label: 'Perfil ativo: ${summary.childLabel}. Trocar perfil',
-      onTap: () => _openRoute(_profileSwitchPlaceholder),
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          onTap: () => _openRoute(_profileSwitchPlaceholder),
-          child: Row(
+    return NinhoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              CircleAvatar(
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: const Icon(Icons.child_care_outlined),
+              ExcludeSemantics(
+                child: CircleAvatar(
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  child: const Icon(Icons.child_care_outlined),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -300,25 +298,19 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
                   children: [
                     Text('Perfil ativo', style: textTheme.labelSmall),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      summary.childLabel,
-                      style: textTheme.titleSmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(summary.childLabel, style: textTheme.titleSmall),
                   ],
-                ),
-              ),
-              SizedBox(
-                width: 88,
-                child: NinhoButton(
-                  label: 'Trocar',
-                  variant: NinhoButtonVariant.secondary,
-                  onPressed: () => _openRoute(_profileSwitchPlaceholder),
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.md),
+          NinhoButton(
+            label: 'Ver perfil da criança',
+            variant: NinhoButtonVariant.secondary,
+            onPressed: () => _openRoute('/perfil-crianca'),
+          ),
+        ],
       ),
     );
   }

@@ -146,6 +146,45 @@ void main() {
     },
   );
 
+  for (final role in ['Criança/adolescente', 'Responsável']) {
+    for (final skipProfile in [false, true]) {
+      for (final skipPreferences in [false, true]) {
+        testWidgets(
+          '$role abre a Home correspondente (adiar perfil: $skipProfile; '
+          'adiar preferências: $skipPreferences)',
+          (tester) async {
+            await _pumpApp(tester, _FakeChildProfileRepository());
+            final navigator =
+                tester.state<NavigatorState>(find.byType(Navigator));
+            navigator.pushNamed('/profile-selection');
+            await tester.pumpAndSettle();
+
+            await tester.tap(find.text(role));
+            await tester.pumpAndSettle();
+            await _completeProfileSetup(
+              tester,
+              fromGuardianHome: false,
+              skipProfile: skipProfile,
+              skipPreferences: skipPreferences,
+            );
+
+            final guardian = role == 'Responsável';
+            expect(
+              find.byKey(Key(guardian ? 'guardian-bottom-nav' : 'child-bottom-nav')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(Key(guardian ? 'child-bottom-nav' : 'guardian-bottom-nav')),
+              findsNothing,
+            );
+            expect(find.text('Preferências sensoriais'), findsNothing);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
   testWidgets(
     'Onboarding normal termina na Home da criança',
     (tester) async {
@@ -169,6 +208,8 @@ void main() {
 Future<void> _completeProfileSetup(
   WidgetTester tester, {
   bool fromGuardianHome = true,
+  bool skipProfile = false,
+  bool skipPreferences = false,
 }) async {
   if (fromGuardianHome) {
     await tester.ensureVisible(find.text('Configurar perfil'));
@@ -179,21 +220,25 @@ Future<void> _completeProfileSetup(
 
   expect(find.text('Vamos conhecer quem vai usar o Ninho'), findsOneWidget);
 
-  await tester.enterText(find.byType(TextField), 'Luna');
-  await tester.ensureVisible(
-    find.widgetWithText(FilledButton, 'Concluir e entrar no Ninho'),
+  if (!skipProfile) await tester.enterText(find.byType(TextField), 'Luna');
+  final setupAction = find.text(
+    skipProfile ? 'Configurar isso mais tarde' : 'Concluir e entrar no Ninho',
   );
+  await tester.ensureVisible(setupAction);
   await tester.pumpAndSettle();
-  await tester.tap(
-    find.widgetWithText(FilledButton, 'Concluir e entrar no Ninho'),
-  );
+  await tester.tap(setupAction);
   await tester.pumpAndSettle();
 
   expect(find.text('Preferências sensoriais'), findsOneWidget);
 
-  await tester.ensureVisible(find.text('Salvar preferências e continuar'));
+  final preferenceAction = find.text(
+    skipPreferences
+        ? 'Configurar isso mais tarde'
+        : 'Salvar preferências e continuar',
+  );
+  await tester.ensureVisible(preferenceAction);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Salvar preferências e continuar'));
+  await tester.tap(preferenceAction);
   await tester.pumpAndSettle();
 }
 

@@ -25,7 +25,7 @@ Trabalho guiado pela auditoria de 2026-12-04 (ver [GitHub Issues](https://github
 - Em aparelhos compartilhados, cada conta tem perfil, rotina, histórico, aceite e onboarding próprios; preferências sensoriais continuam globais. Dados antigos sem titularidade não são atribuídos nem apagados automaticamente ([ADR-0016](docs/adr/0016-account-local-data-scope.md)).
 - Sessões persistidas localmente, com Histórico e Progresso com dados reais ([#51](https://github.com/ruanvalente/ninho/issues/51)).
 - Primeira atividade jogável, "Encontre os Pares" ([#52](https://github.com/ruanvalente/ninho/issues/52)).
-- Homes da criança e do responsável com dados reais ([#53](https://github.com/ruanvalente/ninho/issues/53)).
+- Homes da criança e do responsável com dados reais ([#53](https://github.com/ruanvalente/ninho/issues/53)). No primeiro acesso, cada modo abre a Home correspondente; a Home do responsável oferece acesso ao perfil da criança ([#87](https://github.com/ruanvalente/ninho/issues/87)).
 
 **A seguir:**
 

@@ -1,1 +1,1 @@
-enum ChildProfileSetupOrigin { onboarding, guardianHome, profile }
+enum ChildProfileSetupOrigin { onboarding, guardianOnboarding, guardianHome, profile }

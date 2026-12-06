@@ -150,7 +150,11 @@ class _SensoryPreferencesScreenState extends State<SensoryPreferencesScreen> {
       if (await Navigator.of(context).maybePop()) return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed('/home');
+    Navigator.of(context).pushReplacementNamed(
+      origin == ChildProfileSetupOrigin.guardianOnboarding
+          ? '/home-responsavel'
+          : '/home',
+    );
   }
 
   @override
