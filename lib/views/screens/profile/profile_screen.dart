@@ -628,7 +628,6 @@ class _DeletionConfirmationDialogState
   }
 }
 
-/// Resumes only the local cleanup before login or the app shell can open.
 class AccountCleanupScreen extends StatelessWidget {
   const AccountCleanupScreen({super.key, required this.viewModel});
 

@@ -87,8 +87,6 @@ class ProfileViewModel extends ChangeNotifier {
     );
   }
 
-  /// Exclui os dados locais da criança (perfil, rotina e sessões). A conta e a
-  /// sessão permanecem; o usuário continua no Perfil.
   Future<void> deleteChildData() async {
     if (!canSubmit) return;
     _completedAction = ProfileAction.deleteChildData;
@@ -103,11 +101,7 @@ class ProfileViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Exclui a conta remota e, em seguida, os dados locais da conta.
-  ///
-  /// Se a exclusão remota falhar (por exemplo, por exigir login recente),
-  /// nada local é apagado. Se a limpeza local falhar após a exclusão
-  /// remota, só a limpeza pode ser repetida.
+  /// A limpeza local só começa após a confirmação da exclusão remota.
   Future<void> deleteAccount() async {
     if (!canSubmit) return;
     _completedAction = ProfileAction.deleteAccount;

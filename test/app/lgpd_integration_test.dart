@@ -173,8 +173,6 @@ void main() {
       await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
 
-      // Restore the signed-in session in a new app and verify both consumers
-      // of the local activity history, not just the stored value.
       await tester.pumpWidget(const SizedBox.shrink());
       await preferences.reload();
       await tester.pumpWidget(
@@ -201,7 +199,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Seed again to verify the account path deletes its own session too.
       await _seedActivitySession();
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
@@ -276,8 +273,6 @@ void main() {
       expect(await cleanupStore.isPending(), isTrue);
       expect(preferences.getString('activity_sessions'), seededHistory);
 
-      // Recreate all routes and ViewModels; use the stored marker, not the
-      // state of the previous dialog.
       await tester.pumpWidget(const SizedBox.shrink());
       await preferences.reload();
       await tester.pumpWidget(

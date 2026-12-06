@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Device-local marker. It contains no account identifier or child data and
-/// is written only after the remote deletion succeeds.
+/// Records confirmed remote deletion without storing identifiers or child data.
 abstract class AccountCleanupStore {
   Future<bool> isPending();
 

@@ -249,8 +249,7 @@ class NinhoApp extends StatelessWidget {
               ),
               '/limpeza-pendente': (context) {
                 final request = ModalRoute.of(context)?.settings.arguments;
-                // Only the splash may enter this route after verifying the
-                // marker; a direct link must never offer account cleanup.
+                // A direct link must not offer unverified account cleanup.
                 if (request != StartupDestination.accountCleanup) {
                   return SplashScreen(
                     viewModel: SplashViewModel(
