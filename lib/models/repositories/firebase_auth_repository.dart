@@ -33,5 +33,8 @@ class FirebaseAuthRepository extends AuthRepository {
       _source.sendPasswordResetEmail(email);
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() => _source.deleteAccount();
+
+  @override
   Future<void> signOut() => _source.signOut();
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <polygon points="36,26 38,8 50,20" fill="#0F766E"/>
+  <polygon points="60,26 58,8 46,20" fill="#0F766E"/>
+  <circle cx="48" cy="32" r="15" fill="#0F766E"/>
+  <path d="M48 44 C34 44 28 60 28 72 C28 84 36 90 48 90 C60 90 68 84 68 72 C68 60 62 44 48 44 Z" fill="#0F766E"/>
+  <ellipse cx="48" cy="72" rx="11" ry="14" fill="#A7E8D0"/>
+</svg>

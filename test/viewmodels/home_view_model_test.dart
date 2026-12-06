@@ -2,11 +2,22 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/home_summary.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/home_repository.dart';
 import 'package:ninho/viewmodels/home_view_model.dart';
+
+const HomeSummary _summary = HomeSummary(
+  routine: HomeRoutineProgress(completed: 1, total: 2),
+  categories: <ActivityCategory>[ActivityCategory.memory],
+  achievement: HomeAchievement(
+    title: 'Você completou 1 atividade hoje!',
+    message:
+        'Parabéns pelo seu tempo e dedicação{name}! Cada passo conta muito no seu próprio ritmo.',
+  ),
+);
 
 void main() {
   test('Estado inicial é neutro e sem erro', () {
@@ -29,7 +40,7 @@ void main() {
     await viewModel.load();
 
     expect(viewModel.status, HomeStatus.success);
-    expect(viewModel.summary, same(demoHomeSummary));
+    expect(viewModel.summary, same(_summary));
     expect(viewModel.headline, 'Bom dia, Luna 👋');
     expect(viewModel.achievementMessage, contains('dedicação, Luna!'));
     expect(viewModel.errorMessage, isNull);
@@ -116,10 +127,61 @@ void main() {
     expect(viewModel.status, HomeStatus.loading);
     expect(viewModel.isLoading, isTrue);
 
-    completer.complete(demoHomeSummary);
+    completer.complete(_summary);
     await loading;
 
     expect(viewModel.isLoading, isFalse);
+  });
+
+  test('Recarregar com conteúdo não volta para loading', () async {
+    final first = Completer<HomeSummary>();
+    final second = Completer<HomeSummary>();
+    final viewModel = _makeViewModel(
+      homeRepository: _QueuedHomeRepository(<Future<HomeSummary>>[
+        first.future,
+        second.future,
+      ]),
+    );
+    addTearDown(viewModel.dispose);
+
+    final firstLoad = viewModel.load();
+    first.complete(_summary);
+    await firstLoad;
+    expect(viewModel.status, HomeStatus.success);
+
+    final reload = viewModel.load();
+
+    expect(viewModel.status, HomeStatus.success);
+    expect(viewModel.isLoading, isFalse);
+    expect(viewModel.summary, same(_summary));
+
+    second.complete(_summary);
+    await reload;
+
+    expect(viewModel.status, HomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+  });
+
+  test('Recarregar com falha preserva o último resumo válido', () async {
+    final homeRepository = _FakeHomeRepository();
+    final viewModel = _makeViewModel(homeRepository: homeRepository);
+    addTearDown(viewModel.dispose);
+
+    await viewModel.load();
+    expect(viewModel.status, HomeStatus.success);
+
+    homeRepository.shouldFail = true;
+    await viewModel.load();
+
+    expect(viewModel.status, HomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+    expect(viewModel.errorMessage, isNull);
+
+    homeRepository.shouldFail = false;
+    await viewModel.load();
+
+    expect(viewModel.status, HomeStatus.success);
+    expect(viewModel.summary, same(_summary));
   });
 
   test('Resultado recebido após dispose é ignorado', () async {
@@ -130,7 +192,7 @@ void main() {
 
     final loading = viewModel.load();
     viewModel.dispose();
-    completer.complete(demoHomeSummary);
+    completer.complete(_summary);
     await loading;
 
     expect(viewModel.status, HomeStatus.loading);
@@ -157,7 +219,7 @@ void main() {
 
     second.complete(newerSummary);
     await newerLoad;
-    first.complete(demoHomeSummary);
+    first.complete(_summary);
     await olderLoad;
 
     expect(viewModel.summary, same(newerSummary));
@@ -173,7 +235,7 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary?.isEmpty, isTrue);
-    expect(demoHomeSummary.isEmpty, isFalse);
+    expect(_summary.isEmpty, isFalse);
   });
 }
 
@@ -184,7 +246,7 @@ HomeViewModel _makeViewModel({
   DateTime Function()? now,
 }) {
   return HomeViewModel(
-    homeRepository: homeRepository ?? const InMemoryHomeRepository(),
+    homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository:
         childProfileRepository ??
             _FakeChildProfileRepository(profile: childProfile),
@@ -204,7 +266,7 @@ ChildProfile _profile(String name) {
 
 class _FakeHomeRepository implements HomeRepository {
   _FakeHomeRepository({
-    this.summary = demoHomeSummary,
+    this.summary = _summary,
     this.shouldFail = false,
     this.completer,
   });

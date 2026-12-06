@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ninho/models/entities/consent_record.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/consent_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
 
 void main() {
@@ -177,6 +179,59 @@ void main() {
     expect(viewModel.acceptedTerms, isFalse);
   });
 
+  test('Cadastro válido registra o consentimento com versão e data',
+      () async {
+    final repository = _FakeSignUpRepository();
+    final consentRepository = _FakeConsentRepository();
+    final acceptedAt = DateTime.utc(2026, 12, 4, 10, 30);
+    final viewModel = _makeViewModel(
+      repository: repository,
+      consentRepository: consentRepository,
+      now: () => acceptedAt,
+    );
+    _fill(viewModel, email: ' Ana@Example.com ', password: 'senhaSegura123');
+    viewModel.setTermsAccepted(true);
+
+    await viewModel.signUp();
+
+    expect(viewModel.status, SignUpStatus.success);
+    expect(consentRepository.records, hasLength(1));
+    expect(consentRepository.records.single.termsVersion, '1.0');
+    expect(consentRepository.records.single.privacyVersion, '1.0');
+    expect(consentRepository.records.single.acceptedAt, acceptedAt);
+  });
+
+  test('Cadastro com falha não registra consentimento', () async {
+    final consentRepository = _FakeConsentRepository();
+    final viewModel = _makeViewModel(
+      repository: _FakeSignUpRepository(
+        outcome: SignUpOutcome.emailAlreadyInUse,
+      ),
+      consentRepository: consentRepository,
+    );
+    _fill(viewModel);
+    viewModel.setTermsAccepted(true);
+
+    await viewModel.signUp();
+
+    expect(viewModel.status, SignUpStatus.failure);
+    expect(consentRepository.records, isEmpty);
+  });
+
+  test('Falha no registro do consentimento não desfaz o cadastro',
+      () async {
+    final viewModel = _makeViewModel(
+      consentRepository: _FakeConsentRepository(shouldThrow: true),
+    );
+    _fill(viewModel);
+    viewModel.setTermsAccepted(true);
+
+    await viewModel.signUp();
+
+    expect(viewModel.status, SignUpStatus.success);
+    expect(viewModel.errorMessage, isNull);
+  });
+
   test('Dispose libera os controladores e listeners', () {
     final viewModel = _makeViewModel(disposeInTearDown: false);
 
@@ -188,10 +243,14 @@ void main() {
 
 SignUpViewModel _makeViewModel({
   AuthRepository? repository,
+  ConsentRepository? consentRepository,
+  DateTime Function()? now,
   bool disposeInTearDown = true,
 }) {
   final viewModel = SignUpViewModel(
     authRepository: repository ?? _FakeSignUpRepository(),
+    consentRepository: consentRepository ?? _FakeConsentRepository(),
+    now: now,
   );
   if (disposeInTearDown) addTearDown(viewModel.dispose);
   return viewModel;
@@ -252,5 +311,32 @@ class _FakeSignUpRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) async => false;
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() async =>
+      DeleteAccountOutcome.unavailable;
+
+  @override
   Future<void> signOut() async {}
+}
+
+class _FakeConsentRepository implements ConsentRepository {
+  _FakeConsentRepository({this.shouldThrow = false});
+
+  final bool shouldThrow;
+  final List<ConsentRecord> records = <ConsentRecord>[];
+  ConsentRecord? _stored;
+
+  @override
+  Future<ConsentRecord?> getConsent() async => _stored;
+
+  @override
+  Future<void> recordConsent(ConsentRecord consent) async {
+    if (shouldThrow) throw StateError('detalhe técnico');
+    _stored = consent;
+    records.add(consent);
+  }
+
+  @override
+  Future<void> clearConsent() async {
+    _stored = null;
+  }
 }

@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ninho/models/entities/activity.dart';
+import 'package:ninho/models/entities/activity_session.dart';
+import 'package:ninho/models/entities/memory_pair.dart';
+import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
 import 'package:ninho/viewmodels/activity_session_view_model.dart';
 
 void main() {
@@ -24,8 +31,8 @@ void main() {
     await viewModel.load();
 
     expect(viewModel.status, ActivitySessionStatus.ready);
-    expect(viewModel.activity?.id, 'pares');
-    expect(viewModel.currentInstruction, 'Observe as figuras com calma.');
+    expect(viewModel.activity?.id, 'objeto');
+    expect(viewModel.currentInstruction, 'Olhe a cena com atenção.');
     expect(viewModel.completedSteps, 0);
     expect(viewModel.totalSteps, 3);
     expect(viewModel.progress, 0);
@@ -105,21 +112,20 @@ void main() {
 
     viewModel.advanceStep();
     expect(viewModel.completedSteps, 1);
-    expect(viewModel.currentInstruction,
-        'Vire duas cartas e compare o que aparece.');
+    expect(viewModel.currentInstruction, 'Procure o objeto pedido.');
     expect(viewModel.progress, closeTo(1 / 3, 0.0001));
 
     viewModel.advanceStep();
     expect(viewModel.isLastStep, isTrue);
     expect(viewModel.currentInstruction,
-        'Encontre os pares no seu próprio ritmo.');
+        'Aponte para o objeto quando o encontrar.');
 
     now = now.add(const Duration(seconds: 1));
     viewModel.advanceStep();
 
     expect(viewModel.status, ActivitySessionStatus.completed);
     expect(viewModel.session, isNotNull);
-    expect(viewModel.session!.activity.id, 'pares');
+    expect(viewModel.session!.activity.id, 'objeto');
     expect(viewModel.session!.totalSteps, 3);
     expect(viewModel.session!.completedSteps, 3);
     expect(viewModel.session!.isFinished, isTrue);
@@ -157,27 +163,347 @@ void main() {
     expect(viewModel.session, isNull);
     expect(viewModel.progress, 0);
   });
+
+  test('Concluir a sessão persiste localmente sem mudar o fluxo', () async {
+    final sessionRepository = _FakeActivitySessionRepository();
+    final viewModel = _makeViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    for (var step = 0; step < 3; step++) {
+      viewModel.advanceStep();
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.completed);
+    expect(sessionRepository.saved.length, 1);
+    expect(sessionRepository.saved.single.activity.id, 'objeto');
+    expect(sessionRepository.saved.single.isFinished, isTrue);
+    expect(sessionRepository.saved.single.completedSteps, 3);
+  });
+
+  test('Falha ao persistir não altera a conclusão nem mostra erro', () async {
+    final sessionRepository = _FakeActivitySessionRepository(shouldFail: true);
+    final viewModel = _makeViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    for (var step = 0; step < 3; step++) {
+      viewModel.advanceStep();
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.completed);
+    expect(viewModel.session, isNotNull);
+    expect(viewModel.errorMessage, isNull);
+  });
+
+  test('Jogo monta baralho com 12 cartas e 6 pares', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    expect(viewModel.isMemoryGame, isTrue);
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.deck.length, 12);
+    expect(viewModel.totalPairs, 6);
+    expect(viewModel.totalSteps, 6);
+    expect(viewModel.completedSteps, 0);
+    expect(viewModel.progress, 0);
+    expect(viewModel.currentInstruction, 'Observe as figuras com calma.');
+    for (final pair in memoryPairs) {
+      expect(
+        viewModel.deck.where((card) => card.pairId == pair.id).length,
+        2,
+      );
+    }
+  });
+
+  test('Mesma seed embaralha o baralho na mesma ordem', () async {
+    final first = _makeMemoryViewModel(random: Random(7));
+    final second = _makeMemoryViewModel(random: Random(7));
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    await first.load();
+    await second.load();
+
+    expect(
+      first.deck.map((card) => card.pairId).toList(),
+      second.deck.map((card) => card.pairId).toList(),
+    );
+  });
+
+  test('Virar uma carta não conta tentativa', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    viewModel.flipCard(0);
+
+    expect(viewModel.deck[0].isFaceUp, isTrue);
+    expect(viewModel.attempts, 0);
+    expect(viewModel.feedbackKind, MemoryFeedbackKind.none);
+  });
+
+  test('Segundo toque na mesma carta é ignorado', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    viewModel.flipCard(0);
+    viewModel.flipCard(0);
+
+    expect(viewModel.deck.where((card) => card.isFaceUp).length, 1);
+    expect(viewModel.attempts, 0);
+  });
+
+  test('Par certo conta tentativa e acerto com feedback exato', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    final indices = _indicesOf(viewModel, viewModel.deck[0].pairId);
+    final label = memoryPairs
+        .firstWhere((pair) => pair.id == viewModel.deck[0].pairId)
+        .label;
+
+    viewModel.flipCard(indices[0]);
+    viewModel.flipCard(indices[1]);
+
+    expect(viewModel.attempts, 1);
+    expect(viewModel.correctAnswers, 1);
+    expect(viewModel.matchedPairs, 1);
+    expect(viewModel.completedSteps, 1);
+    expect(viewModel.progress, closeTo(1 / 6, 0.0001));
+    expect(viewModel.feedbackKind, MemoryFeedbackKind.match);
+    expect(
+      viewModel.feedbackMessage,
+      'Você encontrou um par! É o $label.',
+    );
+    expect(viewModel.deck[indices[0]].isMatched, isTrue);
+    expect(viewModel.deck[indices[1]].isMatched, isTrue);
+  });
+
+  test('Par errado volta as cartas após o atraso injetado', () async {
+    final delayCompleter = Completer<void>();
+    final viewModel = _makeMemoryViewModel(
+      delay: (_) => delayCompleter.future,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    final indices = _mismatchIndices(viewModel);
+
+    viewModel.flipCard(indices[0]);
+    viewModel.flipCard(indices[1]);
+
+    expect(viewModel.attempts, 1);
+    expect(viewModel.correctAnswers, 0);
+    expect(viewModel.isComparing, isTrue);
+    expect(viewModel.feedbackKind, MemoryFeedbackKind.mismatch);
+    expect(viewModel.feedbackMessage,
+        'São diferentes. Tudo bem, vamos tentar de novo.');
+
+    viewModel.flipCard(_otherIndex(viewModel, indices));
+    expect(viewModel.deck[_otherIndex(viewModel, indices)].isFaceUp, isFalse);
+
+    delayCompleter.complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.isComparing, isFalse);
+    expect(viewModel.feedbackKind, MemoryFeedbackKind.none);
+    expect(viewModel.deck[indices[0]].isFaceUp, isFalse);
+    expect(viewModel.deck[indices[1]].isFaceUp, isFalse);
+  });
+
+  test('Sexto par conclui e persiste a sessão com tentativas', () async {
+    final sessionRepository = _FakeActivitySessionRepository();
+    final viewModel = _makeMemoryViewModel(
+      activitySessionRepository: sessionRepository,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    for (final pair in memoryPairs) {
+      final indices = _indicesOf(viewModel, pair.id);
+      viewModel.flipCard(indices[0]);
+      viewModel.flipCard(indices[1]);
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.completed);
+    expect(viewModel.session, isNotNull);
+    expect(viewModel.session!.totalSteps, 6);
+    expect(viewModel.session!.completedSteps, 6);
+    expect(viewModel.session!.attempts, 6);
+    expect(viewModel.session!.correctAnswers, 6);
+    expect(viewModel.session!.totalQuestions, 6);
+    expect(sessionRepository.saved.length, 1);
+    expect(sessionRepository.saved.single.attempts, 6);
+  });
+
+  test('Avançar etapa não faz nada no jogo', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    viewModel.advanceStep();
+
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.completedSteps, 0);
+  });
+
+  test('Recarregar reembaralha, zera contadores e invalida atraso', () async {
+    final delayCompleter = Completer<void>();
+    final random = Random(7);
+    final viewModel = _makeMemoryViewModel(
+      random: random,
+      delay: (_) => delayCompleter.future,
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    final indices = _mismatchIndices(viewModel);
+    viewModel.flipCard(indices[0]);
+    viewModel.flipCard(indices[1]);
+    expect(viewModel.isComparing, isTrue);
+
+    await viewModel.load();
+
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.attempts, 0);
+    expect(viewModel.isComparing, isFalse);
+    expect(viewModel.deck.where((card) => card.isFaceUp).length, 0);
+
+    delayCompleter.complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.deck.where((card) => card.isFaceUp).length, 0);
+    expect(viewModel.isComparing, isFalse);
+  });
+
+  test('Descartar durante a comparação não notifica', () async {
+    final delayCompleter = Completer<void>();
+    final viewModel = _makeMemoryViewModel(
+      delay: (_) => delayCompleter.future,
+    );
+    await viewModel.load();
+    var notifications = 0;
+    viewModel.addListener(() => notifications += 1);
+    final indices = _mismatchIndices(viewModel);
+    viewModel.flipCard(indices[0]);
+    viewModel.flipCard(indices[1]);
+    final notified = notifications;
+
+    viewModel.dispose();
+    delayCompleter.complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(notifications, notified);
+  });
+
+  test('Durações de virada e pausa seguem o modo de animação', () async {
+    final viewModel = _makeMemoryViewModel();
+    addTearDown(viewModel.dispose);
+
+    expect(viewModel.flipDuration, const Duration(milliseconds: 150));
+    expect(viewModel.mismatchPause, const Duration(milliseconds: 600));
+
+    viewModel.setAnimationMode(AnimationMode.normal);
+    expect(viewModel.flipDuration, const Duration(milliseconds: 300));
+    expect(viewModel.mismatchPause, const Duration(milliseconds: 900));
+
+    viewModel.setAnimationMode(AnimationMode.disabled);
+    expect(viewModel.flipDuration, Duration.zero);
+    expect(viewModel.mismatchPause, const Duration(milliseconds: 700));
+  });
 }
 
 ActivitySessionViewModel _makeViewModel({
   ActivityRepository? activityRepository,
+  ActivitySessionRepository? activitySessionRepository,
   DateTime Function()? now,
+  String activityId = 'objeto',
+  Random? random,
+  Future<void> Function(Duration)? delay,
 }) {
   return ActivitySessionViewModel(
     activityRepository: activityRepository ?? const InMemoryActivityRepository(),
-    activityId: 'pares',
+    activityId: activityId,
+    activitySessionRepository: activitySessionRepository,
     now: now,
+    random: random,
+    delay: delay,
   );
+}
+
+ActivitySessionViewModel _makeMemoryViewModel({
+  ActivitySessionRepository? activitySessionRepository,
+  Random? random,
+  Future<void> Function(Duration)? delay,
+}) {
+  return _makeViewModel(
+    activityId: 'pares',
+    activitySessionRepository: activitySessionRepository,
+    random: random ?? Random(7),
+    delay: delay,
+  );
+}
+
+List<int> _indicesOf(ActivitySessionViewModel viewModel, String pairId) {
+  return viewModel.deck
+      .indexed
+      .where((entry) => entry.$2.pairId == pairId)
+      .map((entry) => entry.$1)
+      .toList();
+}
+
+List<int> _mismatchIndices(ActivitySessionViewModel viewModel) {
+  final second = viewModel.deck.indexWhere(
+    (card) => card.pairId != viewModel.deck[0].pairId,
+  );
+  return <int>[0, second];
+}
+
+int _otherIndex(ActivitySessionViewModel viewModel, List<int> used) {
+  for (var index = 0; index < viewModel.deck.length; index++) {
+    if (!used.contains(index)) return index;
+  }
+  return 0;
+}
+
+class _FakeActivitySessionRepository implements ActivitySessionRepository {
+  _FakeActivitySessionRepository({this.shouldFail = false});
+
+  final List<ActivitySession> saved = <ActivitySession>[];
+  bool shouldFail;
+
+  @override
+  Future<List<ActivitySession>> load() async => saved;
+
+  @override
+  Future<void> save(ActivitySession session) async {
+    if (shouldFail) throw StateError('falha de escrita');
+    saved.add(session);
+  }
+
+  @override
+  Future<void> clear() async => saved.clear();
 }
 
 class _FakeActivityRepository implements ActivityRepository {
   _FakeActivityRepository({
-    Activity? activity,
+    this.activity,
     this.returnNull = false,
     this.shouldFail = false,
-  }) : activity = activity ?? demoActivities.first;
+  });
 
-  Activity activity;
+  Activity? activity;
   bool returnNull;
   bool shouldFail;
 
@@ -188,6 +514,11 @@ class _FakeActivityRepository implements ActivityRepository {
   Future<Activity?> getActivityById(String id) async {
     if (shouldFail) throw StateError('falha de leitura');
     if (returnNull) return null;
-    return activity;
+    final fixed = activity;
+    if (fixed != null) return fixed;
+    return demoActivities.firstWhere(
+      (candidate) => candidate.id == id,
+      orElse: () => demoActivities.first,
+    );
   }
 }

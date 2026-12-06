@@ -1,15 +1,25 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/sensory_preferences_scope.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity_session.dart';
+import '../../../models/entities/memory_pair.dart';
+import '../../../models/entities/sensory_preferences.dart';
 import '../../../viewmodels/activity_session_view_model.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
+import '../../widgets/memory_card.dart';
 
 const double _executionMaxWidth = 560;
+const double _feedbackAreaMinHeight = 56;
 const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
 
 /// Distraction-free execution of one activity, outside the persistent shell.
@@ -33,6 +43,9 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   );
   final FocusNode _resultFocusNode = FocusNode(debugLabel: 'resultado-atividade');
   bool _resultFocusRequested = false;
+  bool _precachedArt = false;
+  bool _soundFeedbackEnabled = false;
+  MemoryFeedbackKind _lastFeedbackKind = MemoryFeedbackKind.none;
 
   @override
   void initState() {
@@ -51,8 +64,68 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _soundFeedbackEnabled = _readSoundFeedbackEnabled();
+    final mode = _effectiveAnimationMode();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.viewModel.setAnimationMode(mode);
+    });
+  }
+
+  /// System motion wins over the app preference; without the scope (tests,
+  /// previews) the app default, reduced motion, applies.
+  AnimationMode _effectiveAnimationMode() {
+    final mediaQuery = MediaQuery.of(context);
+    if (mediaQuery.disableAnimations) return AnimationMode.disabled;
+    if (mediaQuery.reduceMotion) return AnimationMode.reduced;
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<SensoryPreferencesScope>();
+    return scope?.notifier?.preferences.animationMode ??
+        AnimationMode.reduced;
+  }
+
+  bool _readSoundFeedbackEnabled() {
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<SensoryPreferencesScope>();
+    final preferences = scope?.notifier?.preferences;
+    if (preferences == null) return false;
+    return preferences.soundMode == SoundMode.enabled &&
+        preferences.feedbackMode == FeedbackMode.visualAndSound;
+  }
+
+  void _precacheMemoryArt() {
+    for (final pair in memoryPairs) {
+      // Precaching is best-effort only: a missing asset must not surface
+      // as an unhandled async error — rendering already covers it with
+      // errorBuilder, so a failure here just means no warm cache.
+      unawaited(
+        SvgAssetLoader(
+          pair.assetPath,
+        ).loadBytes(context).then<void>((_) {}, onError: (_) {}),
+      );
+    }
+  }
+
   void _onViewModelChanged() {
     if (!mounted) return;
+    final viewModel = widget.viewModel;
+    if (viewModel.status == ActivitySessionStatus.loading) {
+      _precachedArt = false;
+    }
+    if (viewModel.isMemoryGame &&
+        viewModel.status == ActivitySessionStatus.ready &&
+        !_precachedArt) {
+      _precachedArt = true;
+      _precacheMemoryArt();
+    }
+    if (viewModel.feedbackKind == MemoryFeedbackKind.match &&
+        _lastFeedbackKind != MemoryFeedbackKind.match &&
+        _soundFeedbackEnabled) {
+      SystemSound.play(SystemSoundType.click);
+    }
+    _lastFeedbackKind = viewModel.feedbackKind;
     setState(() {});
     if (widget.viewModel.status == ActivitySessionStatus.completed &&
         !_resultFocusRequested) {
@@ -166,24 +239,23 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
         return _buildLoading(theme);
       case ActivitySessionStatus.notFound:
         return _buildStatusCard(
-          theme: theme,
-          icon: Icons.search_off_outlined,
-          iconColor: theme.colorScheme.primary,
-          title: 'Não encontramos essa atividade',
-          message: 'Vamos voltar e escolher outra atividade?',
-          actionLabel: 'Voltar',
-          onAction: _back,
+          EmptyState(
+            icon: Icons.search_off_outlined,
+            title: 'Não encontramos essa atividade',
+            message: 'Vamos voltar e escolher outra atividade?',
+            actionLabel: 'Voltar',
+            onAction: _back,
+          ),
         );
       case ActivitySessionStatus.failure:
         return _buildStatusCard(
-          theme: theme,
-          icon: Icons.cloud_off_outlined,
-          iconColor: theme.colorScheme.error,
-          title: 'Não foi possível preparar a atividade',
-          message:
-              widget.viewModel.errorMessage ?? 'Tente novamente em instantes.',
-          actionLabel: 'Tentar novamente',
-          onAction: widget.viewModel.load,
+          ErrorState(
+            title: 'Não foi possível preparar a atividade',
+            message:
+                widget.viewModel.errorMessage ?? 'Tente novamente em instantes.',
+            actionLabel: 'Tentar novamente',
+            onAction: widget.viewModel.load,
+          ),
         );
       case ActivitySessionStatus.ready:
         return _buildReady(theme);
@@ -193,6 +265,8 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   }
 
   Widget _buildReady(ThemeData theme) {
+    if (widget.viewModel.isMemoryGame) return _buildMemoryGame(theme);
+
     final viewModel = widget.viewModel;
     final activity = viewModel.activity;
     if (activity == null) return _buildLoading(theme);
@@ -246,6 +320,109 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMemoryGame(ThemeData theme) {
+    final viewModel = widget.viewModel;
+    final activity = viewModel.activity;
+    if (activity == null) return _buildLoading(theme);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'No seu ritmo, sem pressa.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                viewModel.currentInstruction ?? '',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Semantics(
+                label:
+                    '${viewModel.matchedPairs} de ${viewModel.totalPairs} pares encontrados',
+                role: ui.SemanticsRole.progressBar,
+                minValue: '0',
+                maxValue: '${viewModel.totalPairs}',
+                value: '${viewModel.matchedPairs}',
+                child: ExcludeSemantics(
+                  child: NinhoProgress(
+                    semanticLabel: 'Progresso da atividade',
+                    value: viewModel.progress,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: AppSpacing.sm,
+                  crossAxisSpacing: AppSpacing.sm,
+                  childAspectRatio: 6 / 7,
+                ),
+                itemCount: viewModel.deck.length,
+                itemBuilder: (context, index) {
+                  final card = viewModel.deck[index];
+                  final pair = memoryPairs.firstWhere(
+                    (candidate) => candidate.id == card.pairId,
+                  );
+                  return RepaintBoundary(
+                    child: MemoryCard(
+                      key: ValueKey<int>(card.position),
+                      state: card,
+                      pair: pair,
+                      flipDuration: viewModel.flipDuration,
+                      rotate:
+                          viewModel.animationMode == AnimationMode.normal,
+                      onTap: () => viewModel.flipCard(index),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: _feedbackAreaMinHeight,
+                ),
+                child: _buildMemoryFeedback(theme),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMemoryFeedback(ThemeData theme) {
+    final message = widget.viewModel.feedbackMessage;
+    if (message == null) return const SizedBox.shrink();
+    if (widget.viewModel.feedbackKind == MemoryFeedbackKind.match) {
+      return Semantics(
+        liveRegion: true,
+        label: message,
+        child: ExcludeSemantics(
+          child: Text(
+            message,
+            style: theme.textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return Text(
+      message,
+      style: theme.textTheme.bodyMedium,
+      textAlign: TextAlign.center,
     );
   }
 
@@ -386,6 +563,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     required ThemeData theme,
     required ActivitySession session,
   }) {
+    final isMemoryGame = widget.viewModel.isMemoryGame;
     return NinhoCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -405,12 +583,38 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
             value: _formatElapsed(session.elapsed),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _buildMemory(
-            theme: theme,
-            icon: Icons.check_circle_outlined,
-            label: 'Etapas percorridas',
-            value: '${session.completedSteps} de ${session.totalSteps}',
-          ),
+          if (isMemoryGame) ...[
+            _buildMemory(
+              theme: theme,
+              icon: Icons.grid_view_rounded,
+              label: 'Pares encontrados',
+              value: '${session.completedSteps} de ${session.totalSteps}',
+            ),
+            if (session.attempts != null &&
+                session.correctAnswers != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _buildMemory(
+                theme: theme,
+                icon: Icons.touch_app_outlined,
+                label: 'Tentativas',
+                value: '${session.attempts}',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _buildMemory(
+                theme: theme,
+                icon: Icons.check_circle_outlined,
+                label: 'Acertos',
+                value:
+                    '${session.correctAnswers} de ${session.attempts} tentativas',
+              ),
+            ],
+          ] else
+            _buildMemory(
+              theme: theme,
+              icon: Icons.check_circle_outlined,
+              label: 'Etapas percorridas',
+              value: '${session.completedSteps} de ${session.totalSteps}',
+            ),
           const SizedBox(height: AppSpacing.sm),
           _buildMemory(
             theme: theme,
@@ -468,41 +672,13 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     return minutes < 1 ? 'menos de 1 min' : '$minutes min';
   }
 
-  Widget _buildStatusCard({
-    required ThemeData theme,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-  }) {
+  Widget _buildStatusCard(Widget child) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
-          child: NinhoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 36, color: iconColor),
-                const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(message, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: AppSpacing.lg),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: NinhoButton(label: actionLabel, onPressed: onAction),
-                ),
-              ],
-            ),
-          ),
+          child: child,
         ),
       ),
     );

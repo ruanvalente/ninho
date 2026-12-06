@@ -1,0 +1,14 @@
+# fastlane/Appfile — Ninho
+#
+# App identifiers only. No secrets, certificates, keystore paths or
+# credentials are stored here.
+#
+# Release signing and store deployment are future work (issue #58):
+# credentials will come from GitHub Secrets / fastlane match, never
+# from this file.
+
+# Android (used by supply, when configured)
+package_name("com.example.ninho")
+
+# iOS (used by pilot / deliver, when configured)
+app_identifier("com.example.ninho")

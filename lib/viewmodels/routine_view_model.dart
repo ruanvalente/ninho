@@ -56,10 +56,13 @@ class RoutineViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_loadGeneration;
-    _status = RoutineStatus.loading;
-    _errorMessage = null;
-    _actionErrorMessage = null;
-    notifyListeners();
+    final hadContent = _snapshot?.routine != null;
+    if (!hadContent) {
+      _status = RoutineStatus.loading;
+      _errorMessage = null;
+      _actionErrorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final snapshot = await repository.load();
@@ -68,7 +71,7 @@ class RoutineViewModel extends ChangeNotifier {
         _status = RoutineStatus.success;
       }
     } catch (_) {
-      if (_isCurrentLoad(generation)) {
+      if (_isCurrentLoad(generation) && !hadContent) {
         _status = RoutineStatus.failure;
         _errorMessage =
             'Ops, não conseguimos carregar sua rotina. Tente novamente em instantes.';

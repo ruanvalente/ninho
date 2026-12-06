@@ -7,6 +7,36 @@ import 'package:ninho/models/entities/home_summary.dart';
 import 'package:ninho/models/repositories/guardian_home_repository.dart';
 import 'package:ninho/viewmodels/guardian_home_view_model.dart';
 
+const GuardianHomeSummary _summary = GuardianHomeSummary(
+  childName: 'Luna',
+  childAgeLabel: '(7 a 9 anos)',
+  daySummary: GuardianDaySummary(
+    weekdayLabel: 'Sexta-feira',
+    activityCount: 2,
+    minutesLabel: '13 min',
+    routine: HomeRoutineProgress(completed: 1, total: 3),
+    routineLabel: 'Rotina da manhã',
+  ),
+  quickAccess: <GuardianQuickAccess>[
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.history,
+      label: 'Histórico',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.routine,
+      label: 'Rotina',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.activities,
+      label: 'Atividades',
+    ),
+    GuardianQuickAccess(
+      kind: GuardianQuickAccessKind.preferences,
+      label: 'Preferências',
+    ),
+  ],
+);
+
 void main() {
   test('Estado inicial é neutro e saudação genérica', () {
     final viewModel = _makeViewModel();
@@ -17,19 +47,19 @@ void main() {
     expect(viewModel.greeting, 'Olá!');
   });
 
-  test('Carrega resumo com saudação personalizada ao responsável', () async {
+  test('Carrega resumo mantendo a saudação genérica', () async {
     final viewModel = _makeViewModel();
     addTearDown(viewModel.dispose);
 
     await viewModel.load();
 
     expect(viewModel.status, GuardianHomeStatus.success);
-    expect(viewModel.summary, same(demoGuardianHomeSummary));
-    expect(viewModel.greeting, 'Olá, Ana 👋');
+    expect(viewModel.summary, same(_summary));
+    expect(viewModel.greeting, 'Olá!');
     expect(viewModel.errorMessage, isNull);
   });
 
-  test('Saudação permanece acolhedora sem nome do responsável', () async {
+  test('Saudação permanece genérica sem perfil da criança', () async {
     final viewModel = _makeViewModel(
       repository: _FakeGuardianHomeRepository(
         summary: const GuardianHomeSummary(daySummary: _emptyDay),
@@ -87,10 +117,60 @@ void main() {
 
     expect(viewModel.status, GuardianHomeStatus.loading);
 
-    completer.complete(demoGuardianHomeSummary);
+    completer.complete(_summary);
     await loading;
 
     expect(viewModel.status, GuardianHomeStatus.success);
+  });
+
+  test('Recarregar com conteúdo não volta para loading', () async {
+    final first = Completer<GuardianHomeSummary>();
+    final second = Completer<GuardianHomeSummary>();
+    final viewModel = _makeViewModel(
+      repository: _QueuedGuardianHomeRepository(<Future<GuardianHomeSummary>>[
+        first.future,
+        second.future,
+      ]),
+    );
+    addTearDown(viewModel.dispose);
+
+    final firstLoad = viewModel.load();
+    first.complete(_summary);
+    await firstLoad;
+    expect(viewModel.status, GuardianHomeStatus.success);
+
+    final reload = viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+
+    second.complete(_summary);
+    await reload;
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+  });
+
+  test('Recarregar com falha preserva o último resumo válido', () async {
+    final repository = _FakeGuardianHomeRepository();
+    final viewModel = _makeViewModel(repository: repository);
+    addTearDown(viewModel.dispose);
+
+    await viewModel.load();
+    expect(viewModel.status, GuardianHomeStatus.success);
+
+    repository.shouldFail = true;
+    await viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
+    expect(viewModel.errorMessage, isNull);
+
+    repository.shouldFail = false;
+    await viewModel.load();
+
+    expect(viewModel.status, GuardianHomeStatus.success);
+    expect(viewModel.summary, same(_summary));
   });
 
   test('Resultado recebido após dispose é ignorado', () async {
@@ -101,7 +181,7 @@ void main() {
 
     final loading = viewModel.load();
     viewModel.dispose();
-    completer.complete(demoGuardianHomeSummary);
+    completer.complete(_summary);
     await loading;
 
     expect(viewModel.status, GuardianHomeStatus.loading);
@@ -116,7 +196,7 @@ void main() {
       daySummary: const GuardianDaySummary(
         weekdayLabel: 'Terça-feira',
         activityCount: 1,
-        minutesLabel: '10 m',
+        minutesLabel: '10 min',
         routine: HomeRoutineProgress(completed: 1, total: 3),
         routineLabel: 'Rotina da tarde',
       ),
@@ -134,7 +214,7 @@ void main() {
 
     second.complete(newerSummary);
     await newerLoad;
-    first.complete(demoGuardianHomeSummary);
+    first.complete(_summary);
     await olderLoad;
 
     expect(viewModel.summary, same(newerSummary));
@@ -152,29 +232,27 @@ void main() {
 
     expect(viewModel.status, GuardianHomeStatus.success);
     expect(viewModel.summary?.isEmpty, isTrue);
-    expect(demoGuardianHomeSummary.isEmpty, isFalse);
+    expect(_summary.isEmpty, isFalse);
   });
 }
 
 const GuardianDaySummary _emptyDay = GuardianDaySummary(
   weekdayLabel: 'Segunda-feira',
   activityCount: 0,
-  minutesLabel: '0 m',
-  routine: HomeRoutineProgress(completed: 0, total: 0),
-  routineLabel: 'Rotina do dia',
+  minutesLabel: '0 s',
 );
 
 GuardianHomeViewModel _makeViewModel({
   GuardianHomeRepository? repository,
 }) {
   return GuardianHomeViewModel(
-    repository: repository ?? const InMemoryGuardianHomeRepository(),
+    repository: repository ?? _FakeGuardianHomeRepository(),
   );
 }
 
 class _FakeGuardianHomeRepository implements GuardianHomeRepository {
   _FakeGuardianHomeRepository({
-    this.summary = demoGuardianHomeSummary,
+    this.summary = _summary,
     this.shouldFail = false,
     this.completer,
   });

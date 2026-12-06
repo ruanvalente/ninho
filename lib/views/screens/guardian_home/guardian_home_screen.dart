@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
-import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/guardian_home_summary.dart';
 import '../../../viewmodels/guardian_home_view_model.dart';
+import '../../widgets/activity_category_icon.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
+import '../../widgets/progress_card.dart';
 
 const double _contentMaxWidth = 640;
 const String _profileSwitchPlaceholder = '/selecao-perfil';
@@ -15,12 +19,6 @@ String _quickAccessRoute(GuardianQuickAccessKind kind) => switch (kind) {
       GuardianQuickAccessKind.routine => '/rotina',
       GuardianQuickAccessKind.activities => '/atividades',
       GuardianQuickAccessKind.preferences => '/preferencias-sensoriais',
-    };
-
-IconData _activityIcon(GuardianActivityKind kind) => switch (kind) {
-      GuardianActivityKind.memory => Icons.extension_outlined,
-      GuardianActivityKind.emotions => Icons.sentiment_satisfied_outlined,
-      GuardianActivityKind.focus => Icons.self_improvement_outlined,
     };
 
 IconData _quickAccessIcon(GuardianQuickAccessKind kind) => switch (kind) {
@@ -58,8 +56,26 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     if (mounted) setState(() {});
   }
 
-  void _openRoute(String route) {
-    if (mounted) Navigator.of(context).pushNamed(route);
+  /// The pushed route may change the data behind this summary (a saved
+  /// routine, a completed activity, a configured profile), so reload when
+  /// returning to the home. The result is not trusted: the activity flow
+  /// replaces its own route after completion and the pushed route then
+  /// pops without a result.
+  Future<void> _openRoute(String route) async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) widget.viewModel.load();
+  }
+
+  /// Root-only routes such as the child profile setup live outside the
+  /// shell tabs; the nested navigator would show "Página não encontrada".
+  Future<void> _openRootRoute(String route, {Object? arguments}) async {
+    if (!mounted) return;
+    await Navigator.of(context, rootNavigator: true).pushNamed(
+      route,
+      arguments: arguments,
+    );
+    if (mounted) widget.viewModel.load();
   }
 
   @override
@@ -87,13 +103,13 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
       case GuardianHomeStatus.loading:
         return _buildLoading(theme.textTheme);
       case GuardianHomeStatus.failure:
-        return _buildScrollableState(_buildError(viewModel, theme));
+        return _buildScrollableState(_buildError(viewModel));
       case GuardianHomeStatus.success:
-        final summary = viewModel.summary;
-        if (summary == null || summary.isEmpty) {
-          return _buildScrollableState(_buildEmpty(theme.textTheme));
-        }
-        return _buildContent(viewModel, summary, theme);
+        return _buildContent(
+          viewModel,
+          viewModel.summary ?? const GuardianHomeSummary(),
+          theme,
+        );
     }
   }
 
@@ -147,78 +163,15 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     );
   }
 
-  Widget _buildError(GuardianHomeViewModel viewModel, ThemeData theme) {
+  Widget _buildError(GuardianHomeViewModel viewModel) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-      child: NinhoCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 36,
-              color: theme.colorScheme.error,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              header: true,
-              child: Text(
-                'Não foi possível carregar agora',
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              viewModel.errorMessage ?? 'Tente novamente em instantes.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            NinhoButton(
-              label: 'Tentar novamente',
-              icon: Icons.refresh,
-              onPressed: viewModel.retry,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmpty(TextTheme textTheme) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-      child: NinhoCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.spa_outlined,
-              size: 36,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Semantics(
-              header: true,
-              child: Text(
-                'Ainda não há novidades para mostrar',
-                style: textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Quando houver atividades, elas aparecem neste espaço.',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            NinhoButton(
-              label: 'Explorar atividades',
-              icon: Icons.grid_view_outlined,
-              onPressed: () => _openRoute('/atividades'),
-            ),
-          ],
-        ),
+      child: ErrorState(
+        title: 'Não foi possível carregar agora',
+        message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
+        actionLabel: 'Tentar novamente',
+        actionIcon: Icons.refresh,
+        onAction: viewModel.retry,
       ),
     );
   }
@@ -242,32 +195,39 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
                 header: true,
                 child: Text(viewModel.greeting, style: textTheme.headlineSmall),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              if (summary.intro != null)
-                Text(summary.intro!, style: textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.lg),
-              _buildProfileCard(summary, theme),
-              const SizedBox(height: AppSpacing.xl),
-              if (summary.daySummary case final day?) ...[
-                _buildDaySummaryCard(day, theme),
-                const SizedBox(height: AppSpacing.xl),
-              ],
-              if (summary.notes != null) ...[
-                Semantics(
-                  header: true,
-                  child: Text('Um olhar carinhoso', style: textTheme.titleMedium),
+              if (summary.childName != null)
+                _buildProfileCard(summary, theme)
+              else
+                EmptyState(
+                  icon: Icons.child_care_outlined,
+                  title: 'Perfil ativo',
+                  message: 'Configure o perfil da criança para começar.',
+                  actionLabel: 'Configurar perfil',
+                  actionIcon: Icons.person_add_outlined,
+                  onAction: () => _openRootRoute(
+                    '/child-profile-setup',
+                    arguments: ChildProfileSetupOrigin.guardianHome,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                _buildNotesCard(summary.notes!, theme),
-                const SizedBox(height: AppSpacing.xl),
-              ],
+              const SizedBox(height: AppSpacing.xl),
+              if (summary.daySummary case final day?)
+                _buildDaySummaryCard(day, theme)
+              else
+                EmptyState(
+                  icon: Icons.schedule_outlined,
+                  title: 'Resumo de hoje',
+                  message: 'Ainda não há atividades hoje.',
+                  actionLabel: 'Explorar atividades',
+                  actionIcon: Icons.grid_view_outlined,
+                  onAction: () => _openRoute('/atividades'),
+                ),
+              const SizedBox(height: AppSpacing.xl),
               if (summary.recentActivities.isNotEmpty) ...[
                 Semantics(
                   header: true,
                   child: Text('Atividades recentes', style: textTheme.titleMedium),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text('Momentos vivenciados hoje', style: textTheme.bodySmall),
                 const SizedBox(height: AppSpacing.md),
                 Column(
                   children: [
@@ -278,9 +238,15 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xl),
-              ],
-              if (summary.suggestion case final suggestion?) ...[
-                _buildSuggestionCard(suggestion, theme),
+              ] else ...[
+                EmptyState(
+                  icon: Icons.history_outlined,
+                  title: 'Atividades recentes',
+                  message: 'Nenhuma atividade registrada ainda.',
+                  actionLabel: 'Explorar atividades',
+                  actionIcon: Icons.grid_view_outlined,
+                  onAction: () => _openRoute('/atividades'),
+                ),
                 const SizedBox(height: AppSpacing.xl),
               ],
               if (summary.quickAccess.isNotEmpty) ...[
@@ -358,109 +324,28 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
   }
 
   Widget _buildDaySummaryCard(GuardianDaySummary day, ThemeData theme) {
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
-    return Semantics(
-      container: true,
-      label: day.semanticLabel,
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.schedule_outlined, color: colors.primary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Resumo de hoje',
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                  Text(day.weekdayLabel, style: textTheme.labelSmall),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildMetric(day.activityLabel,
-                        day.activitiesCaption, theme),
-                  ),
-                  Expanded(
-                    child:
-                        _buildMetric(day.minutesLabel, 'tempo leve e guiado', theme),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(day.routineLabel, style: textTheme.labelMedium),
-              const SizedBox(height: AppSpacing.xs),
-              NinhoProgress(
-                value: day.routine.value,
-                semanticLabel: day.routine.summaryLabel,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${day.routine.summaryLabel}, ${day.routineCaption}',
-                      style: textTheme.bodySmall,
-                    ),
-                  ),
-                  Text(
-                    day.routine.percentLabel,
-                    style: textTheme.labelLarge?.copyWith(color: colors.primary),
-                  ),
-                ],
-              ),
-            ],
-          ),
+    final routine = day.routine;
+    return ProgressCard(
+      title: 'Resumo de hoje',
+      subtitle: day.weekdayLabel,
+      metrics: [
+        ProgressMetric(
+          value: day.activityLabel,
+          caption: day.activitiesCaption,
         ),
-      ),
-    );
-  }
-
-  Widget _buildMetric(String value, String caption, ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
+        ProgressMetric(
+          value: day.minutesLabel,
+          caption: 'tempo leve e guiado',
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(caption, style: theme.textTheme.bodySmall),
       ],
-    );
-  }
-
-  Widget _buildNotesCard(String notes, ThemeData theme) {
-    return Semantics(
-      container: true,
-      label: notes,
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.eco_outlined, color: theme.colorScheme.primary),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(notes, style: theme.textTheme.bodyMedium),
-              ),
-            ],
-          ),
-        ),
-      ),
+      progressTitle: day.routineLabel,
+      progressValue: routine?.value,
+      progressSummaryLabel: routine == null
+          ? null
+          : '${routine.summaryLabel}, ${day.routineCaption}',
+      progressSemanticLabel: routine?.summaryLabel,
+      percentLabel: routine?.percentLabel,
+      semanticLabel: day.semanticLabel,
     );
   }
 
@@ -479,8 +364,10 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_activityIcon(activity.kind),
-                  color: theme.colorScheme.primary),
+              Icon(
+                activityCategoryIcon(activity.category),
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -490,59 +377,8 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
                     const SizedBox(height: AppSpacing.xs),
                     Text(activity.title, style: textTheme.titleSmall),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(activity.statusLabel, style: textTheme.bodySmall),
-                    const SizedBox(height: AppSpacing.xs),
                     Text(activity.description, style: textTheme.bodySmall),
                   ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSuggestionCard(GuardianSuggestion suggestion, ThemeData theme) {
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
-    return Semantics(
-      container: true,
-      label: suggestion.semanticLabel,
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.favorite_outline, color: colors.primary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        suggestion.title,
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                suggestion.description,
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: NinhoButton(
-                  label: suggestion.actionLabel,
-                  variant: NinhoButtonVariant.secondary,
-                  icon: Icons.grid_view_outlined,
-                  onPressed: () => _openRoute('/atividades'),
                 ),
               ),
             ],
@@ -579,5 +415,4 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
       ),
     );
   }
-
 }

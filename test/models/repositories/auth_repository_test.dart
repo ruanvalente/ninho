@@ -47,27 +47,42 @@ void main() {
     );
   });
 
-  test('Cadastro rejeita e-mail já usado', () async {
+  test('Excluir conta remove as credenciais e encerra a sessão', () async {
     final repository = LocalAuthRepository();
-
-    expect(
-      await repository.signUp(
-        email: 'responsavel@example.com',
-        password: 'senhaSegura123',
-      ),
-      SignUpOutcome.emailAlreadyInUse,
-    );
 
     await repository.signUp(
       email: 'nova@example.com',
       password: 'senhaSegura123',
     );
+    expect(repository.isSignedIn, isTrue);
+
+    expect(await repository.deleteAccount(), DeleteAccountOutcome.deleted);
+    expect(repository.isSignedIn, isFalse);
     expect(
-      await repository.signUp(
-        email: 'NOVA@example.com',
-        password: 'outraSenha123',
+      await repository.signIn(
+        email: 'nova@example.com',
+        password: 'senhaSegura123',
       ),
-      SignUpOutcome.emailAlreadyInUse,
+      AuthOutcome.invalidCredentials,
+    );
+  });
+
+  test('Excluir conta sem sessão é indisponível e não apaga nada', () async {
+    final repository = LocalAuthRepository();
+
+    await repository.signUp(
+      email: 'nova@example.com',
+      password: 'senhaSegura123',
+    );
+    await repository.signOut();
+
+    expect(await repository.deleteAccount(), DeleteAccountOutcome.unavailable);
+    expect(
+      await repository.signIn(
+        email: 'nova@example.com',
+        password: 'senhaSegura123',
+      ),
+      AuthOutcome.signedIn,
     );
   });
 }

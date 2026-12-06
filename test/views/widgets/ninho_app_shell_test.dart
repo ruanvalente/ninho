@@ -237,6 +237,55 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('trocar de aba alterna os ícones selecionado e não selecionado',
+      (tester) async {
+    await _pumpShell(tester, profile: ShellProfile.child);
+
+    expect(find.byIcon(Icons.home), findsOneWidget);
+    expect(find.byIcon(Icons.home_outlined), findsNothing);
+    expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
+    expect(find.byIcon(Icons.grid_view_outlined), findsOneWidget);
+
+    await _tapTab(tester, const Key('child-bottom-nav'), 'Atividades');
+
+    expect(find.byIcon(Icons.home), findsNothing);
+    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.grid_view_outlined), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('visibilidade da aba notifica dependentes na troca de aba',
+      (tester) async {
+    final transitions = <bool>[];
+    await _pumpShell(
+      tester,
+      profile: ShellProfile.child,
+      tabRoutes: <String, WidgetBuilder>{
+        ..._tabRoutes(),
+        '/progresso': (_) => _VisibilitySpy(
+              onChanged: transitions.add,
+            ),
+      },
+    );
+    const navigationKey = Key('child-bottom-nav');
+
+    expect(transitions, isEmpty);
+
+    await _tapTab(tester, navigationKey, 'Progresso');
+    expect(transitions, <bool>[true]);
+
+    await _tapTab(tester, navigationKey, 'Início');
+    expect(transitions, <bool>[true, false]);
+
+    await _tapTab(tester, navigationKey, 'Progresso');
+    expect(transitions, <bool>[true, false, true]);
+
+    await _tapTab(tester, navigationKey, 'Progresso');
+    expect(transitions, <bool>[true, false, true]);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final profile in ShellProfile.values) {
     testWidgets('cada aba abre a rota correspondente (${profile.name})',
         (tester) async {
@@ -441,6 +490,35 @@ class _EntryScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Records every change of [ShellTabVisibility] it observes, so the shell
+/// test can assert the tab switch notifies dependents.
+class _VisibilitySpy extends StatefulWidget {
+  const _VisibilitySpy({required this.onChanged});
+
+  final void Function(bool active) onChanged;
+
+  @override
+  State<_VisibilitySpy> createState() => _VisibilitySpyState();
+}
+
+class _VisibilitySpyState extends State<_VisibilitySpy> {
+  bool? _wasActive;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive != null && wasActive != active) {
+      widget.onChanged(active);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('Espiã');
 }
 
 class _HomeWithDetail extends StatelessWidget {

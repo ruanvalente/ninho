@@ -7,8 +7,6 @@ import '../../../core/design_system/tokens.dart';
 import '../../../viewmodels/sign_up_view_model.dart';
 
 const double _formMaxWidth = 480;
-const String _termsLabel =
-    'Li e concordo com os termos de uso e política de privacidade.';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key, required this.viewModel});
@@ -148,7 +146,43 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? null
                           : (value) =>
                               viewModel.setTermsAccepted(value ?? false),
-                      title: const Text(_termsLabel),
+                      title: Builder(
+                        builder: (context) {
+                          // O estilo do título é o aplicado pelo ListTile
+                          // aos fragmentos (bodyLarge do tema); derivá-lo
+                          // aqui garante que o texto do link seja
+                          // indistinguível do texto ao redor.
+                          final consentTextStyle =
+                              DefaultTextStyle.of(context).style;
+                          return Text.rich(
+                            TextSpan(
+                              children: <InlineSpan>[
+                                const TextSpan(
+                                  text: 'Li e concordo com os ',
+                                ),
+                                WidgetSpan(
+                                  child: _consentLinkButton(
+                                    context,
+                                    'termos de uso',
+                                    '/termos-de-uso',
+                                    consentTextStyle,
+                                  ),
+                                ),
+                                const TextSpan(text: ' e a '),
+                                WidgetSpan(
+                                  child: _consentLinkButton(
+                                    context,
+                                    'política de privacidade',
+                                    '/politica-de-privacidade',
+                                    consentTextStyle,
+                                  ),
+                                ),
+                                const TextSpan(text: '.'),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                       subtitle: const Text('Campo obrigatório.'),
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
@@ -200,6 +234,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _consentLinkButton(
+    BuildContext context,
+    String label,
+    String route,
+    TextStyle textStyle,
+  ) {
+    return TextButton(
+      onPressed: () => Navigator.of(context).pushNamed(route),
+      style: TextButton.styleFrom(
+        minimumSize: Size.zero,
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        textStyle: textStyle,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(decoration: TextDecoration.underline),
       ),
     );
   }

@@ -5,6 +5,9 @@ abstract class OnboardingLocalDataSource {
   Future<bool> isCompleted();
 
   Future<void> markCompleted();
+
+  /// Remove o marcador de onboarding concluído (exclusão de conta, LGPD).
+  Future<void> clear();
 }
 
 /// Stores the completion flag with the platform preferences API.
@@ -24,5 +27,11 @@ class SharedPreferencesOnboardingLocalDataSource
   Future<void> markCompleted() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_completionKey, true);
+  }
+
+  @override
+  Future<void> clear() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_completionKey);
   }
 }

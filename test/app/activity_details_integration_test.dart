@@ -7,6 +7,7 @@ import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/sensory_preferences.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
@@ -95,11 +96,11 @@ void main() {
     await _pumpApp(tester);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/execucao-atividade', arguments: 'pares');
+    navigator.pushNamed('/execucao-atividade', arguments: 'objeto');
     await tester.pumpAndSettle();
 
     expect(find.text('Execução da atividade em construção.'), findsNothing);
-    expect(find.text('Observe as figuras com calma.'), findsOneWidget);
+    expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
     expect(find.text('Entendi, continuar'), findsOneWidget);
     expect(find.bySemanticsLabel('Etapa 1 de 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -191,6 +192,7 @@ Future<InMemoryRoutineRepository> _pumpApp(
       childProfileRepository: _FakeChildProfileRepository(),
       sensoryPreferencesViewModel: preferencesViewModel,
       activityRepository: const InMemoryActivityRepository(),
+      activitySessionRepository: InMemoryActivitySessionRepository(),
       routineRepository: routine,
     ),
   );

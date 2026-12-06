@@ -75,7 +75,10 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
     setState(() {});
     if (_navigated || !widget.viewModel.isSuccess) return;
     _navigated = true;
-    Navigator.of(context).pushReplacementNamed('/preferencias-sensoriais');
+    Navigator.of(context).pushReplacementNamed(
+      '/preferencias-sensoriais',
+      arguments: ModalRoute.of(context)?.settings.arguments,
+    );
   }
 
   @override

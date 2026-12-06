@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
-import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/routine.dart';
 import '../../../viewmodels/routine_view_model.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
+import '../../widgets/ninho_app_shell.dart';
+import '../../widgets/progress_card.dart';
 
 const double _contentMaxWidth = 640;
 
@@ -29,11 +32,24 @@ class RoutineScreen extends StatefulWidget {
 }
 
 class _RoutineScreenState extends State<RoutineScreen> {
+  bool? _wasActive;
+
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ShellTabVisibility.of(context);
+    final wasActive = _wasActive;
+    _wasActive = active;
+    if (wasActive == false && active) {
+      widget.viewModel.load();
+    }
   }
 
   @override
@@ -75,24 +91,24 @@ class _RoutineScreenState extends State<RoutineScreen> {
         return _buildLoading(theme);
       case RoutineStatus.failure:
         return _buildCenteredState(
-          theme: theme,
-          icon: Icons.cloud_off_outlined,
-          title: 'Não foi possível carregar agora',
-          message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
-          actionLabel: 'Tentar novamente',
-          onAction: viewModel.load,
-          isError: true,
+          ErrorState(
+            title: 'Não foi possível carregar agora',
+            message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
+            actionLabel: 'Tentar novamente',
+            onAction: viewModel.load,
+          ),
         );
       case RoutineStatus.success:
         final snapshot = viewModel.snapshot;
         if (snapshot == null || snapshot.routine == null) {
           return _buildCenteredState(
-            theme: theme,
-            icon: Icons.event_note_outlined,
-            title: 'Crie uma rotina para organizar seu dia.',
-            message: 'Você pode acrescentar etapas no seu próprio ritmo.',
-            actionLabel: 'Criar rotina',
-            onAction: _openEditor,
+            EmptyState(
+              icon: Icons.event_note_outlined,
+              title: 'Crie uma rotina para organizar seu dia.',
+              message: 'Você pode acrescentar etapas no seu próprio ritmo.',
+              actionLabel: 'Criar rotina',
+              onAction: _openEditor,
+            ),
           );
         }
         return _buildRoutine(snapshot.routine!, snapshot.dayProgress.completedIds, theme);
@@ -179,26 +195,13 @@ class _RoutineScreenState extends State<RoutineScreen> {
   }
 
   Widget _buildProgress(RoutineProgress progress, ThemeData theme) {
-    return NinhoCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '${progress.summaryLabel} no seu ritmo',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          NinhoProgress(
-            value: progress.value,
-            semanticLabel: progress.summaryLabel,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Text(progress.percentLabel, style: theme.textTheme.labelMedium),
-          ),
-        ],
-      ),
+    return ProgressCard(
+      title: '${progress.summaryLabel} no seu ritmo',
+      titleStyle: theme.textTheme.bodyMedium,
+      icon: null,
+      progressValue: progress.value,
+      progressSemanticLabel: progress.summaryLabel,
+      percentLabel: progress.percentLabel,
     );
   }
 
@@ -268,45 +271,13 @@ class _RoutineScreenState extends State<RoutineScreen> {
     );
   }
 
-  Widget _buildCenteredState({
-    required ThemeData theme,
-    required IconData icon,
-    required String title,
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-    bool isError = false,
-  }) {
+  Widget _buildCenteredState(Widget child) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: NinhoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 36,
-                  color: isError ? theme.colorScheme.error : theme.colorScheme.primary,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  header: true,
-                  child: Text(title, style: theme.textTheme.titleMedium),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(message, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: AppSpacing.lg),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: NinhoButton(label: actionLabel, onPressed: onAction),
-                ),
-              ],
-            ),
-          ),
+          child: child,
         ),
       ),
     );

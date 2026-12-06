@@ -6,6 +6,8 @@ import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity.dart';
 import '../../../viewmodels/activity_detail_view_model.dart';
 import '../../widgets/activity_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/error_state.dart';
 
 const double _detailMaxWidth = 720;
 
@@ -70,22 +72,23 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
         return _buildLoading(theme.textTheme);
       case ActivityDetailStatus.notFound:
         return _buildCenteredState(
-          icon: Icons.search_off_outlined,
-          title: 'Não encontramos essa atividade',
-          message: 'Ela pode ter mudado de lugar. Vamos ver as atividades disponíveis?',
-          actionLabel: 'Ver atividades',
-          onAction: _backToActivities,
-          theme: theme,
+          EmptyState(
+            icon: Icons.search_off_outlined,
+            title: 'Não encontramos essa atividade',
+            message:
+                'Ela pode ter mudado de lugar. Vamos ver as atividades disponíveis?',
+            actionLabel: 'Ver atividades',
+            onAction: _backToActivities,
+          ),
         );
       case ActivityDetailStatus.failure:
         return _buildCenteredState(
-          icon: Icons.cloud_off_outlined,
-          title: 'Não foi possível carregar agora',
-          message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
-          actionLabel: 'Tentar novamente',
-          onAction: viewModel.load,
-          theme: theme,
-          isError: true,
+          ErrorState(
+            title: 'Não foi possível carregar agora',
+            message: viewModel.errorMessage ?? 'Tente novamente em instantes.',
+            actionLabel: 'Tentar novamente',
+            onAction: viewModel.load,
+          ),
         );
       case ActivityDetailStatus.success:
         final activity = viewModel.activity;
@@ -276,44 +279,13 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     );
   }
 
-  Widget _buildCenteredState({
-    required IconData icon,
-    required String title,
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-    required ThemeData theme,
-    bool isError = false,
-  }) {
-    final colors = theme.colorScheme;
-
+  Widget _buildCenteredState(Widget child) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _detailMaxWidth),
-          child: NinhoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 36,
-                  color: isError ? colors.error : colors.primary,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
-                const SizedBox(height: AppSpacing.xs),
-                Text(message, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: AppSpacing.lg),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: NinhoButton(label: actionLabel, onPressed: onAction),
-                ),
-              ],
-            ),
-          ),
+          child: child,
         ),
       ),
     );

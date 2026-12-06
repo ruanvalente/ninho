@@ -62,9 +62,12 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_loadGeneration;
-    _status = HomeStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+    final hadContent = _summary != null;
+    if (!hadContent) {
+      _status = HomeStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final results = await Future.wait<Object?>(<Future<Object?>>[
@@ -76,9 +79,7 @@ class HomeViewModel extends ChangeNotifier {
       _childName = (results[1] as ChildProfile?)?.name;
       _status = HomeStatus.success;
     } catch (_) {
-      if (!_isCurrent(generation)) return;
-      _summary = null;
-      _childName = null;
+      if (!_isCurrent(generation) || hadContent) return;
       _status = HomeStatus.failure;
       _errorMessage =
           'Não foi possível carregar sua página inicial. Tente novamente em instantes.';

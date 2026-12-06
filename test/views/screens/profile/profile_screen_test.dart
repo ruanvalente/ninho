@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/core/design_system/ninho_focus_ring.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/viewmodels/profile_view_model.dart';
 import 'package:ninho/views/screens/profile/profile_screen.dart';
 
@@ -277,16 +278,177 @@ void main() {
     expect(find.textContaining('diagnóstico'), findsNothing);
     expect(find.textContaining('clínico'), findsNothing);
     expect(find.textContaining('apagar'), findsNothing);
-    expect(find.textContaining('excluir'), findsNothing);
+    // "Excluir" existe na seção de privacidade, mas não no diálogo de sair.
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.textContaining('excluir'),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Perfil mostra seção PRIVACIDADE E DADOS com as ações',
+      (tester) async {
+    await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
+
+    expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
+    expect(find.text('Termos de uso'), findsOneWidget);
+    expect(find.text('Política de privacidade'), findsOneWidget);
+    expect(find.text('Excluir dados da criança'), findsOneWidget);
+    expect(find.text('Excluir conta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Excluir dados da criança pede confirmação e exclui sem sair da conta',
+      (tester) async {
+    final authRepository = _RecordingAuthRepository(signedIn: true);
+    final deletionRepository = _FakeDataDeletionRepository();
+    await _pumpScreen(
+      tester,
+      authRepository,
+      dataDeletionRepository: deletionRepository,
+    );
+
+    await tester.tap(find.text('Excluir dados da criança'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excluir dados da criança?'), findsOneWidget);
+    expect(
+      find.textContaining('perfil e a rotina da criança serão excluídos'),
+      findsOneWidget,
+    );
+    expect(find.text('Cancelar'), findsOneWidget);
+    expect(find.text('Excluir dados'), findsOneWidget);
+    expect(deletionRepository.deleteChildDataCalls, 0);
+
+    await tester.tap(find.text('Excluir dados'));
+    await tester.pumpAndSettle();
+
+    expect(deletionRepository.deleteChildDataCalls, 1);
+    expect(deletionRepository.deleteAccountDataCalls, 0);
+    expect(find.text('Dados da criança excluídos.'), findsOneWidget);
+    expect(find.text('Voltar'), findsOneWidget);
+    expect(authRepository.isSignedIn, isTrue);
+
+    await tester.tap(find.text('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excluir dados da criança?'), findsNothing);
+    expect(find.text('Excluir dados da criança'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Cancelar exclusão não apaga nada', (tester) async {
+    final deletionRepository = _FakeDataDeletionRepository();
+    await _pumpScreen(
+      tester,
+      _RecordingAuthRepository(signedIn: true),
+      dataDeletionRepository: deletionRepository,
+    );
+
+    await tester.tap(find.text('Excluir dados da criança'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excluir dados da criança?'), findsNothing);
+    expect(deletionRepository.deleteChildDataCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Excluir conta pede confirmação e exclui a conta',
+      (tester) async {
+    final authRepository = _RecordingAuthRepository(signedIn: true);
+    final deletionRepository = _FakeDataDeletionRepository();
+    await _pumpScreen(
+      tester,
+      authRepository,
+      dataDeletionRepository: deletionRepository,
+    );
+
+    await tester.tap(find.text('Excluir conta'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excluir conta?'), findsOneWidget);
+    expect(find.textContaining('não pode ser recuperada'), findsOneWidget);
+    expect(authRepository.deleteAccountCalls, 0);
+
+    await tester.tap(find.text('Excluir conta').last);
+    await tester.pumpAndSettle();
+
+    expect(authRepository.deleteAccountCalls, 1);
+    expect(deletionRepository.deleteAccountDataCalls, 1);
+    expect(find.text('Conta excluída.'), findsOneWidget);
+    expect(authRepository.isSignedIn, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Falha ao excluir dados mostra mensagem humana e permite retry',
+      (tester) async {
+    final deletionRepository = _FakeDataDeletionRepository(shouldThrow: true);
+    await _pumpScreen(
+      tester,
+      _RecordingAuthRepository(signedIn: true),
+      dataDeletionRepository: deletionRepository,
+    );
+
+    await tester.tap(find.text('Excluir dados da criança'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir dados'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Não foi possível excluir os dados agora. Tente novamente.'),
+      findsOneWidget,
+    );
+    expect(find.text('Tentar novamente'), findsOneWidget);
+    expect(find.text('Voltar'), findsOneWidget);
+    expect(find.textContaining('StateError'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Falha ao excluir conta sem login recente pede novo login',
+      (tester) async {
+    final authRepository = _RecordingAuthRepository(
+      signedIn: true,
+      deleteAccountOutcome: DeleteAccountOutcome.requiresRecentLogin,
+    );
+    final deletionRepository = _FakeDataDeletionRepository();
+    await _pumpScreen(
+      tester,
+      authRepository,
+      dataDeletionRepository: deletionRepository,
+    );
+
+    await tester.tap(find.text('Excluir conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir conta').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Por segurança, faça login novamente e depois tente excluir a conta.',
+      ),
+      findsOneWidget,
+    );
+    expect(deletionRepository.deleteAccountDataCalls, 0);
+    expect(authRepository.isSignedIn, isTrue);
     expect(tester.takeException(), isNull);
   });
 }
 
 Future<void> _pumpScreen(
   WidgetTester tester,
-  AuthRepository repository,
-) async {
-  final viewModel = ProfileViewModel(authRepository: repository);
+  AuthRepository repository, {
+  DataDeletionRepository? dataDeletionRepository,
+}) async {
+  final viewModel = ProfileViewModel(
+    authRepository: repository,
+    dataDeletionRepository: dataDeletionRepository,
+  );
   addTearDown(viewModel.dispose);
   await tester.pumpWidget(
     MaterialApp(
@@ -302,12 +464,15 @@ class _RecordingAuthRepository implements AuthRepository {
     this._signedIn = false,
     this.signOutFuture,
     this.throwAsync = false,
+    this.deleteAccountOutcome = DeleteAccountOutcome.deleted,
   });
 
   bool _signedIn;
   final Future<void>? signOutFuture;
   bool throwAsync;
+  final DeleteAccountOutcome deleteAccountOutcome;
   int signOutCalls = 0;
+  int deleteAccountCalls = 0;
 
   @override
   bool get isSignedIn => _signedIn;
@@ -328,6 +493,15 @@ class _RecordingAuthRepository implements AuthRepository {
   Future<bool> sendPasswordResetEmail(String email) => Future<bool>.value(true);
 
   @override
+  Future<DeleteAccountOutcome> deleteAccount() {
+    deleteAccountCalls++;
+    if (deleteAccountOutcome == DeleteAccountOutcome.deleted) {
+      _signedIn = false;
+    }
+    return Future<DeleteAccountOutcome>.value(deleteAccountOutcome);
+  }
+
+  @override
   Future<void> signOut() {
     signOutCalls++;
     if (throwAsync) {
@@ -335,5 +509,25 @@ class _RecordingAuthRepository implements AuthRepository {
     }
     _signedIn = false;
     return signOutFuture ?? Future<void>.value();
+  }
+}
+
+class _FakeDataDeletionRepository implements DataDeletionRepository {
+  _FakeDataDeletionRepository({this.shouldThrow = false});
+
+  final bool shouldThrow;
+  int deleteChildDataCalls = 0;
+  int deleteAccountDataCalls = 0;
+
+  @override
+  Future<void> deleteChildData() async {
+    deleteChildDataCalls++;
+    if (shouldThrow) throw StateError('detalhe técnico');
+  }
+
+  @override
+  Future<void> deleteAccountData() async {
+    deleteAccountDataCalls++;
+    if (shouldThrow) throw StateError('detalhe técnico');
   }
 }

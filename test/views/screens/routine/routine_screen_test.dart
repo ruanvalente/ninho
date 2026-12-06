@@ -4,12 +4,15 @@ import 'dart:ui' show CheckedState;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/routine.dart';
+import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/models/repositories/routine_repository.dart';
 import 'package:ninho/viewmodels/routine_view_model.dart';
 import 'package:ninho/views/screens/routine/routine_screen.dart';
+import 'package:ninho/views/widgets/ninho_app_shell.dart';
 
 void main() {
   testWidgets('Rotina mostra etapas, progresso e estados sem tom avaliativo',
@@ -161,6 +164,132 @@ void main() {
     expect(find.byIcon(Icons.hourglass_top_outlined), findsOneWidget);
   });
 
+  testWidgets('mostra o estado vazio ao ativar a aba após excluir os dados',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final repository = DefaultRoutineRepository(
+      now: () => DateTime(2026, 11, 27, 9),
+    );
+    await repository.save(_routine());
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+
+    await const DefaultDataDeletionRepository().deleteChildData();
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('Crie uma rotina para organizar seu dia.'), findsOneWidget);
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refresh na ativação é silencioso e mostra o conteúdo atualizado',
+      (tester) async {
+    final repository = await _makeRepository();
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+
+    await repository.save(
+      Routine(
+        name: 'Tarde calma',
+        description: '',
+        steps: const <RoutineStep>[
+          RoutineStep(
+            id: 'acordar',
+            title: 'Acordar',
+            icon: RoutineStepIcon.sunrise,
+          ),
+          RoutineStep(
+            id: 'dentes',
+            title: 'Escovar os dentes',
+            icon: RoutineStepIcon.toothbrush,
+          ),
+          RoutineStep(
+            id: 'mochila',
+            title: 'Preparar mochila',
+            icon: RoutineStepIcon.backpack,
+          ),
+        ],
+      ),
+    );
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('Tarde calma · no seu ritmo'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('recarrega ao ativar a aba depois de concluir uma etapa fora dela',
+      (tester) async {
+    final repository = await _makeRepository();
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('0 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+
+    await repository.setStepCompleted('acordar', completed: true);
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('1 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ativar a aba já ativa não re-dispara o refresh',
+      (tester) async {
+    final repository = _CountingLoadRepository();
+    await repository.save(_routine());
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+    expect(repository.loadCalls, 1);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+    expect(repository.loadCalls, 1);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(repository.loadCalls, 1);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+    expect(repository.loadCalls, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ativação sem mudança no store mantém o conteúdo exibido',
+      (tester) async {
+    final repository = await _makeRepository();
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Etapas do dia'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falha no refresh com conteúdo mantém a rotina exibida',
+      (tester) async {
+    final repository = _FailingAfterFirstLoadRepository();
+    await repository.save(_routine());
+    final viewModel = await _makeViewModel(repository);
+
+    await _pumpWithVisibility(tester, viewModel, active: false);
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+
+    await _pumpWithVisibility(tester, viewModel, active: true);
+
+    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Não foi possível carregar agora'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final size in <Size>[
     const Size(1080, 1920),
     const Size(720, 1280),
@@ -177,6 +306,26 @@ void main() {
       },
     );
   }
+}
+
+Future<void> _pumpWithVisibility(
+  WidgetTester tester,
+  RoutineViewModel viewModel, {
+  required bool active,
+}) async {
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(),
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: ShellTabVisibility(
+          active: active,
+          child: RoutineScreen(viewModel: viewModel),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpScreen(
@@ -298,4 +447,30 @@ class _SlowRepository extends InMemoryRoutineRepository {
 
   @override
   Future<RoutineSnapshot> load() => completer.future;
+}
+
+class _CountingLoadRepository extends InMemoryRoutineRepository {
+  _CountingLoadRepository() : super(now: () => DateTime(2026, 11, 27, 9));
+
+  int loadCalls = 0;
+
+  @override
+  Future<RoutineSnapshot> load() async {
+    loadCalls++;
+    return super.load();
+  }
+}
+
+class _FailingAfterFirstLoadRepository extends InMemoryRoutineRepository {
+  _FailingAfterFirstLoadRepository()
+      : super(now: () => DateTime(2026, 11, 27, 9));
+
+  bool _loadedOnce = false;
+
+  @override
+  Future<RoutineSnapshot> load() async {
+    if (_loadedOnce) throw Exception('.storage');
+    _loadedOnce = true;
+    return super.load();
+  }
 }
