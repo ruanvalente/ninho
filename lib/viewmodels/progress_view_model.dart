@@ -25,9 +25,10 @@ class ProgressViewModel extends ChangeNotifier {
 
   ProgressStatus _status = ProgressStatus.idle;
   ProgressPeriod _period = ProgressPeriod.thisWeek;
-  // The last period requested; it may run ahead of _period while its load
-  // is in flight, so _period only ever names the period of the sessions
-  // currently shown.
+
+  /// The last period requested. It may run ahead of [_period] while its
+  /// load is in flight, so [_period] only ever names the period of the
+  /// sessions currently shown.
   ProgressPeriod _requestedPeriod = ProgressPeriod.thisWeek;
   List<ActivitySession> _sessions = <ActivitySession>[];
   String? _errorMessage;
@@ -101,6 +102,8 @@ class ProgressViewModel extends ChangeNotifier {
 
   Future<void> load() => _loadFor(_requestedPeriod);
 
+  /// Loads sessions for [period] and commits it together with its sessions,
+  /// so the label and the data can never disagree.
   Future<void> _loadFor(ProgressPeriod period) async {
     final generation = ++_loadGeneration;
     final hadContent = _sessions.isNotEmpty;
@@ -114,8 +117,6 @@ class ProgressViewModel extends ChangeNotifier {
       final all = await repository.load();
       if (!_isCurrent(generation)) return;
       _sessions = _inPeriod(all, period);
-      // Commit the period together with its sessions, so the label and
-      // the data can never disagree.
       _period = period;
       _status = _sessions.isEmpty ? ProgressStatus.empty : ProgressStatus.ready;
     } catch (_) {
