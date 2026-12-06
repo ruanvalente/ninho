@@ -59,7 +59,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('Trocar perfil abre o placeholder de seleção no app',
+  testWidgets('Ver perfil abre o cadastro existente e retorna à Home adulta',
       (tester) async {
     final preferencesViewModel = SensoryPreferencesViewModel(
       repository: _FakeSensoryPreferencesRepository(),
@@ -72,7 +72,12 @@ void main() {
         startupRepository: _PendingStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
-        childProfileRepository: _FakeChildProfileRepository(),
+        childProfileRepository: _FakeChildProfileRepository(ChildProfile(
+          id: 'luna',
+          name: 'Luna',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        )),
         sensoryPreferencesViewModel: preferencesViewModel,
         guardianHomeRepository: _FakeGuardianHomeRepository(
           const GuardianHomeSummary(
@@ -105,10 +110,19 @@ void main() {
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Trocar'));
+    final profileAction = find.text('Ver perfil da criança');
+    await tester.ensureVisible(profileAction);
+    await tester.tap(profileAction);
     await tester.pumpAndSettle();
 
-    expect(find.text('Seleção de perfil'), findsOneWidget);
+    expect(find.text('Perfil da criança'), findsOneWidget);
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Completar perfil'), findsNothing);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Ver perfil da criança'), findsOneWidget);
+    expect(find.text('Olá!'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 2));
@@ -153,8 +167,12 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeChildProfileRepository implements ChildProfileRepository {
+  _FakeChildProfileRepository([this.profile]);
+
+  final ChildProfile? profile;
+
   @override
-  Future<ChildProfile?> getProfile() async => null;
+  Future<ChildProfile?> getProfile() async => profile;
 
   @override
   Future<void> saveProfile(ChildProfile profile) async {}

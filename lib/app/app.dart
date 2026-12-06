@@ -222,8 +222,6 @@ class NinhoApp extends StatelessWidget {
                 ? null
                 : () => accountStartup.mayAccessData,
           ),
-          '/selecao-perfil': (_) =>
-              const PlaceholderScreen(title: 'Seleção de perfil'),
           '/historico': (_) =>
               _HistoryRoute(repository: _activitySessionRepository),
           '/perfil-crianca': (_) =>

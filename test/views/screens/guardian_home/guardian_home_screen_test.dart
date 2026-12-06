@@ -135,12 +135,19 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Trocar perfil leva à seleção de perfil', (tester) async {
+  testWidgets('Ver perfil leva ao resumo da criança', (tester) async {
     await _pumpScreen(tester, _makeViewModel());
 
-    await _tapText(tester, 'Trocar');
+    final action = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == 'Ver perfil da criança' &&
+          widget.properties.onTap != null,
+    );
+    expect(action, findsOneWidget);
+    await _tapText(tester, 'Ver perfil da criança');
 
-    expect(find.text('Destino: Seleção de perfil'), findsOneWidget);
+    expect(find.text('Destino: Perfil da criança'), findsOneWidget);
   });
 
   testWidgets('Acesso rápido de histórico leva ao destino', (tester) async {
@@ -173,7 +180,7 @@ void main() {
       find.text('Configure o perfil da criança para começar.'),
       findsOneWidget,
     );
-    expect(find.text('Trocar'), findsNothing);
+    expect(find.text('Ver perfil da criança'), findsNothing);
     expect(find.text('Resumo de hoje'), findsOneWidget);
 
     await _tapText(tester, 'Configurar perfil');
@@ -689,8 +696,8 @@ Map<String, WidgetBuilder> _routes(GuardianHomeViewModel viewModel) {
       '/preferencias-sensoriais': 'Preferências sensoriais',
     }.entries)
       entry.key: (_) => Scaffold(body: Text('Destino: ${entry.value}')),
-    '/selecao-perfil': (_) => const Scaffold(
-          body: Text('Destino: Seleção de perfil'),
+    '/perfil-crianca': (_) => const Scaffold(
+          body: Text('Destino: Perfil da criança'),
         ),
     '/child-profile-setup': (_) => const Scaffold(
           body: Text('Destino: Configurar perfil'),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
@@ -37,13 +38,13 @@ const List<_ProfileOption> _options = <_ProfileOption>[
   _ProfileOption(
     profile: UsageProfile.child,
     title: 'Criança/adolescente',
-    description: 'Realizar atividades e acompanhar rotina.',
+    description: 'Jogar e ver minha rotina.',
     icon: Icons.auto_stories_outlined,
   ),
   _ProfileOption(
     profile: UsageProfile.guardian,
     title: 'Responsável',
-    description: 'Configurar e acompanhar.',
+    description: 'Configurar e acompanhar as atividades da criança.',
     icon: Icons.family_restroom_outlined,
   ),
   _ProfileOption(
@@ -80,14 +81,16 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
   }
 
   void _onViewModelChanged() {
-    if (!mounted ||
-        _navigated ||
-        widget.viewModel.exit == ProfileSelectionExit.none) {
-      return;
-    }
+    final selected = widget.viewModel.selectedProfile;
+    if (!mounted || _navigated || selected == null) return;
     _navigated = true;
     unawaited(
-      Navigator.of(context).pushReplacementNamed('/child-profile-setup'),
+      Navigator.of(context).pushReplacementNamed(
+        '/child-profile-setup',
+        arguments: selected == UsageProfile.guardian
+            ? ChildProfileSetupOrigin.guardianOnboarding
+            : ChildProfileSetupOrigin.onboarding,
+      ),
     );
   }
 

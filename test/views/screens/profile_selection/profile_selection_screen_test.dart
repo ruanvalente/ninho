@@ -8,8 +8,9 @@ import 'package:ninho/views/screens/profile_selection/profile_selection_screen.d
 
 const String _title = 'Como você vai usar o Ninho?';
 const String _childLabel =
-    'Criança/adolescente. Realizar atividades e acompanhar rotina.';
-const String _guardianLabel = 'Responsável. Configurar e acompanhar.';
+    'Criança/adolescente. Jogar e ver minha rotina.';
+const String _guardianLabel =
+    'Responsável. Configurar e acompanhar as atividades da criança.';
 const String _professionalLabel =
     'Profissional. Ferramentas para profissionais. Em breve.';
 
