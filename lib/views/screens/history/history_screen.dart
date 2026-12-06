@@ -54,6 +54,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (mounted) setState(() {});
   }
 
+  /// The pushed route may change the data behind this screen (a completed
+  /// activity), so reload when returning to the history. The result is not
+  /// trusted: the activity flow replaces its own route after completion
+  /// and the pushed route then pops without a result.
+  Future<void> _openActivities() async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed('/atividades');
+    if (mounted) widget.viewModel.load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -92,7 +102,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             message: 'Quando terminar uma atividade, ela aparece aqui.',
             actionLabel: 'Explorar atividades',
             actionIcon: Icons.grid_view_outlined,
-            onAction: () => Navigator.of(context).pushNamed('/atividades'),
+            onAction: _openActivities,
           ),
         );
       case HistoryStatus.ready:

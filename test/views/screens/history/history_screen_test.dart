@@ -86,6 +86,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('recarrega ao voltar do catálogo após concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await _pumpScreen(tester, repository, activitiesRoute: true);
+
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsOneWidget,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('Sexta-feira, 27 de novembro'), findsOneWidget);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('voltar do catálogo sem concluir mantém o estado vazio',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      InMemoryActivitySessionRepository(),
+      activitiesRoute: true,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    await _tap(tester, find.text('Voltar'));
+
+    expect(
+      find.text('Você ainda não realizou nenhuma atividade.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Falha de carregamento mostra erro e permite tentar de novo',
       (tester) async {
     final repository = _FailingRepository();
@@ -215,8 +257,25 @@ Future<void> _pumpScreen(
         routes: <String, WidgetBuilder>{
           '/historico': (_) => HistoryScreen(viewModel: viewModel),
           if (activitiesRoute)
-            '/atividades': (_) => const Scaffold(
-                  body: Text('Destino: Atividades'),
+            '/atividades': (context) => Scaffold(
+                  body: Column(
+                    children: [
+                      const Text('Destino: Atividades'),
+                      TextButton(
+                        onPressed: () async {
+                          await repository.save(_session());
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: const Text('Concluir atividade'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Voltar'),
+                      ),
+                    ],
+                  ),
                 ),
         },
       ),

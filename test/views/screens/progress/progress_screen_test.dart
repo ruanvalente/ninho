@@ -141,6 +141,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('recarrega ao voltar do catálogo após concluir uma atividade',
+      (tester) async {
+    final repository = InMemoryActivitySessionRepository();
+    await _pumpScreen(
+      tester,
+      repository,
+      ShellProfile.child,
+      activitiesRoute: true,
+    );
+
+    expect(find.text('Nada por aqui ainda.'), findsOneWidget);
+
+    await _tap(tester, find.text('Explorar atividades'));
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+
+    await _tap(tester, find.text('Concluir atividade'));
+
+    expect(find.text('Seu progresso'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
+    expect(find.text('1 de 7 dias com atividades esta semana'),
+        findsOneWidget);
+    expect(find.text('Esta semana'), findsOneWidget);
+    expect(find.text('Nada por aqui ainda.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('voltar do catálogo sem concluir mantém o estado vazio',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      InMemoryActivitySessionRepository(),
+      ShellProfile.child,
+      activitiesRoute: true,
+    );
+
+    await _tap(tester, find.text('Explorar atividades'));
+    await _tap(tester, find.text('Voltar'));
+
+    expect(find.text('Nada por aqui ainda.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Falha de carregamento mostra erro e permite tentar de novo',
       (tester) async {
     final repository = _FailingRepository();
@@ -277,6 +319,7 @@ Future<void> _pumpScreen(
   ShellProfile profile, {
   MediaQueryData? mediaQuery,
   bool historyRoute = false,
+  bool activitiesRoute = false,
   bool settle = true,
 }) async {
   final viewModel = ProgressViewModel(
@@ -297,6 +340,27 @@ Future<void> _pumpScreen(
           if (historyRoute)
             '/historico': (_) => const Scaffold(
                   body: Text('Destino: Histórico'),
+                ),
+          if (activitiesRoute)
+            '/atividades': (context) => Scaffold(
+                  body: Column(
+                    children: [
+                      const Text('Destino: Atividades'),
+                      TextButton(
+                        onPressed: () async {
+                          await repository.save(_session());
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: const Text('Concluir atividade'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Voltar'),
+                      ),
+                    ],
+                  ),
                 ),
         },
       ),

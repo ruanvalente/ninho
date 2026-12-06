@@ -10,7 +10,7 @@ Ninho é um aplicativo Flutter para apoiar a rotina visual de crianças e acompa
 - Persistência: `shared_preferences` para flags, perfil mínimo, preferências sensoriais e rotina; Firebase Auth para autenticação; `cloud_firestore` fica isolado em datasource com regras travadas.
 - Firebase configurado no console: providers E-mail/Senha e Google habilitados, Firestore criado em `southamerica-east1` com regras travadas publicadas, SHA-1 de debug registrado e `GoogleService-Info.plist` com `CLIENT_ID`/`REVERSED_CLIENT_ID`. Resta só a validação manual com conta real ([#40](https://github.com/ruanvalente/ninho/issues/40)).
 - O app Windows (`1:383597654851:web:0dd7594bea4e7da81bf5f6`) foi registrado por engano no `flutterfire configure` e é mantido no console Firebase; a decisão de remover ou manter está pendente do owner (achado NINHO-21). `firebase.json` cobre android/ios/web e não referencia esse app.
-- Testes: 612 testes unitários e de widget; rodam em `flutter test` e na CI de todo PR para `develop`.
+- Testes: 616 testes unitários e de widget; rodam em `flutter test` e na CI de todo PR para `develop`.
 
 ## Andamento
 
@@ -56,7 +56,7 @@ flutter run
 | --- | --- |
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
-| `flutter test` | Executa os testes unitários e de widget (612 testes na v0.3.0). |
+| `flutter test` | Executa os testes unitários e de widget (616 testes na v0.3.0). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 

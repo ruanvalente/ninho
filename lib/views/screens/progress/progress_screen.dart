@@ -63,6 +63,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (mounted) setState(() {});
   }
 
+  /// The pushed route may change the data behind this screen (a completed
+  /// activity), so reload when returning to the progress. The result is not
+  /// trusted: the activity flow replaces its own route after completion
+  /// and the pushed route then pops without a result.
+  Future<void> _openActivities() async {
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed('/atividades');
+    if (mounted) widget.viewModel.load();
+  }
+
   bool get _isGuardian => widget.profile == ShellProfile.guardian;
 
   String get _periodLabel =>
@@ -110,7 +120,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 'Quando terminar uma atividade, seu progresso aparece aqui.',
             actionLabel: 'Explorar atividades',
             actionIcon: Icons.grid_view_outlined,
-            onAction: () => Navigator.of(context).pushNamed('/atividades'),
+            onAction: _openActivities,
           ),
         );
       case ProgressStatus.ready:
