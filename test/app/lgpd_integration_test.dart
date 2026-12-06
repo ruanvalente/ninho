@@ -6,15 +6,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ninho/app/app.dart';
+import 'package:ninho/models/entities/activity_session.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/consent_record.dart';
 import 'package:ninho/models/entities/sensory_preferences.dart';
+import 'package:ninho/models/repositories/account_cleanup_store.dart';
+import 'package:ninho/models/repositories/activity_repository.dart';
+import 'package:ninho/models/repositories/activity_session_repository.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/consent_repository.dart';
+import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
 import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/models/repositories/startup_repository.dart';
+import 'package:ninho/viewmodels/profile_view_model.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 
 void main() {
@@ -111,6 +117,7 @@ void main() {
         'onboarding_completed': true,
         'sensory_preferences': '{"sounds":true}',
       });
+      await _seedActivitySession();
       final authRepository = _RecordingAuthRepository(signedIn: true);
       final preferencesViewModel = SensoryPreferencesViewModel(
         repository: _FakeSensoryPreferencesRepository(),
@@ -118,15 +125,15 @@ void main() {
       addTearDown(preferencesViewModel.dispose);
       await preferencesViewModel.load();
 
-      await tester.pumpWidget(
-        NinhoApp(
-          startupRepository: _PendingStartupRepository(),
-          authRepository: authRepository,
-          onboardingRepository: _FakeOnboardingRepository(),
-          childProfileRepository: _FakeChildProfileRepository(),
-          sensoryPreferencesViewModel: preferencesViewModel,
-        ),
+      NinhoApp buildApp(StartupRepository startupRepository) => NinhoApp(
+        startupRepository: startupRepository,
+        authRepository: authRepository,
+        onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: preferencesViewModel,
       );
+
+      await tester.pumpWidget(buildApp(_PendingStartupRepository()));
       await tester.pump(const Duration(milliseconds: 1));
 
       final navigator =
@@ -156,14 +163,45 @@ void main() {
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getString('child_profile'), isNull);
       expect(preferences.getString('routine'), isNull);
+      expect(preferences.getString('activity_sessions'), '[]');
       // Excluir só os dados da criança não remove consentimento nem conta.
       expect(preferences.getString('consent_record'), isNotNull);
       expect(preferences.getBool('onboarding_completed'), isTrue);
       expect(authRepository.isSignedIn, isTrue);
+      expect(preferences.getString('sensory_preferences'), isNotNull);
 
       await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
 
+      await tester.pumpWidget(const SizedBox.shrink());
+      await preferences.reload();
+      await tester.pumpWidget(
+        buildApp(DefaultStartupRepository(authRepository: authRepository)),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      final reopenedNavigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+
+      reopenedNavigator.pushNamed('/historico');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Você ainda não realizou nenhuma atividade.'),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Progresso'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Quando terminar uma atividade, seu progresso aparece aqui.'),
+        findsOneWidget,
+      );
+
+      await _seedActivitySession();
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir conta').last);
@@ -176,9 +214,108 @@ void main() {
       expect(preferences.getString('consent_record'), isNull);
       expect(preferences.getBool('onboarding_completed'), isNull);
       expect(preferences.getString('sensory_preferences'), isNotNull);
-      expect(navigator.canPop(), isFalse);
+      expect(preferences.getString('activity_sessions'), '[]');
+      expect(reopenedNavigator.canPop(), isFalse);
       expect(tester.takeException(), isNull);
     },
+  );
+
+  testWidgets(
+    'Falha parcial fica visível e a limpeza pode ser retomada após reabrir',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'consent_record': '{}',
+        'onboarding_completed': true,
+        'sensory_preferences': '{"sounds":true}',
+      });
+      await _seedActivitySession();
+      final preferences = await SharedPreferences.getInstance();
+      final seededHistory = preferences.getString('activity_sessions');
+      expect(seededHistory, isNotNull);
+      final authRepository = _RecordingAuthRepository(signedIn: true);
+      final deletionRepository = _ToggleableDataDeletionRepository();
+      const cleanupStore = SharedPreferencesAccountCleanupStore();
+      final preferencesViewModel = SensoryPreferencesViewModel(
+        repository: _FakeSensoryPreferencesRepository(),
+      );
+      addTearDown(preferencesViewModel.dispose);
+      await preferencesViewModel.load();
+
+      NinhoApp buildApp(StartupRepository startupRepository) => NinhoApp(
+        startupRepository: startupRepository,
+        authRepository: authRepository,
+        onboardingRepository: _FakeOnboardingRepository(),
+        childProfileRepository: _FakeChildProfileRepository(),
+        sensoryPreferencesViewModel: preferencesViewModel,
+        dataDeletionRepository: deletionRepository,
+        accountCleanupStore: cleanupStore,
+      );
+
+      await tester.pumpWidget(buildApp(_PendingStartupRepository()));
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.pushNamed('/home');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir conta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir conta').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(ProfileViewModel.cleanupPendingMessage), findsOneWidget);
+      expect(find.text('Conta excluída.'), findsNothing);
+      expect(find.text('Concluir limpeza'), findsOneWidget);
+      expect(find.text('Voltar'), findsNothing);
+      expect(authRepository.deleteAccountCalls, 1);
+      expect(authRepository.isSignedIn, isFalse);
+      expect(deletionRepository.calls, 1);
+      expect(await cleanupStore.isPending(), isTrue);
+      expect(preferences.getString('activity_sessions'), seededHistory);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await preferences.reload();
+      await tester.pumpWidget(
+        buildApp(DefaultStartupRepository(
+          authRepository: authRepository,
+          accountCleanupStore: cleanupStore,
+        )),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Limpeza pendente'), findsOneWidget);
+      expect(find.text('Que bom ter você de volta.'), findsNothing);
+
+      deletionRepository.fail = false;
+      await tester.tap(find.text('Concluir limpeza'));
+      await tester.pumpAndSettle();
+
+      expect(authRepository.deleteAccountCalls, 1);
+      expect(deletionRepository.calls, 2);
+      expect(await cleanupStore.isPending(), isFalse);
+      expect(preferences.getString('activity_sessions'), '[]');
+      expect(preferences.getString('consent_record'), isNull);
+      expect(preferences.getBool('onboarding_completed'), isNull);
+      expect(preferences.getString('sensory_preferences'), isNotNull);
+      expect(find.text('Que bom ter você de volta.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+
+Future<void> _seedActivitySession() async {
+  final activity = demoActivities.firstWhere((activity) => activity.id == 'pares');
+  final finishedAt = DateTime.now();
+  await const DefaultActivitySessionRepository().save(
+    ActivitySession(
+      activity: activity,
+      startedAt: finishedAt.subtract(const Duration(minutes: 2)),
+      finishedAt: finishedAt,
+      completedSteps: 1,
+      totalSteps: 1,
+    ),
   );
 }
 
@@ -259,4 +396,20 @@ class _FakeChildProfileRepository implements ChildProfileRepository {
 
   @override
   Future<void> clearProfile() async {}
+}
+
+class _ToggleableDataDeletionRepository implements DataDeletionRepository {
+  bool fail = true;
+  int calls = 0;
+
+  @override
+  Future<void> deleteChildData() =>
+      const DefaultDataDeletionRepository().deleteChildData();
+
+  @override
+  Future<void> deleteAccountData() async {
+    calls++;
+    if (fail) throw StateError('Simulated storage failure');
+    await const DefaultDataDeletionRepository().deleteAccountData();
+  }
 }

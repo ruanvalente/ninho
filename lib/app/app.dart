@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/legal_documents.dart';
 import '../models/repositories/activity_repository.dart';
+import '../models/repositories/account_cleanup_store.dart';
 import '../models/repositories/activity_session_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/child_profile_repository.dart';
@@ -75,6 +76,7 @@ class NinhoApp extends StatelessWidget {
     RoutineRepository? routineRepository,
     ConsentRepository? consentRepository,
     DataDeletionRepository? dataDeletionRepository,
+    AccountCleanupStore? accountCleanupStore,
   }) {
     final resolvedRoutineRepository =
         routineRepository ?? const DefaultRoutineRepository();
@@ -108,7 +110,11 @@ class NinhoApp extends StatelessWidget {
       routineRepo: resolvedRoutineRepository,
       consentRepo: consentRepository ?? const DefaultConsentRepository(),
       dataDeletionRepo:
-          dataDeletionRepository ?? const DefaultDataDeletionRepository(),
+          dataDeletionRepository ??
+          DefaultDataDeletionRepository(
+            activitySessionRepository: resolvedSessionRepository,
+          ),
+      accountCleanupStore: accountCleanupStore,
     );
   }
 
@@ -127,6 +133,7 @@ class NinhoApp extends StatelessWidget {
     required RoutineRepository routineRepo,
     required ConsentRepository consentRepo,
     required DataDeletionRepository dataDeletionRepo,
+    required this.accountCleanupStore,
   }) : _routineRepository = routineRepo,
        _activitySessionRepository = sessionRepo,
        _homeRepository = homeRepo,
@@ -147,6 +154,7 @@ class NinhoApp extends StatelessWidget {
   final RoutineRepository _routineRepository;
   final ConsentRepository _consentRepository;
   final DataDeletionRepository _dataDeletionRepository;
+  final AccountCleanupStore? accountCleanupStore;
 
   @override
   Widget build(BuildContext context) {
@@ -174,6 +182,7 @@ class NinhoApp extends StatelessWidget {
           '/perfil': (_) => _ProfileRoute(
             authRepository: authRepository,
             dataDeletionRepository: _dataDeletionRepository,
+            accountCleanupStore: accountCleanupStore,
           ),
           '/selecao-perfil': (_) =>
               const PlaceholderScreen(title: 'Seleção de perfil'),
@@ -238,6 +247,23 @@ class NinhoApp extends StatelessWidget {
                   startupRepository: startupRepository,
                 ),
               ),
+              '/limpeza-pendente': (context) {
+                final request = ModalRoute.of(context)?.settings.arguments;
+                // A direct link must not offer unverified account cleanup.
+                if (request != StartupDestination.accountCleanup) {
+                  return SplashScreen(
+                    viewModel: SplashViewModel(
+                      startupRepository: startupRepository,
+                    ),
+                  );
+                }
+                return _ProfileRoute(
+                  authRepository: authRepository,
+                  dataDeletionRepository: _dataDeletionRepository,
+                  accountCleanupStore: accountCleanupStore,
+                  resumeAccountCleanup: true,
+                );
+              },
               '/onboarding': (_) => OnboardingScreen(
                 viewModel: OnboardingViewModel(
                   repository: onboardingRepository,
@@ -330,10 +356,14 @@ class _ProfileRoute extends StatefulWidget {
   const _ProfileRoute({
     required this.authRepository,
     required this.dataDeletionRepository,
+    required this.accountCleanupStore,
+    this.resumeAccountCleanup = false,
   });
 
   final AuthRepository authRepository;
   final DataDeletionRepository dataDeletionRepository;
+  final AccountCleanupStore? accountCleanupStore;
+  final bool resumeAccountCleanup;
 
   @override
   State<_ProfileRoute> createState() => _ProfileRouteState();
@@ -345,6 +375,8 @@ class _ProfileRouteState extends State<_ProfileRoute> {
   late final ProfileViewModel _viewModel = ProfileViewModel(
     authRepository: widget.authRepository,
     dataDeletionRepository: widget.dataDeletionRepository,
+    accountCleanupStore: widget.accountCleanupStore,
+    resumeAccountCleanup: widget.resumeAccountCleanup,
   );
   bool _navigated = false;
 
@@ -387,7 +419,9 @@ class _ProfileRouteState extends State<_ProfileRoute> {
   }
 
   @override
-  Widget build(BuildContext context) => ProfileScreen(viewModel: _viewModel);
+  Widget build(BuildContext context) => widget.resumeAccountCleanup
+      ? AccountCleanupScreen(viewModel: _viewModel)
+      : ProfileScreen(viewModel: _viewModel);
 }
 
 /// Same lifetime guarantee for one activity execution.

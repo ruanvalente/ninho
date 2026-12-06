@@ -48,9 +48,10 @@ class SharedPreferencesActivitySessionLocalDataSource
   @override
   Future<void> write(List<ActivitySession> sessions) async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(
+    final saved = await preferences.setString(
       sessionsKey,
       jsonEncode(sessions.map((session) => session.toJson()).toList()),
     );
+    if (!saved) throw StateError('Could not persist activity sessions');
   }
 }

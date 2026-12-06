@@ -32,6 +32,8 @@ class SharedPreferencesOnboardingLocalDataSource
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_completionKey);
+    if (!await preferences.remove(_completionKey)) {
+      throw StateError('Could not clear local onboarding');
+    }
   }
 }

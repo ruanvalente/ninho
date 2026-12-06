@@ -5,6 +5,7 @@ import 'app/app.dart';
 import 'firebase_options.dart';
 import 'models/datasources/firebase_auth_data_source.dart';
 import 'models/datasources/firestore_data_source.dart';
+import 'models/repositories/account_cleanup_store.dart';
 import 'models/repositories/child_profile_repository.dart';
 import 'models/repositories/firebase_auth_repository.dart';
 import 'models/repositories/onboarding_repository.dart';
@@ -25,11 +26,14 @@ Future<void> main() async {
   );
   await sensoryPreferencesViewModel.load();
 
+  const accountCleanupStore = SharedPreferencesAccountCleanupStore();
   runApp(
     NinhoApp(
       startupRepository: DefaultStartupRepository(
         authRepository: authRepository,
+        accountCleanupStore: accountCleanupStore,
       ),
+      accountCleanupStore: accountCleanupStore,
       authRepository: authRepository,
       onboardingRepository: DefaultOnboardingRepository(),
       childProfileRepository: DefaultChildProfileRepository(),

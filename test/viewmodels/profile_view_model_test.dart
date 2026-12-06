@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ninho/models/repositories/account_cleanup_store.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/models/repositories/data_deletion_repository.dart';
 import 'package:ninho/viewmodels/profile_view_model.dart';
@@ -226,15 +227,51 @@ void main() {
     expect(deletionRepository.deleteAccountDataCalls, 1);
   });
 
+  test('falha local é parcial e retry não exclui a conta remota novamente',
+      () async {
+    final authRepository = _RecordingAuthRepository(signedIn: true);
+    final deletionRepository = _FakeDataDeletionRepository(shouldThrow: true);
+    final cleanupStore = _FakeAccountCleanupStore();
+    final viewModel = ProfileViewModel(
+      authRepository: authRepository,
+      dataDeletionRepository: deletionRepository,
+      accountCleanupStore: cleanupStore,
+    );
+    addTearDown(viewModel.dispose);
+
+    await viewModel.deleteAccount();
+
+    expect(viewModel.status, ProfileStatus.cleanupPending);
+    expect(viewModel.isSuccess, isFalse);
+    expect(viewModel.failureMessage, contains('A conta foi excluída'));
+    expect(await cleanupStore.isPending(), isTrue);
+    expect(authRepository.isSignedIn, isFalse);
+
+    viewModel.resetAction();
+    await viewModel.deleteAccount();
+    expect(viewModel.status, ProfileStatus.cleanupPending);
+    expect(deletionRepository.deleteAccountDataCalls, 1);
+
+    deletionRepository.shouldThrow = false;
+    await viewModel.retryAccountCleanup();
+
+    expect(authRepository.deleteAccountCalls, 1);
+    expect(deletionRepository.deleteAccountDataCalls, 2);
+    expect(viewModel.status, ProfileStatus.success);
+    expect(await cleanupStore.isPending(), isFalse);
+  });
+
   test('falha na exclusão remota não apaga dados locais', () async {
     final authRepository = _RecordingAuthRepository(
       signedIn: true,
       deleteAccountOutcome: DeleteAccountOutcome.unavailable,
     );
     final deletionRepository = _FakeDataDeletionRepository();
+    final cleanupStore = _FakeAccountCleanupStore();
     final viewModel = ProfileViewModel(
       authRepository: authRepository,
       dataDeletionRepository: deletionRepository,
+      accountCleanupStore: cleanupStore,
     );
     addTearDown(viewModel.dispose);
 
@@ -247,6 +284,7 @@ void main() {
     );
     expect(deletionRepository.deleteAccountDataCalls, 0);
     expect(authRepository.isSignedIn, isTrue);
+    expect(await cleanupStore.isPending(), isFalse);
   });
 
   test('login recente exigido vira mensagem pedindo novo login', () async {
@@ -378,7 +416,7 @@ class _RecordingAuthRepository implements AuthRepository {
 class _FakeDataDeletionRepository implements DataDeletionRepository {
   _FakeDataDeletionRepository({this.shouldThrow = false});
 
-  final bool shouldThrow;
+  bool shouldThrow;
   int deleteChildDataCalls = 0;
   int deleteAccountDataCalls = 0;
 
@@ -392,5 +430,22 @@ class _FakeDataDeletionRepository implements DataDeletionRepository {
   Future<void> deleteAccountData() async {
     deleteAccountDataCalls++;
     if (shouldThrow) throw StateError('detalhe técnico');
+  }
+}
+
+class _FakeAccountCleanupStore implements AccountCleanupStore {
+  bool _pending = false;
+
+  @override
+  Future<bool> isPending() async => _pending;
+
+  @override
+  Future<void> markPending() async {
+    _pending = true;
+  }
+
+  @override
+  Future<void> clearPending() async {
+    _pending = false;
   }
 }

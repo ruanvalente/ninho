@@ -57,7 +57,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         viewModel: widget.viewModel,
         title: 'Excluir dados da criança?',
         description:
-            'O perfil e a rotina da criança serão excluídos deste aparelho. '
+            'O perfil, a rotina e o histórico de atividades da criança serão '
+            'excluídos deste aparelho. '
             'Sua conta e sua sessão continuam.',
         confirmLabel: 'Excluir dados',
         processingLabel: 'Excluindo dados...',
@@ -447,7 +448,8 @@ class _DeletionConfirmationDialogState
     super.dispose();
   }
 
-  bool get _canCancel => !widget.viewModel.isProcessing;
+  bool get _canCancel =>
+      !widget.viewModel.isProcessing && !widget.viewModel.isCleanupPending;
 
   void _cancel() {
     if (!_canCancel) return;
@@ -466,6 +468,7 @@ class _DeletionConfirmationDialogState
         final isProcessing = viewModel.isProcessing;
         final isFailure = viewModel.isFailure;
         final isSuccess = viewModel.isSuccess;
+        final isCleanupPending = viewModel.isCleanupPending;
         final canSubmit = viewModel.canSubmit;
 
         return PopScope<void>(
@@ -539,24 +542,29 @@ class _DeletionConfirmationDialogState
                                       focusNode: _retryFocusNode,
                                       borderRadius: AppRadius.md,
                                       child: NinhoButton(
-                                        label: 'Tentar novamente',
+                                        label: isCleanupPending
+                                            ? 'Concluir limpeza'
+                                            : 'Tentar novamente',
                                         focusNode: _retryFocusNode,
                                         autofocus: true,
-                                        onPressed: canSubmit
-                                            ? () => widget.onConfirm()
+                                        onPressed: isCleanupPending
+                                            ? viewModel.retryAccountCleanup
+                                            : canSubmit
+                                            ? widget.onConfirm
                                             : null,
                                       ),
                                     ),
-                                    NinhoFocusRing(
-                                      focusNode: _backFocusNode,
-                                      borderRadius: AppRadius.md,
-                                      child: NinhoButton(
-                                        label: 'Voltar',
-                                        variant: NinhoButtonVariant.secondary,
+                                    if (!isCleanupPending)
+                                      NinhoFocusRing(
                                         focusNode: _backFocusNode,
-                                        onPressed: _canCancel ? _cancel : null,
+                                        borderRadius: AppRadius.md,
+                                        child: NinhoButton(
+                                          label: 'Voltar',
+                                          variant: NinhoButtonVariant.secondary,
+                                          focusNode: _backFocusNode,
+                                          onPressed: _canCancel ? _cancel : null,
+                                        ),
                                       ),
-                                    ),
                                   ] else if (isSuccess) ...[
                                     NinhoFocusRing(
                                       focusNode: _backFocusNode,
@@ -590,7 +598,9 @@ class _DeletionConfirmationDialogState
                                             : null,
                                         child: NinhoButton(
                                           label: isProcessing
-                                              ? widget.processingLabel
+                                              ? (viewModel.isRetryingCleanup
+                                                    ? 'Concluindo limpeza...'
+                                                    : widget.processingLabel)
                                               : widget.confirmLabel,
                                           focusNode: _confirmFocusNode,
                                           onPressed: canSubmit
@@ -614,6 +624,60 @@ class _DeletionConfirmationDialogState
           ),
         );
       },
+    );
+  }
+}
+
+class AccountCleanupScreen extends StatelessWidget {
+  const AccountCleanupScreen({super.key, required this.viewModel});
+
+  final ProfileViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<void>(
+      canPop: false,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Limpeza pendente')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                child: NinhoCard(
+                  child: ListenableBuilder(
+                    listenable: viewModel,
+                    builder: (context, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            viewModel.isSuccess
+                                ? viewModel.successMessage
+                                : viewModel.isProcessing
+                                ? 'Removendo os dados deste aparelho...'
+                                : ProfileViewModel.cleanupPendingMessage,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        NinhoButton(
+                          label: 'Concluir limpeza',
+                          autofocus: true,
+                          onPressed: viewModel.isCleanupPending
+                              ? viewModel.retryAccountCleanup
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

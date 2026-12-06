@@ -317,7 +317,7 @@ void main() {
 
     expect(find.text('Excluir dados da criança?'), findsOneWidget);
     expect(
-      find.textContaining('perfil e a rotina da criança serão excluídos'),
+      find.textContaining('histórico de atividades da criança'),
       findsOneWidget,
     );
     expect(find.text('Cancelar'), findsOneWidget);

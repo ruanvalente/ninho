@@ -44,6 +44,8 @@ class SharedPreferencesConsentLocalDataSource
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_consentKey);
+    if (!await preferences.remove(_consentKey)) {
+      throw StateError('Could not clear local consent');
+    }
   }
 }

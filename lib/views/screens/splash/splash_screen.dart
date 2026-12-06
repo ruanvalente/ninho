@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/ninho_button.dart';
 import '../../../models/repositories/startup_repository.dart';
 import '../../../viewmodels/splash_view_model.dart';
 
@@ -20,8 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      widget.viewModel.initialize(reduceMotion: reduceMotion);
+      if (mounted) _initialize();
     });
   }
 
@@ -29,6 +29,11 @@ class _SplashScreenState extends State<SplashScreen> {
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
     super.dispose();
+  }
+
+  void _initialize() {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    widget.viewModel.initialize(reduceMotion: reduceMotion);
   }
 
   void _onViewModelChanged() {
@@ -39,8 +44,14 @@ class _SplashScreenState extends State<SplashScreen> {
       StartupDestination.onboarding => '/onboarding',
       StartupDestination.login => '/login',
       StartupDestination.home => '/home',
+      StartupDestination.accountCleanup => '/limpeza-pendente',
     };
-    Navigator.of(context).pushReplacementNamed(route);
+    Navigator.of(context).pushReplacementNamed(
+      route,
+      arguments: destination == StartupDestination.accountCleanup
+          ? destination
+          : null,
+    );
   }
 
   @override
@@ -94,16 +105,37 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                   ),
                 ),
-                Semantics(
-                  label: 'Carregando',
-                  child: SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: theme.colorScheme.primaryContainer,
-                    ),
-                  ),
+                ListenableBuilder(
+                  listenable: widget.viewModel,
+                  builder: (context, _) => widget.viewModel.hasFailed
+                      ? Column(
+                          children: [
+                            Semantics(
+                              liveRegion: true,
+                              child: const Text(
+                                'Não foi possível iniciar o aplicativo. '
+                                'Tente novamente.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            NinhoButton(
+                              label: 'Tentar novamente',
+                              onPressed: _initialize,
+                            ),
+                          ],
+                        )
+                      : Semantics(
+                          label: 'Carregando',
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: theme.colorScheme.primaryContainer,
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 16),
               ],
