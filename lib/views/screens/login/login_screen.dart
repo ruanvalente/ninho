@@ -62,6 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
+        centerTitle: true,
         title: const Text('Entrar'),
       ),
       body: SafeArea(
