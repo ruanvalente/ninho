@@ -48,9 +48,14 @@ const List<_OnboardingContent> _steps = <_OnboardingContent>[
 ];
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.viewModel});
+  const OnboardingScreen({
+    super.key,
+    required this.viewModel,
+    this.signedIn = false,
+  });
 
   final OnboardingViewModel viewModel;
+  final bool signedIn;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -231,9 +236,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if (viewModel.isLastStep) ...[
           const SizedBox(height: AppSpacing.sm),
           NinhoButton(
-            label: 'Já tenho uma conta',
+            label: widget.signedIn ? 'Pular introdução' : 'Já tenho uma conta',
             variant: NinhoButtonVariant.ghost,
-            onPressed: canAct ? viewModel.skipToLogin : null,
+            onPressed: canAct
+                ? (widget.signedIn ? viewModel.skipIntroduction : viewModel.skipToLogin)
+                : null,
           ),
         ],
         if (viewModel.status == OnboardingStatus.failure) ...[

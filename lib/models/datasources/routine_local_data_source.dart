@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../entities/routine.dart';
+import 'account_storage_scope.dart';
 
 /// Local source for the single routine and its completion for one day.
 abstract class RoutineLocalDataSource {
@@ -19,14 +20,18 @@ abstract class RoutineLocalDataSource {
 
 /// Stores one small JSON object with non-clinical routine data (ADR-0002).
 class SharedPreferencesRoutineLocalDataSource implements RoutineLocalDataSource {
-  const SharedPreferencesRoutineLocalDataSource();
+  const SharedPreferencesRoutineLocalDataSource({this.scope});
+
+  final AccountStorageScope? scope;
 
   static const String _routineKey = 'routine';
+
+  String get _key => scope?.key(_routineKey) ?? _routineKey;
 
   @override
   Future<({Routine? routine, RoutineDayProgress? dayProgress})> read() async {
     final preferences = await SharedPreferences.getInstance();
-    final raw = preferences.getString(_routineKey);
+    final raw = preferences.getString(_key);
     if (raw == null || raw.isEmpty) return _empty;
 
     try {
@@ -54,7 +59,7 @@ class SharedPreferencesRoutineLocalDataSource implements RoutineLocalDataSource 
   }) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
-      _routineKey,
+      _key,
       jsonEncode(<String, dynamic>{
         'routine': routine?.toJson(),
         'dayProgress': dayProgress.toJson(),
@@ -65,7 +70,7 @@ class SharedPreferencesRoutineLocalDataSource implements RoutineLocalDataSource 
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    if (!await preferences.remove(_routineKey)) {
+    if (!await preferences.remove(_key)) {
       throw StateError('Could not clear local routine');
     }
   }

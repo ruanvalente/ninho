@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:ninho/app/account_scoped_ninho_app.dart';
+import 'package:ninho/models/datasources/account_storage_scope.dart';
+import 'package:ninho/models/entities/child_profile.dart';
+import 'package:ninho/models/entities/consent_record.dart';
+import 'package:ninho/models/legal_documents.dart';
+import 'package:ninho/models/repositories/auth_repository.dart';
+import 'package:ninho/models/repositories/local_account_repositories.dart';
+import 'package:ninho/models/repositories/scoped_account_cleanup_store.dart';
+import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
+import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
+
+void main() {
+  testWidgets(
+    'Google exige aceite no primeiro acesso e não usa aceite legado',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'consent_record': '{"termsVersion":"1.0","privacyVersion":"1.0","acceptedAt":"2026-12-01T00:00:00Z"}',
+      });
+      final auth = _Accounts();
+      addTearDown(auth.changes.close);
+      final app = _app(auth, tester);
+      await tester.pumpWidget(app);
+      await _settleStartup(tester);
+
+      await tester.tap(find.text('Entrar com Google'));
+      await tester.pump();
+      await _settleStartup(tester);
+
+      expect(find.text('Antes de continuar'), findsOneWidget);
+      expect(find.text('Um espaço para aprender no seu ritmo'), findsNothing);
+      expect(await _data('google').consent.getConsent(), isNull);
+
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pump();
+      await tester.tap(find.text('Aceitar e continuar'));
+      await tester.pump();
+      await _settleStartup(tester);
+
+      expect(find.text('Antes de continuar'), findsNothing);
+      expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+      expect(await _data('google').consent.getConsent(), isNotNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(app);
+      await _settleStartup(tester);
+      expect(find.text('Antes de continuar'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('sessão retomada com aceite antigo não chega à Home', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()..id = 'email';
+    addTearDown(auth.changes.close);
+    final b = _data('email');
+    await b.consent.recordConsent(
+      ConsentRecord(
+        termsVersion: 'antiga',
+        privacyVersion: 'antiga',
+        acceptedAt: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    await b.onboarding.markCompleted();
+
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    expect(find.text('Antes de continuar'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.text('Sair da conta'));
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(find.text('Que bom ter você de volta.'), findsOneWidget);
+    expect((await b.consent.getConsent())?.termsVersion, 'antiga');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cadastro por e-mail registra aceite no UID criado', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts();
+    addTearDown(auth.changes.close);
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    await tester.tap(find.text('Criar conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vamos começar com o básico.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Ana');
+    await tester.enterText(find.byType(TextField).at(1), 'ana@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'senhaSegura123');
+    await tester.enterText(find.byType(TextField).at(3), 'senhaSegura123');
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    final submit = find.widgetWithText(FilledButton, 'Criar conta');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pump();
+    await _settleStartup(tester);
+
+    expect(auth.id, 'email');
+    expect(await _data('email').consent.getConsent(), isNotNull);
+    expect(await _data('other').consent.getConsent(), isNull);
+    expect(find.text('Antes de continuar'), findsNothing);
+    expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('troca descarta a Home antiga e voltar recupera o mesmo perfil', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()..id = 'google';
+    addTearDown(auth.changes.close);
+    await _seedHome('google', 'Luna A');
+    await _seedHome('email', 'Bia B');
+
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    expect(find.textContaining(', Luna A 👋'), findsOneWidget);
+    expect(find.textContaining('Bia B'), findsNothing);
+
+    auth.setAccount('email');
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(find.textContaining(', Bia B 👋'), findsOneWidget);
+    expect(find.textContaining('Luna A'), findsNothing);
+
+    auth.setAccount('google');
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(find.textContaining(', Luna A 👋'), findsOneWidget);
+    expect(find.textContaining('Bia B'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ao reabrir, limpeza pendente de A não remove perfil de B', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()..id = 'email';
+    addTearDown(auth.changes.close);
+    await _seedHome('google', 'Luna A');
+    await _seedHome('email', 'Bia B');
+    await const ScopedAccountCleanupStore('google').markPending();
+
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    expect(find.text('Limpeza pendente'), findsOneWidget);
+    expect(find.textContaining('Bia B'), findsNothing);
+
+    await tester.tap(find.text('Concluir limpeza'));
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(await _data('google').childProfile.getProfile(), isNull);
+    expect((await _data('email').childProfile.getProfile())?.name, 'Bia B');
+    expect(await ScopedAccountCleanupStore.pendingAccountId(), isNull);
+    expect(auth.id, 'email');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+LocalAccountRepositories _data(String id) =>
+    LocalAccountRepositories(AccountStorageScope(id));
+
+AccountScopedNinhoApp _app(_Accounts auth, WidgetTester tester) {
+  final sensory = SensoryPreferencesViewModel(
+    repository: const DefaultSensoryPreferencesRepository(),
+  );
+  addTearDown(sensory.dispose);
+  return AccountScopedNinhoApp(
+    authRepository: auth,
+    currentAccountId: () => auth.id,
+    accountChanges: auth.changes.stream,
+    sensoryPreferencesViewModel: sensory,
+  );
+}
+
+Future<void> _seedHome(String id, String name) async {
+  final data = _data(id);
+  final now = DateTime.utc(2026, 12, 6);
+  await data.childProfile.saveProfile(
+    ChildProfile(id: id, name: name, createdAt: now, updatedAt: now),
+  );
+  await data.consent.recordConsent(
+    ConsentRecord(
+      termsVersion: termsOfUse.version,
+      privacyVersion: privacyPolicy.version,
+      acceptedAt: now,
+    ),
+  );
+  await data.onboarding.markCompleted();
+}
+
+Future<void> _settleStartup(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pumpAndSettle();
+}
+
+class _Accounts extends AuthRepository {
+  String? id;
+  final changes = StreamController<String?>.broadcast();
+
+  void setAccount(String? value) {
+    id = value;
+    changes.add(value);
+  }
+
+  @override
+  bool get isSignedIn => id != null;
+
+  @override
+  Future<AuthOutcome> signInWithGoogle() async {
+    setAccount('google');
+    return AuthOutcome.signedIn;
+  }
+
+  @override
+  Future<AuthOutcome> signIn({
+    required String email,
+    required String password,
+  }) async {
+    setAccount('email');
+    return AuthOutcome.signedIn;
+  }
+
+  @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    setAccount('email');
+    return SignUpOutcome.created;
+  }
+
+  @override
+  Future<void> signOut() async => setAccount(null);
+}

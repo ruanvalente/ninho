@@ -9,9 +9,14 @@ import '../../../viewmodels/sign_up_view_model.dart';
 const double _formMaxWidth = 480;
 
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key, required this.viewModel});
+  const SignUpScreen({
+    super.key,
+    required this.viewModel,
+    this.onAuthenticated,
+  });
 
   final SignUpViewModel viewModel;
+  final VoidCallback? onAuthenticated;
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -44,7 +49,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() {});
     if (_navigated || !widget.viewModel.isSuccess) return;
     _navigated = true;
-    Navigator.of(context).pushReplacementNamed('/onboarding');
+    final onAuthenticated = widget.onAuthenticated;
+    if (onAuthenticated != null) {
+      onAuthenticated();
+    } else {
+      Navigator.of(context).pushReplacementNamed('/onboarding');
+    }
   }
 
   @override

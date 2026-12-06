@@ -45,6 +45,8 @@ class _SplashScreenState extends State<SplashScreen> {
       StartupDestination.login => '/login',
       StartupDestination.home => '/home',
       StartupDestination.accountCleanup => '/limpeza-pendente',
+      StartupDestination.consent => '/aceite',
+      StartupDestination.profileSelection => '/profile-selection',
     };
     Navigator.of(context).pushReplacementNamed(
       route,

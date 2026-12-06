@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_storage_scope.dart';
+
 /// Local key-value source for the first-access completion flag.
 abstract class OnboardingLocalDataSource {
   Future<bool> isCompleted();
@@ -13,26 +15,32 @@ abstract class OnboardingLocalDataSource {
 /// Stores the completion flag with the platform preferences API.
 class SharedPreferencesOnboardingLocalDataSource
     implements OnboardingLocalDataSource {
-  const SharedPreferencesOnboardingLocalDataSource();
+  const SharedPreferencesOnboardingLocalDataSource({this.scope});
+
+  final AccountStorageScope? scope;
 
   static const String _completionKey = 'onboarding_completed';
+
+  String get _key => scope?.key(_completionKey) ?? _completionKey;
 
   @override
   Future<bool> isCompleted() async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(_completionKey) ?? false;
+    return preferences.getBool(_key) ?? false;
   }
 
   @override
   Future<void> markCompleted() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_completionKey, true);
+    if (!await preferences.setBool(_key, true)) {
+      throw StateError('Could not persist local onboarding completion');
+    }
   }
 
   @override
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
-    if (!await preferences.remove(_completionKey)) {
+    if (!await preferences.remove(_key)) {
       throw StateError('Could not clear local onboarding');
     }
   }

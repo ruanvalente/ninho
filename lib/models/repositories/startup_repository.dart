@@ -1,7 +1,14 @@
 import 'account_cleanup_store.dart';
 import 'auth_repository.dart';
 
-enum StartupDestination { onboarding, login, home, accountCleanup }
+enum StartupDestination {
+  onboarding,
+  login,
+  home,
+  accountCleanup,
+  consent,
+  profileSelection,
+}
 
 abstract class StartupRepository {
   Future<StartupDestination> getInitialDestination();
