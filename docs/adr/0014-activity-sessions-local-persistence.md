@@ -16,6 +16,15 @@ da conta) — decisão registrada no ADR-0012. A exclusão de sessões pelo
 usuário deixa de ser "fora deste escopo". Nenhuma decisão arquitetural
 nova; status continua `Accepted`.
 
+## Emenda — 2026-12-06
+
+O período selecionado no Progresso só é confirmado junto com os seus
+dados: a troca carrega primeiro e o período muda no mesmo passo que as
+sessões, nunca antes. Se a troca falhar com conteúdo já exibido, o
+período antigo é mantido silenciosamente; se falhar sem conteúdo, o
+retry retenta o período pedido. Nenhuma decisão arquitetural nova;
+status continua `Accepted`.
+
 ## Context
 
 A issue #51 pede que as sessões de atividade persistam localmente e que as
