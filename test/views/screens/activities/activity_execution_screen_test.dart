@@ -359,6 +359,58 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Prévia anuncia a fase e começa sem pressionar a criança', (
+    tester,
+  ) async {
+    final viewModel = _makeGameViewModel();
+    final semantics = tester.ensureSemantics();
+    await _pumpScreen(tester, viewModel);
+
+    final announcement = tester.widget<Semantics>(
+      find.bySemanticsLabel('Prévia: observe as cartas no seu ritmo.'),
+    );
+    expect(announcement.properties.liveRegion, isTrue);
+    expect(
+      tester.widgetList<MemoryCard>(find.byType(MemoryCard))
+          .every((card) => card.state.isFaceUp && card.onTap == null),
+      isTrue,
+    );
+    await tester.pump(const Duration(seconds: 10));
+    expect(viewModel.status, ActivitySessionStatus.preview);
+    expect(viewModel.elapsed, Duration.zero);
+
+    await _tap(tester, find.text('Começar partida'));
+    expect(
+      find.bySemanticsLabel('Partida iniciada. Encontre os pares.'),
+      findsOneWidget,
+    );
+    expect(viewModel.deck.every((card) => !card.isFaceUp), isTrue);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('Início de três segundos só fecha as cartas ao final', (
+    tester,
+  ) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(
+      tester,
+      viewModel,
+      preferences: const SensoryPreferences(animationMode: AnimationMode.disabled),
+    );
+
+    await _tap(tester, find.text('Começar em 3 segundos'));
+    expect(find.text('A partida começa em 3 segundos.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(viewModel.status, ActivitySessionStatus.preview);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.deck.every((card) => !card.isFaceUp), isTrue);
+    expect(tester.widget<MemoryCard>(find.byType(MemoryCard).first).flipDuration,
+        Duration.zero);
+  });
+
   testWidgets('Jogo mostra grade com 12 cartas e progresso de pares',
       (tester) async {
     final viewModel = _makeGameViewModel();
@@ -381,6 +433,7 @@ void main() {
   testWidgets('Par certo anuncia o acerto em região viva', (tester) async {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _indicesOf(viewModel, viewModel.deck[0].pairId);
     final label = memoryPairs
         .firstWhere((pair) => pair.id == viewModel.deck[0].pairId)
@@ -408,6 +461,7 @@ void main() {
       delay: (_) => delayCompleter.future,
     );
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _mismatchIndices(viewModel);
 
     await _tapCard(tester, indices[0]);
@@ -443,6 +497,7 @@ void main() {
       delay: (_) => Completer<void>().future,
     );
     await _pumpScreenLargeText(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _mismatchIndices(viewModel);
 
     await _tapCard(tester, indices[0]);
@@ -476,6 +531,7 @@ void main() {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
 
+    await _tap(tester, find.text('Começar partida'));
     for (final pair in memoryPairs) {
       final indices = _indicesOf(viewModel, pair.id);
       await _tapCard(tester, indices[0]);
@@ -502,6 +558,7 @@ void main() {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
 
+    await _tap(tester, find.text('Começar partida'));
     for (final pair in memoryPairs) {
       final indices = _indicesOf(viewModel, pair.id);
       await _tapCard(tester, indices[0]);
@@ -552,6 +609,7 @@ void main() {
   testWidgets('Teclado vira a carta com Enter', (tester) async {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
 
     for (var tab = 0; tab < 16; tab++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);

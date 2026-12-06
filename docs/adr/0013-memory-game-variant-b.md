@@ -56,3 +56,12 @@ gate em 2026-12-05 e implementadas no PR #70.
 - Se o owner recusar D-01, o fallback é pular só a alteração de
   `ActivitySession` e a inclusão dos campos na construção da sessão; se
   recusar D-02, a alternativa é PNG @2x/@3x isolada em `memory_card.dart`.
+
+
+## Prévia do tabuleiro (#76)
+
+A rodada abre com as cartas reveladas, sem contar tempo ou tentativas. A
+criança pode observar sem limite e iniciar quando quiser, ou escolher iniciar
+em três segundos. O início fecha as cartas sem trocar a ordem do baralho;
+sair ou reiniciar invalida qualquer início pendente. A fase é anunciada em
+texto e semântica, com a mesma preferência de movimento do jogo.

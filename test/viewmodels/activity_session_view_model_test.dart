@@ -202,13 +202,81 @@ void main() {
     expect(viewModel.errorMessage, isNull);
   });
 
+  test('Prévia manual revela as cartas e não conta tempo nem tentativas', () async {
+    var now = DateTime.utc(2026);
+    final viewModel = _makeMemoryViewModel(now: () => now);
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+
+    final order = viewModel.deck.map((card) => card.pairId).toList();
+    expect(viewModel.deck.every((card) => card.isFaceUp), isTrue);
+    viewModel.flipCard(0);
+    viewModel.flipCard(1);
+    now = now.add(const Duration(minutes: 1));
+    expect(viewModel.elapsed, Duration.zero);
+    expect(viewModel.attempts, 0);
+    expect(viewModel.progress, 0);
+    expect(viewModel.status, ActivitySessionStatus.preview);
+
+    viewModel.startMemoryGame();
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.deck.every((card) => !card.isFaceUp), isTrue);
+    expect(viewModel.deck.map((card) => card.pairId), order);
+    now = now.add(const Duration(seconds: 2));
+    expect(viewModel.elapsed, const Duration(seconds: 2));
+  });
+
+  test('Prévia cronometrada aguarda três segundos e não duplica o início', () async {
+    final delay = Completer<void>();
+    final durations = <Duration>[];
+    final viewModel = _makeMemoryViewModel(delay: (duration) {
+      durations.add(duration);
+      return delay.future;
+    });
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    viewModel.startAfterPreview();
+    viewModel.startAfterPreview();
+
+    expect(durations, [const Duration(seconds: 3)]);
+    expect(viewModel.isPreviewCountingDown, isTrue);
+    expect(viewModel.elapsed, Duration.zero);
+    delay.complete();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.isPreviewCountingDown, isFalse);
+    expect(viewModel.deck.any((card) => card.isFaceUp), isFalse);
+  });
+
+  test('Prévia antiga não inicia após reiniciar ou descartar a sessão', () async {
+    final delays = [Completer<void>(), Completer<void>()];
+    var nextDelay = 0;
+    final viewModel = _makeMemoryViewModel(
+      delay: (_) => delays[nextDelay++].future,
+    );
+    await viewModel.load();
+    viewModel.startAfterPreview();
+    await viewModel.load();
+    delays[0].complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(viewModel.status, ActivitySessionStatus.preview);
+    expect(viewModel.deck.every((card) => card.isFaceUp), isTrue);
+
+    viewModel.startAfterPreview();
+    viewModel.dispose();
+    delays[1].complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(viewModel.status, ActivitySessionStatus.preview);
+  });
+
   test('Jogo monta baralho com 12 cartas e 6 pares', () async {
     final viewModel = _makeMemoryViewModel();
     addTearDown(viewModel.dispose);
     await viewModel.load();
 
     expect(viewModel.isMemoryGame, isTrue);
-    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.status, ActivitySessionStatus.preview);
     expect(viewModel.deck.length, 12);
     expect(viewModel.totalPairs, 6);
     expect(viewModel.totalSteps, 6);
@@ -241,6 +309,7 @@ void main() {
     final viewModel = _makeMemoryViewModel();
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
 
     viewModel.flipCard(0);
 
@@ -253,6 +322,7 @@ void main() {
     final viewModel = _makeMemoryViewModel();
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
 
     viewModel.flipCard(0);
     viewModel.flipCard(0);
@@ -265,6 +335,7 @@ void main() {
     final viewModel = _makeMemoryViewModel();
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
     final indices = _indicesOf(viewModel, viewModel.deck[0].pairId);
     final label = memoryPairs
         .firstWhere((pair) => pair.id == viewModel.deck[0].pairId)
@@ -294,6 +365,7 @@ void main() {
     );
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
     final indices = _mismatchIndices(viewModel);
 
     viewModel.flipCard(indices[0]);
@@ -326,6 +398,7 @@ void main() {
     );
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
 
     for (final pair in memoryPairs) {
       final indices = _indicesOf(viewModel, pair.id);
@@ -349,6 +422,7 @@ void main() {
     final viewModel = _makeMemoryViewModel();
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
 
     viewModel.advanceStep();
 
@@ -365,12 +439,14 @@ void main() {
     );
     addTearDown(viewModel.dispose);
     await viewModel.load();
+    viewModel.startMemoryGame();
     final indices = _mismatchIndices(viewModel);
     viewModel.flipCard(indices[0]);
     viewModel.flipCard(indices[1]);
     expect(viewModel.isComparing, isTrue);
 
     await viewModel.load();
+    viewModel.startMemoryGame();
 
     expect(viewModel.status, ActivitySessionStatus.ready);
     expect(viewModel.attempts, 0);
@@ -392,6 +468,7 @@ void main() {
       delay: (_) => delayCompleter.future,
     );
     await viewModel.load();
+    viewModel.startMemoryGame();
     var notifications = 0;
     viewModel.addListener(() => notifications += 1);
     final indices = _mismatchIndices(viewModel);
@@ -445,6 +522,7 @@ ActivitySessionViewModel _makeViewModel({
 ActivitySessionViewModel _makeMemoryViewModel({
   ActivitySessionRepository? activitySessionRepository,
   Random? random,
+  DateTime Function()? now,
   Future<void> Function(Duration)? delay,
 }) {
   return _makeViewModel(
@@ -452,6 +530,7 @@ ActivitySessionViewModel _makeMemoryViewModel({
     activitySessionRepository: activitySessionRepository,
     random: random ?? Random(7),
     delay: delay,
+    now: now,
   );
 }
 
