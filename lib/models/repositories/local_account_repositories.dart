@@ -13,13 +13,17 @@ import 'onboarding_repository.dart';
 import 'routine_repository.dart';
 
 class LocalAccountRepositories {
-  LocalAccountRepositories(AccountStorageScope scope)
-    : _child = SharedPreferencesChildProfileLocalDataSource(scope: scope),
+  LocalAccountRepositories(
+    AccountStorageScope scope, {
+    ActivitySessionUpdates? sessionUpdates,
+  }) : _sessionUpdates = sessionUpdates ?? ActivitySessionUpdates(),
+       _child = SharedPreferencesChildProfileLocalDataSource(scope: scope),
       _routine = SharedPreferencesRoutineLocalDataSource(scope: scope),
       _sessions = SharedPreferencesActivitySessionLocalDataSource(scope: scope),
       _consent = SharedPreferencesConsentLocalDataSource(scope: scope),
       _onboarding = SharedPreferencesOnboardingLocalDataSource(scope: scope);
 
+  final ActivitySessionUpdates _sessionUpdates;
   final ChildProfileLocalDataSource _child;
   final RoutineLocalDataSource _routine;
   final ActivitySessionLocalDataSource _sessions;
@@ -28,7 +32,10 @@ class LocalAccountRepositories {
 
   late final childProfile = DefaultChildProfileRepository(dataSource: _child);
   late final routine = DefaultRoutineRepository(dataSource: _routine);
-  late final sessions = DefaultActivitySessionRepository(dataSource: _sessions);
+  late final sessions = DefaultActivitySessionRepository(
+    dataSource: _sessions,
+    updates: _sessionUpdates,
+  );
   late final consent = DefaultConsentRepository(dataSource: _consent);
   late final onboarding = DefaultOnboardingRepository(dataSource: _onboarding);
   late final deletion = DefaultDataDeletionRepository(

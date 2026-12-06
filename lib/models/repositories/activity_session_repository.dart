@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../datasources/activity_session_local_data_source.dart';
 import '../entities/activity_session.dart';
 
@@ -19,14 +21,39 @@ abstract class ActivitySessionRepository {
   Future<void> clear();
 }
 
+abstract interface class ObservableActivitySessionRepository
+    implements ActivitySessionRepository {
+  Stream<void> get changes;
+}
+
+class ActivitySessionUpdates {
+  final _changes = StreamController<void>.broadcast();
+  Future<void> _pending = Future<void>.value();
+
+  Stream<void> get changes => _changes.stream;
+
+  Future<void> _mutate(Future<void> Function() mutation) {
+    final next = _pending.then((_) => mutation()).then((_) {
+      _changes.add(null);
+    });
+    _pending = next.catchError((Object _) {});
+    return next;
+  }
+}
+
 /// Default repository backed by the local persistence of the MVP.
-class DefaultActivitySessionRepository implements ActivitySessionRepository {
-  const DefaultActivitySessionRepository({this.dataSource});
+class DefaultActivitySessionRepository
+    implements ObservableActivitySessionRepository {
+  const DefaultActivitySessionRepository({this.dataSource, this.updates});
 
   /// Maximum number of sessions kept; the oldest are dropped first (FIFO).
   static const int maxSessions = 100;
 
   final ActivitySessionLocalDataSource? dataSource;
+  final ActivitySessionUpdates? updates;
+
+  @override
+  Stream<void> get changes => updates?.changes ?? const Stream<void>.empty();
 
   ActivitySessionLocalDataSource get _source =>
       dataSource ?? const SharedPreferencesActivitySessionLocalDataSource();
@@ -38,15 +65,18 @@ class DefaultActivitySessionRepository implements ActivitySessionRepository {
   }
 
   @override
-  Future<void> save(ActivitySession session) async {
+  Future<void> save(ActivitySession session) => _mutate(() async {
     final sessions = await _source.read();
     sessions.add(session);
     final kept = _mostRecentFirst(sessions).take(maxSessions).toList();
     await _source.write(kept);
-  }
+  });
 
   @override
-  Future<void> clear() async => _source.write(<ActivitySession>[]);
+  Future<void> clear() => _mutate(() => _source.write(<ActivitySession>[]));
+
+  Future<void> _mutate(Future<void> Function() mutation) =>
+      updates?._mutate(mutation) ?? mutation();
 
   static List<ActivitySession> _mostRecentFirst(
     List<ActivitySession> sessions,

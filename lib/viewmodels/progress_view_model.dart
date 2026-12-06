@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/duration_labels.dart';
@@ -18,9 +20,15 @@ class ProgressViewModel extends ChangeNotifier {
   ProgressViewModel({
     required this.repository,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now {
+    final source = repository;
+    if (source is ObservableActivitySessionRepository) {
+      _changes = source.changes.listen((_) => unawaited(load()));
+    }
+  }
 
   final ActivitySessionRepository repository;
+  StreamSubscription<void>? _changes;
   final DateTime Function() _now;
 
   ProgressStatus _status = ProgressStatus.idle;
@@ -97,6 +105,7 @@ class ProgressViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_changes?.cancel());
     super.dispose();
   }
 
@@ -105,6 +114,7 @@ class ProgressViewModel extends ChangeNotifier {
   /// Loads sessions for [period] and commits it together with its sessions,
   /// so the label and the data can never disagree.
   Future<void> _loadFor(ProgressPeriod period) async {
+    if (_disposed) return;
     final generation = ++_loadGeneration;
     final hadContent = _sessions.isNotEmpty;
     if (!hadContent) {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/datasources/account_storage_scope.dart';
 import '../models/repositories/account_access_repository.dart';
 import '../models/repositories/account_startup_repository.dart';
+import '../models/repositories/activity_session_repository.dart';
 import '../models/repositories/auth_repository.dart';
 import '../models/repositories/local_account_repositories.dart';
 import '../models/repositories/scoped_account_cleanup_store.dart';
@@ -65,8 +66,10 @@ class _AccountScopedNinhoAppState extends State<AccountScopedNinhoApp> {
   void _configureSession({bool explicitEntry = false}) {
     final id = widget.currentAccountId();
     _accountId = id;
+    final sessionUpdates = ActivitySessionUpdates();
     final repositories = LocalAccountRepositories(
       AccountStorageScope(id, isCurrent: () => widget.currentAccountId() == id),
+      sessionUpdates: sessionUpdates,
     );
     final access = AccountAccessRepository(
       accountId: id,
@@ -87,8 +90,10 @@ class _AccountScopedNinhoAppState extends State<AccountScopedNinhoApp> {
       activitySessionRepository: repositories.sessions,
       routineRepository: repositories.routine,
       consentRepository: RegistrationConsentRepository(widget.currentAccountId),
-      dataDeletionRepository: LocalAccountRepositories(AccountStorageScope(id))
-          .deletion,
+      dataDeletionRepository: LocalAccountRepositories(
+        AccountStorageScope(id),
+        sessionUpdates: sessionUpdates,
+      ).deletion,
       accountCleanupStore: id == null ? null : ScopedAccountCleanupStore(id),
       sensoryPreferencesViewModel: widget.sensoryPreferencesViewModel,
       onAccountTransition: () => _restartSession(explicitEntry: true),
