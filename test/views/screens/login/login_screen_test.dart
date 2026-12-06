@@ -9,6 +9,75 @@ import 'package:ninho/viewmodels/login_view_model.dart';
 import 'package:ninho/views/screens/login/login_screen.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      'Centraliza só o título Entrar e preserva Voltar em ${platform.name}',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light().copyWith(platform: platform),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: child!,
+            ),
+            routes: {
+              '/': (_) => const Scaffold(body: Text('Tela anterior')),
+              '/login': (_) => LoginScreen(
+                viewModel: LoginViewModel(authRepository: FakeAuthRepository()),
+              ),
+            },
+          ),
+        );
+        tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/login');
+        await tester.pumpAndSettle();
+
+        final appBar = find.byType(AppBar);
+        final title = find.descendant(of: appBar, matching: find.text('Entrar'));
+        final back = find.descendant(of: appBar, matching: find.byType(BackButton));
+        final submit = find.widgetWithText(FilledButton, 'Entrar');
+        final submitLabel =
+            find.descendant(of: submit, matching: find.text('Entrar'));
+
+        void expectAlignedLabels() {
+          expect(
+            tester.getCenter(title).dx,
+            closeTo(tester.getCenter(appBar).dx, 1),
+          );
+          expect(
+            tester.getCenter(submitLabel).dx,
+            closeTo(tester.getCenter(submit).dx, 1),
+          );
+          expect(tester.takeException(), isNull);
+        }
+
+        expectAlignedLabels();
+        expect(tester.getRect(title).overlaps(tester.getRect(back)), isFalse);
+
+        tester.view.physicalSize = const Size(414, 896);
+        await tester.pumpAndSettle();
+        expectAlignedLabels();
+
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.text('Tela anterior'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(320, 640);
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed('/login');
+        await tester.pumpAndSettle();
+
+        expect(back, findsNothing);
+        expectAlignedLabels();
+      },
+    );
+  }
+
   testWidgets('Login expõe campos acessíveis e ação desabilitada', (tester) async {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
     await _pumpLogin(tester, viewModel);
