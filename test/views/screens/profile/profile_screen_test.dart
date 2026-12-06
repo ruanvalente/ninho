@@ -29,6 +29,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -53,6 +54,7 @@ void main() {
       (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -71,6 +73,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -99,6 +102,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -115,6 +119,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -132,6 +137,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -152,6 +158,7 @@ void main() {
     );
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -186,6 +193,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -217,6 +225,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -236,6 +245,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -252,6 +262,7 @@ void main() {
   testWidgets('Semântica de diálogo inclui rótulo e descrição', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -272,6 +283,7 @@ void main() {
   testWidgets('Sem linguagem clínica, culpa ou perda de dados', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -312,6 +324,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
 
@@ -349,6 +362,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
@@ -369,6 +383,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir conta'));
     await tester.tap(find.text('Excluir conta'));
     await tester.pumpAndSettle();
 
@@ -395,6 +410,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir dados'));
@@ -423,6 +439,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir conta'));
     await tester.tap(find.text('Excluir conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir conta').last);

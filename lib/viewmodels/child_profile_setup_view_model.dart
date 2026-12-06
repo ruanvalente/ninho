@@ -26,6 +26,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
   final Set<FavoriteActivity> _favoriteActivities =
       <FavoriteActivity>{};
   ChildProfileSetupAction? _pendingAction;
+  bool _disposed = false;
 
   ChildProfileSetupStatus get status => _status;
   String? get nameError => _nameError;
@@ -85,6 +86,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
     notifyListeners();
 
     final existing = await _readExistingProfile();
+    if (_disposed) return;
     final now = DateTime.now().toUtc();
     await _persist(
       ChildProfile(
@@ -112,6 +114,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
     notifyListeners();
 
     final existing = await _readExistingProfile();
+    if (_disposed) return;
     if (existing != null && existing.isConfigured) {
       _status = ChildProfileSetupStatus.success;
       _pendingAction = null;
@@ -153,7 +156,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
     } finally {
       _pendingAction = null;
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   void _onInputChanged() {
@@ -167,6 +170,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     nameController.removeListener(_onInputChanged);
     nameController.dispose();
     super.dispose();

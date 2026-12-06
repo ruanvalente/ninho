@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
@@ -75,14 +76,21 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
     setState(() {});
     if (_navigated || !widget.viewModel.isSuccess) return;
     _navigated = true;
+    final origin = ModalRoute.of(context)?.settings.arguments;
+    if (origin == ChildProfileSetupOrigin.profile) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     Navigator.of(context).pushReplacementNamed(
       '/preferencias-sensoriais',
-      arguments: ModalRoute.of(context)?.settings.arguments,
+      arguments: origin,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final fromProfile = ModalRoute.of(context)?.settings.arguments ==
+        ChildProfileSetupOrigin.profile;
     final viewModel = widget.viewModel;
     final textTheme = Theme.of(context).textTheme;
 
@@ -222,22 +230,24 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                     ),
                   const SizedBox(height: AppSpacing.lg),
                   NinhoButton(
-                    label: 'Concluir e entrar no Ninho',
+                    label: fromProfile ? 'Salvar perfil' : 'Concluir e entrar no Ninho',
                     onPressed: viewModel.canSubmit ? viewModel.save : null,
                     isLoading:
                         viewModel.isLoadingFor(ChildProfileSetupAction.save),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  NinhoButton(
-                    label: 'Configurar isso mais tarde',
-                    variant: NinhoButtonVariant.ghost,
-                    onPressed: viewModel.canSubmit
-                        ? viewModel.configureLater
-                        : null,
-                    isLoading: viewModel.isLoadingFor(
-                      ChildProfileSetupAction.configureLater,
+                  if (!fromProfile) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    NinhoButton(
+                      label: 'Configurar isso mais tarde',
+                      variant: NinhoButtonVariant.ghost,
+                      onPressed: viewModel.canSubmit
+                          ? viewModel.configureLater
+                          : null,
+                      isLoading: viewModel.isLoadingFor(
+                        ChildProfileSetupAction.configureLater,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

@@ -52,6 +52,7 @@ import '../views/screens/login/forgot_password_screen.dart';
 import '../views/screens/login/login_screen.dart';
 import '../views/screens/onboarding/onboarding_screen.dart';
 import '../views/screens/placeholder_screen.dart';
+import '../views/screens/profile/child_profile_screen.dart';
 import '../views/screens/profile/profile_screen.dart';
 import '../views/screens/profile_selection/profile_selection_screen.dart';
 import '../views/screens/progress/progress_screen.dart';
@@ -224,6 +225,10 @@ class NinhoApp extends StatelessWidget {
               const PlaceholderScreen(title: 'Seleção de perfil'),
           '/historico': (_) =>
               _HistoryRoute(repository: _activitySessionRepository),
+          '/perfil-crianca': (_) =>
+              ChildProfileScreen(loadProfile: childProfileRepository.getProfile),
+          '/child-profile-setup': (_) =>
+              _ChildProfileSetupRoute(repository: childProfileRepository),
           '/preferencias-sensoriais': (_) =>
               SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
         };
@@ -354,11 +359,6 @@ class NinhoApp extends StatelessWidget {
               '/profile-selection': protect((_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
               )),
-              '/child-profile-setup': protect((_) => ChildProfileSetupScreen(
-                viewModel: ChildProfileSetupViewModel(
-                  repository: childProfileRepository,
-                ),
-              )),
             },
           ),
         );
@@ -418,6 +418,24 @@ class _AccountConsentRouteState extends State<_AccountConsentRoute> {
     viewModel: _viewModel,
     onFinished: widget.onFinished,
   );
+}
+
+class _ChildProfileSetupRoute extends StatefulWidget {
+  const _ChildProfileSetupRoute({required this.repository});
+
+  final ChildProfileRepository repository;
+
+  @override
+  State<_ChildProfileSetupRoute> createState() => _ChildProfileSetupRouteState();
+}
+
+class _ChildProfileSetupRouteState extends State<_ChildProfileSetupRoute> {
+  late final ChildProfileSetupViewModel _viewModel =
+      ChildProfileSetupViewModel(repository: widget.repository);
+
+  @override
+  Widget build(BuildContext context) =>
+      ChildProfileSetupScreen(viewModel: _viewModel);
 }
 
 class _ProfileRoute extends StatefulWidget {

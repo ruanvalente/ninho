@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/child_profile_setup_origin.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
@@ -132,21 +133,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text('CONTA', style: theme.textTheme.labelMedium),
+                    ListTile(
+                      leading: const Icon(Icons.child_care_outlined),
+                      title: const Text('Perfil da criança'),
+                      onTap: () =>
+                          Navigator.of(context).pushNamed('/perfil-crianca'),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    NinhoFocusRing(
-                      focusNode: _logoutFocusNode,
-                      borderRadius: AppRadius.md,
-                      child: NinhoButton(
-                        label: 'Sair',
-                        icon: Icons.logout_outlined,
-                        variant: NinhoButtonVariant.secondary,
-                        focusNode: _logoutFocusNode,
-                        onPressed: _openLogoutConfirmation,
+                    ListTile(
+                      leading: const Icon(Icons.accessibility_new_outlined),
+                      title: const Text('Preferências/Acessibilidade'),
+                      onTap: () => Navigator.of(context).pushNamed(
+                        '/preferencias-sensoriais',
+                        arguments: ChildProfileSetupOrigin.profile,
                       ),
+                    ),
+                    const _UpcomingSetting(
+                      label: 'Notificações',
+                      icon: Icons.notifications_none,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Semantics(
@@ -200,6 +203,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onPressed: _openDeleteAccountConfirmation,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const _UpcomingSetting(
+                      label: 'Segurança',
+                      icon: Icons.lock_outline,
+                    ),
+                    const _UpcomingSetting(
+                      label: 'Ajuda',
+                      icon: Icons.help_outline,
+                    ),
+                    const _UpcomingSetting(
+                      label: 'Sobre',
+                      icon: Icons.info_outline,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Semantics(
+                      header: true,
+                      child: Text('CONTA', style: theme.textTheme.labelMedium),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    NinhoFocusRing(
+                      focusNode: _logoutFocusNode,
+                      borderRadius: AppRadius.md,
+                      child: NinhoButton(
+                        label: 'Sair',
+                        icon: Icons.logout_outlined,
+                        variant: NinhoButtonVariant.secondary,
+                        focusNode: _logoutFocusNode,
+                        onPressed: _openLogoutConfirmation,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -209,6 +242,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+}
+
+class _UpcomingSetting extends StatelessWidget {
+  const _UpcomingSetting({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    enabled: false,
+    label: '$label, Em breve',
+    excludeSemantics: true,
+    child: ListTile(
+      enabled: false,
+      leading: Icon(icon),
+      title: Text(label),
+      subtitle: const Text('Em breve'),
+    ),
+  );
 }
 
 class _LogoutConfirmationDialog extends StatefulWidget {

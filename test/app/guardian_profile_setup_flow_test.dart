@@ -19,6 +19,109 @@ import 'package:ninho/models/repositories/startup_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 
 void main() {
+  testWidgets('Perfil abre as preferências e volta à mesma aba', (tester) async {
+    final preferences = _FakeSensoryPreferencesRepository();
+    await _pumpApp(
+      tester,
+      _FakeChildProfileRepository(),
+      preferences: preferences,
+    );
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+
+    final tabs = find.byType(NavigationDestination);
+    await tester.tap(find.descendant(of: tabs, matching: find.text('Perfil')));
+    await tester.pumpAndSettle();
+    expect(find.text('Em breve'), findsNWidgets(4));
+    final help = tester.widget<ListTile>(find.widgetWithText(ListTile, 'Ajuda'));
+    expect(help.enabled, isFalse);
+    await tester.tap(find.text('Preferências/Acessibilidade'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preferências sensoriais'), findsOneWidget);
+    expect(find.text('Configurar isso mais tarde'), findsNothing);
+    await tester.ensureVisible(find.text('Alto Contraste'));
+    await tester.tap(find.text('Alto Contraste'));
+    await tester.pumpAndSettle();
+    expect(preferences.saved?.contrastMode, ContrastMode.high);
+    expect(
+      MediaQuery.highContrastOf(
+        tester.element(find.text('Preferências sensoriais')),
+      ),
+      isTrue,
+    );
+
+    await tester.ensureVisible(find.text('Concluir'));
+    await tester.tap(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preferências/Acessibilidade'), findsOneWidget);
+    expect(find.text('Preferências sensoriais'), findsNothing);
+    expect(find.text('Minha rotina de hoje'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Completar perfil pela aba volta para o resumo local', (tester) async {
+    final profiles = _FakeChildProfileRepository();
+    await _pumpApp(tester, profiles);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perfil da criança'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('O perfil da criança ainda não está configurado.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Completar perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configurar isso mais tarde'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Luna');
+    await tester.ensureVisible(find.text('Salvar perfil'));
+    await tester.tap(find.text('Salvar perfil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Completar perfil'), findsNothing);
+    expect(find.text('Preferências sensoriais'), findsNothing);
+    expect((await profiles.getProfile())?.name, 'Luna');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Perfil da criança permite tentar novamente após falha', (
+    tester,
+  ) async {
+    final profiles = _FakeChildProfileRepository();
+    await _pumpApp(tester, profiles);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+    await tester.pumpAndSettle();
+
+    final read = Completer<ChildProfile?>();
+    profiles.pendingRead = read;
+    await tester.tap(find.text('Perfil da criança'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carregando perfil…'), findsOneWidget);
+
+    read.completeError(StateError('falha simulada'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível carregar o perfil agora.'), findsOneWidget);
+    expect(find.textContaining('falha simulada'), findsNothing);
+
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('O perfil da criança ainda não está configurado.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'Configurar perfil pela Home do responsável volta para ela',
     (tester) async {
@@ -96,10 +199,11 @@ Future<void> _completeProfileSetup(
 
 Future<void> _pumpApp(
   WidgetTester tester,
-  _FakeChildProfileRepository profiles,
-) async {
+  _FakeChildProfileRepository profiles, {
+  _FakeSensoryPreferencesRepository? preferences,
+}) async {
   final preferencesViewModel = SensoryPreferencesViewModel(
-    repository: _FakeSensoryPreferencesRepository(),
+    repository: preferences ?? _FakeSensoryPreferencesRepository(),
   );
   addTearDown(preferencesViewModel.dispose);
   await preferencesViewModel.load();
@@ -153,9 +257,14 @@ class _FakeGuardianHomeRepository implements GuardianHomeRepository {
 
 class _FakeChildProfileRepository implements ChildProfileRepository {
   ChildProfile? _profile;
+  Completer<ChildProfile?>? pendingRead;
 
   @override
-  Future<ChildProfile?> getProfile() async => _profile;
+  Future<ChildProfile?> getProfile() async {
+    final read = pendingRead;
+    pendingRead = null;
+    return read == null ? _profile : await read.future;
+  }
 
   @override
   Future<void> saveProfile(ChildProfile profile) async {
@@ -175,7 +284,11 @@ class _FakeSensoryPreferencesRepository
       SensoryPreferences.defaults;
 
   @override
-  Future<void> savePreferences(SensoryPreferences preferences) async {}
+  Future<void> savePreferences(SensoryPreferences preferences) async {
+    saved = preferences;
+  }
+
+  SensoryPreferences? saved;
 }
 
 class _PendingStartupRepository implements StartupRepository {

@@ -7,6 +7,23 @@ import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/viewmodels/child_profile_setup_view_model.dart';
 
 void main() {
+  test('Concluir gravação após sair do formulário não notifica a tela', () async {
+    final write = Completer<void>();
+    final repository = _FakeChildProfileRepository(completer: write);
+    final viewModel = _makeViewModel(repository: repository);
+    viewModel.nameController.text = 'Luna';
+
+    final saving = viewModel.save();
+    await Future<void>.value();
+    expect(repository.calls, 1);
+    viewModel.dispose();
+    write.complete();
+
+    await saving;
+    expect(repository.profile?.name, 'Luna');
+  });
+
+
   test('Estado inicial permite interação sem exigir dados', () {
     final viewModel = _makeViewModel();
     addTearDown(viewModel.dispose);
