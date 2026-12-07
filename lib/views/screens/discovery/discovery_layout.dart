@@ -179,9 +179,28 @@ class _DiscoveryCategoryState extends State<DiscoveryCategory> {
                         color: selected ? theme.colorScheme.primary : fill,
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
-                      child: Icon(
-                        _discoveryCategoryIcon(category),
-                        color: selected ? theme.colorScheme.onPrimary : ink,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            _discoveryCategoryIcon(category),
+                            color: selected ? theme.colorScheme.onPrimary : ink,
+                          ),
+                          if (selected)
+                            PositionedDirectional(
+                              top: 3,
+                              end: 3,
+                              child: CircleAvatar(
+                                radius: 8,
+                                backgroundColor: theme.colorScheme.onPrimary,
+                                foregroundColor: theme.colorScheme.primary,
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  size: 13,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 4),

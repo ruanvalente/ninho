@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -190,6 +191,44 @@ void main() {
       expect(find.text('Encontre os Pares'), findsOneWidget);
     },
   );
+
+  testWidgets('Filtro ativo mostra um check e comunica a seleção', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpScreen(tester, _makeViewModel(), size: const Size(390, 844));
+
+    final memory = find.widgetWithText(DiscoveryCategory, 'Memória');
+    final attention = find.widgetWithText(DiscoveryCategory, 'Atenção');
+    final check = find.byIcon(Icons.check_rounded);
+    Tristate selected(String label) => tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .flagsCollection
+        .isSelected;
+
+    expect(check, findsNothing);
+    expect(selected('Memória'), Tristate.isFalse);
+
+    await tester.tap(memory);
+    await tester.pumpAndSettle();
+    expect(check, findsOneWidget);
+    expect(find.descendant(of: memory, matching: check), findsOneWidget);
+    expect(selected('Memória'), Tristate.isTrue);
+
+    await tester.tap(attention);
+    await tester.pumpAndSettle();
+    expect(check, findsOneWidget);
+    expect(find.descendant(of: attention, matching: check), findsOneWidget);
+    expect(selected('Memória'), Tristate.isFalse);
+    expect(selected('Atenção'), Tristate.isTrue);
+
+    await tester.tap(attention);
+    await tester.pumpAndSettle();
+    expect(check, findsNothing);
+    expect(selected('Atenção'), Tristate.isFalse);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    semantics.dispose();
+  });
 
   testWidgets('Catálogo vazio tem mensagem acolhedora', (tester) async {
     await _pumpScreen(
