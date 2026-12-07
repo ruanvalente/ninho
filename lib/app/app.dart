@@ -324,8 +324,8 @@ class NinhoApp extends StatelessWidget {
                 viewModel: OnboardingViewModel(repository: onboardingRepository),
                 signedIn: accountStartup != null,
               )),
-              '/login': authEntry((_) => LoginScreen(
-                viewModel: LoginViewModel(authRepository: authRepository),
+              '/login': authEntry((_) => _LoginRoute(
+                repository: authRepository,
                 onAuthenticated: onAccountTransition,
               )),
               '/forgot-password': authEntry((_) => ForgotPasswordScreen(
@@ -387,6 +387,26 @@ class NinhoApp extends StatelessWidget {
 
 /// Keeps the catalog ViewModel alive when the route page is rebuilt by a
 /// theme or MediaQuery change; route builders must not recreate state.
+class _LoginRoute extends StatefulWidget {
+  const _LoginRoute({required this.repository, this.onAuthenticated});
+
+  final AuthRepository repository;
+  final VoidCallback? onAuthenticated;
+
+  @override
+  State<_LoginRoute> createState() => _LoginRouteState();
+}
+
+class _LoginRouteState extends State<_LoginRoute> {
+  late final _viewModel = LoginViewModel(authRepository: widget.repository);
+
+  @override
+  Widget build(BuildContext context) => LoginScreen(
+    viewModel: _viewModel,
+    onAuthenticated: widget.onAuthenticated,
+  );
+}
+
 class _ActivitiesRoute extends StatefulWidget {
   const _ActivitiesRoute({
     required this.repository,

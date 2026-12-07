@@ -246,6 +246,31 @@ void main() {
     expect(repository.calls, 1);
   });
 
+  for (final highContrast in [false, true]) {
+    testWidgets(
+      'Google mantém fundo branco e G colorido (alto contraste: $highContrast)',
+      (tester) async {
+        await _pumpLogin(
+          tester,
+          LoginViewModel(authRepository: FakeAuthRepository()),
+          theme: AppTheme.forContrast(enabled: highContrast),
+        );
+
+        final button = find.widgetWithText(OutlinedButton, 'Entrar com Google');
+        final style = tester.widget<OutlinedButton>(button).themeStyleOf(
+          tester.element(button),
+        )!;
+        expect(style.backgroundColor!.resolve({}), Colors.white);
+        final logo = tester.widget<Image>(
+          find.descendant(of: button, matching: find.byType(Image)),
+        );
+        expect((logo.image as AssetImage).assetName, endsWith('/google-g.png'));
+        expect(logo.excludeFromSemantics, isTrue);
+        expect(find.bySemanticsLabel('Entrar com Google'), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('Entrar com Google mostra mensagem acolhedora ao cancelar',
       (tester) async {
     final viewModel = LoginViewModel(
@@ -347,10 +372,14 @@ Future<void> _pumpLoginAtSize(
   await _pumpLogin(tester, viewModel);
 }
 
-Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
+Future<void> _pumpLogin(
+  WidgetTester tester,
+  LoginViewModel viewModel, {
+  ThemeData? theme,
+}) {
   return tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       initialRoute: '/login',
       routes: {
         '/login': (_) => LoginScreen(viewModel: viewModel),
