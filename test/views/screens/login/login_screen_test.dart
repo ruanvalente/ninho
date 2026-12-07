@@ -391,7 +391,7 @@ Future<void> _pumpLogin(
   );
 }
 
-class FakeAuthRepository implements AuthRepository {
+class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({
     this.outcome = AuthOutcome.signedIn,
     this.googleOutcome = AuthOutcome.signedIn,
@@ -414,6 +414,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     return SignUpOutcome.created;
   }
@@ -435,7 +436,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
-class PendingAuthRepository implements AuthRepository {
+class PendingAuthRepository extends AuthRepository {
   const PendingAuthRepository(this.completer);
 
   final Completer<AuthOutcome> completer;
@@ -450,6 +451,7 @@ class PendingAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     return SignUpOutcome.created;
   }

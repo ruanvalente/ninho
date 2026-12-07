@@ -323,7 +323,7 @@ Future<void> _seedActivitySession() async {
   );
 }
 
-class _RecordingAuthRepository implements AuthRepository {
+class _RecordingAuthRepository extends AuthRepository {
   _RecordingAuthRepository({this._signedIn = false});
 
   bool _signedIn;
@@ -339,7 +339,9 @@ class _RecordingAuthRepository implements AuthRepository {
       Future<AuthOutcome>.value(AuthOutcome.signedIn);
 
   @override
-  Future<SignUpOutcome> signUp({required String email, required String password}) {
+  Future<SignUpOutcome> signUp({required String email, required String password,
+    String? displayName,
+  }) {
     signUpCalls++;
     _signedIn = true;
     return Future<SignUpOutcome>.value(SignUpOutcome.created);

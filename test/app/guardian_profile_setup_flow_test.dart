@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ninho/core/utils/home_greeting.dart';
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/entities/child_profile.dart';
@@ -230,12 +231,12 @@ void main() {
       navigator.pushNamed('/home-responsavel');
       await tester.pumpAndSettle();
 
-      expect(find.text('Olá!'), findsOneWidget);
+      expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
       expect(find.text('Configurar perfil'), findsOneWidget);
 
       await _completeProfileSetup(tester);
 
-      expect(find.text('Olá!'), findsOneWidget);
+      expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
       expect(find.text('Luna'), findsOneWidget);
       expect(find.text('Configurar perfil'), findsNothing);
       expect(find.textContaining(', Luna!'), findsNothing);
@@ -297,7 +298,7 @@ void main() {
 
       expect(find.textContaining(', Luna!'), findsOneWidget);
       expect(find.text('Minha rotina de hoje'), findsOneWidget);
-      expect(find.text('Olá!'), findsNothing);
+      expect(find.text(homeGreeting(DateTime.now())), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

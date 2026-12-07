@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ninho/core/utils/home_greeting.dart';
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/guardian_home_summary.dart';
@@ -52,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, 1);
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -122,7 +123,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Ver perfil da criança'), findsOneWidget);
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 2));

@@ -37,15 +37,19 @@ class GuardianHomeScreen extends StatefulWidget {
 }
 
 class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onViewModelChanged);
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.viewModel.dispose();
     super.dispose();

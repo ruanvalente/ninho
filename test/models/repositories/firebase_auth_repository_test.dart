@@ -16,9 +16,24 @@ void main() {
     );
     expect(dataSource.lastEmail, ' ana@example.com ');
     expect(
-      await repository.signUp(email: 'ana@example.com', password: 'senha123'),
+      await repository.signUp(
+        email: 'ana@example.com',
+        password: 'senha123',
+        displayName: 'Ana Maria',
+      ),
       SignUpOutcome.created,
     );
+    expect(dataSource.lastDisplayName, 'Ana Maria');
+  });
+
+  test('Nome disponível da sessão Google é delegado ao datasource', () async {
+    final dataSource = _FakeAuthDataSource()..currentDisplayName = 'Íris Maria';
+    final repository = FirebaseAuthRepository(dataSource: dataSource);
+
+    expect(await repository.signInWithGoogle(), AuthOutcome.signedIn);
+    expect(repository.currentDisplayName, 'Íris Maria');
+    dataSource.currentDisplayName = null;
+    expect(repository.currentDisplayName, isNull);
   });
 
   test('Repositório preserva cancelamento e senha fraca', () async {
@@ -78,11 +93,14 @@ class _FakeAuthDataSource implements AuthDataSource {
 
   @override
   bool isSignedIn;
+  @override
+  String? currentDisplayName;
   final AuthOutcome googleOutcome;
   final SignUpOutcome signUpOutcome;
   final bool resetSent;
   final DeleteAccountOutcome deleteAccountOutcome;
   String? lastEmail;
+  String? lastDisplayName;
   int signOutCalls = 0;
   int deleteAccountCalls = 0;
 
@@ -99,7 +117,11 @@ class _FakeAuthDataSource implements AuthDataSource {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
-  }) async => signUpOutcome;
+    String? displayName,
+  }) async {
+    lastDisplayName = displayName;
+    return signUpOutcome;
+  }
 
   @override
   Future<AuthOutcome> signInWithGoogle() async => googleOutcome;

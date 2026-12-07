@@ -67,7 +67,7 @@ void main() {
     await _pumpScreen(tester, _makeViewModel());
     final semantics = tester.ensureSemantics();
 
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     expect(find.text('Lucas (7 anos)'), findsOneWidget);
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('Segunda-feira'), findsOneWidget);
@@ -379,12 +379,12 @@ void main() {
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
 
     await _tapNav(tester, 'Início');
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     expect(find.text('Destino: Histórico'), findsNothing);
   });
 
@@ -527,7 +527,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     expect(find.text('Perfil ativo'), findsOneWidget);
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('Atividades recentes'), findsOneWidget);
@@ -691,6 +691,7 @@ GuardianHomeViewModel _makeViewModel({
   GuardianHomeRepository? repository,
 }) {
   return GuardianHomeViewModel(
+    now: () => DateTime(2026, 12, 7, 9),
     repository: repository ?? _FakeGuardianHomeRepository(),
   );
 }

@@ -654,7 +654,11 @@ Ser o ponto de entrada para a experiência diária.
 
 ## Header
 
-"Bom dia, Lucas 👋"
+“Bom dia, Lucas!”, “Boa tarde, Lucas!” ou “Boa noite, Lucas!”, conforme a
+hora local (05h, 12h e 18h marcam as transições). Na Home infantil, o primeiro
+nome vem do perfil da criança; na Home do responsável, vem da conta ativa.
+Quando não houver nome disponível, exibir apenas a saudação, sem usar o e-mail
+ou o nome de outro perfil.
 
 Subtexto:
 

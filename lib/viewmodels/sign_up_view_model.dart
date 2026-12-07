@@ -106,7 +106,11 @@ class SignUpViewModel extends ChangeNotifier {
 
     SignUpOutcome outcome;
     try {
-      outcome = await _authRepository.signUp(email: email, password: password);
+      outcome = await _authRepository.signUp(
+        email: email,
+        password: password,
+        displayName: name,
+      );
     } catch (_) {
       outcome = SignUpOutcome.unavailable;
     }

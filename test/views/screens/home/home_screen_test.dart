@@ -41,7 +41,7 @@ void main() {
     await _pumpScreen(tester, _makeViewModel(childName: 'Luna'));
     final semantics = tester.ensureSemantics();
 
-    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia, Luna!'), findsOneWidget);
     expect(find.text('Minha rotina de hoje'), findsOneWidget);
     expect(find.text('3 de 5 etapas concluídas'), findsOneWidget);
     expect(find.text('Continue de onde parou'), findsNothing);
@@ -97,6 +97,24 @@ void main() {
     expect(find.textContaining('melhorou'), findsNothing);
     expect(tester.takeException(), isNull);
     semantics.dispose();
+  });
+
+  testWidgets('Saudação é atualizada quando o app é retomado', (tester) async {
+    var now = DateTime(2026, 12, 7, 11, 59);
+    await _pumpScreen(
+      tester,
+      _makeViewModel(childName: 'Luna Costa', clock: () => now),
+    );
+    expect(find.text('Bom dia, Luna!'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    now = DateTime(2026, 12, 7, 12);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Boa tarde, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia, Luna!'), findsNothing);
   });
 
   testWidgets('Botões e cards levam às telas seguintes', (tester) async {
@@ -279,7 +297,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Carregando sua página inicial'), findsNothing);
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
   });
 
   testWidgets('Voltar de rota mantém o conteúdo visível durante o reload',
@@ -455,12 +473,13 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           initialRoute: '/home',
-          routes: _routes(_makeViewModel(childName: 'Luna')),
+          routes: _routes(_makeViewModel(childName: 'Valentina Maria')),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Bom dia, Valentina!'), findsOneWidget);
     for (final label in <String>['Atividades', 'Progresso']) {
       expect(
         find.descendant(
@@ -556,9 +575,11 @@ Semantics _semantics(WidgetTester tester, String label) {
 HomeViewModel _makeViewModel({
   String? childName,
   HomeRepository? homeRepository,
+  DateTime Function()? clock,
 }) {
   final now = DateTime(2026, 11, 24);
   return HomeViewModel(
+    now: clock ?? () => DateTime(2026, 12, 7, 9),
     homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository: _FakeChildProfileRepository(
       childName == null
