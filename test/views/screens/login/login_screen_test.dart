@@ -7,6 +7,7 @@ import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/viewmodels/login_view_model.dart';
 import 'package:ninho/views/screens/login/login_screen.dart';
+import 'package:ninho/views/widgets/entry_illustration_panel.dart';
 
 void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
@@ -276,7 +277,9 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
+    final signup = find.widgetWithText(TextButton, 'Criar conta');
+    await tester.ensureVisible(signup);
+    await tester.tap(signup);
     await tester.pumpAndSettle();
     expect(find.text('Cadastro'), findsOneWidget);
   });
@@ -300,22 +303,12 @@ void main() {
         final lastActionRect = tester.getRect(
           find.widgetWithText(TextButton, 'Criar conta'),
         );
-        final safeAreaRect = tester.getRect(
-          find.ancestor(
-            of: find.text('Que bom ter você de volta.'),
-            matching: find.byType(SafeArea),
-          ),
-        );
-        final formRect = Rect.fromLTWH(
-          headlineRect.left,
-          headlineRect.top,
-          headlineRect.width,
-          lastActionRect.bottom - headlineRect.top,
-        );
+        final hero = tester.getRect(find.byType(EntryIllustrationPanel));
 
-        expect(formRect.center.dx, closeTo(viewportCenterX, 1));
-        expect(formRect.center.dy, closeTo(safeAreaRect.center.dy, 1));
-        expect(formRect.width, lessThanOrEqualTo(480));
+        expect(headlineRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(lastActionRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(headlineRect.top, greaterThan(hero.bottom));
+        expect(headlineRect.width, lessThanOrEqualTo(480));
         expect(tester.takeException(), isNull);
       },
     );
