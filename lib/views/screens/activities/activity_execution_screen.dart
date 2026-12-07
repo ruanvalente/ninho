@@ -6,8 +6,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/sensory_preferences_scope.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
-import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity_session.dart';
@@ -17,9 +17,9 @@ import '../../../viewmodels/activity_session_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/memory_card.dart';
+import 'activity_journey_layout.dart';
 
 const double _executionMaxWidth = 560;
-const double _feedbackAreaMinHeight = 56;
 const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
 
 /// Distraction-free execution of one activity, outside the persistent shell.
@@ -208,6 +208,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final completed = widget.viewModel.status == ActivitySessionStatus.completed;
     return PopScope<void>(
       canPop: !_hasProgressToLose,
       onPopInvokedWithResult: (didPop, _) {
@@ -216,19 +217,27 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: theme.colorScheme.surface,
-          title: Text(
-            widget.viewModel.activity?.title ?? 'Execução da atividade',
-          ),
-          actions: <Widget>[
-            IconButton(
-              key: const Key('sair-atividade'),
-              focusNode: _exitFocusNode,
-              icon: const Icon(Icons.close_outlined),
-              tooltip: 'Sair da atividade',
-              onPressed: _requestExit,
+          backgroundColor: theme.colorScheme.surfaceContainerLowest,
+          automaticallyImplyLeading: false,
+          titleTextStyle: theme.textTheme.titleMedium,
+          leading: Padding(
+            padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+            child: Align(
+              alignment: AlignmentDirectional.center,
+              child: IconButton.filledTonal(
+                key: const Key('sair-atividade'),
+                focusNode: _exitFocusNode,
+                icon: Icon(completed ? Icons.arrow_back_rounded : Icons.close_rounded),
+                tooltip: completed ? 'Voltar' : 'Sair da atividade',
+                onPressed: _requestExit,
+              ),
             ),
-          ],
+          ),
+          title: Text(
+            completed
+                ? 'Resultado da atividade'
+                : widget.viewModel.activity?.title ?? 'Execução da atividade',
+          ),
         ),
         body: SafeArea(child: _buildBody(theme)),
       ),
@@ -278,180 +287,210 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final currentStep = viewModel.completedSteps + 1;
     final totalSteps = viewModel.totalSteps;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
+    return ActivityJourneyLayout(
+      maxWidth: _executionMaxWidth,
+      stage: widget.viewModel.status,
+      actions: ActivityJourneyActions(children: [
+        NinhoButton(
+          label: viewModel.isLastStep ? 'Concluir atividade' : 'Entendi, continuar',
+          icon: viewModel.isLastStep ? Icons.check_rounded : Icons.arrow_forward_rounded,
+          onPressed: _advance,
+        ),
+      ]),
+      children: [
+        ActivityJourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'No seu ritmo, sem pressa.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Semantics(
+              Text('No seu ritmo, sem pressa.', style: theme.textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.sm),
+              _buildProgress(
+                theme,
                 label: 'Etapa $currentStep de $totalSteps',
-                role: ui.SemanticsRole.progressBar,
-                minValue: '0',
-                maxValue: '$totalSteps',
-                value: '$currentStep',
-                child: ExcludeSemantics(
-                  child: NinhoProgress(
-                    semanticLabel: 'Progresso da atividade',
-                    value: viewModel.progress,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _buildInstructionCard(
-                theme: theme,
-                step: currentStep,
-                instruction: viewModel.currentInstruction ?? '',
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              NinhoButton(
-                label: viewModel.isLastStep
-                    ? 'Concluir atividade'
-                    : 'Entendi, continuar',
-                icon: viewModel.isLastStep
-                    ? Icons.check_rounded
-                    : Icons.arrow_forward_rounded,
-                onPressed: _advance,
+                current: currentStep,
+                total: totalSteps,
               ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildInstructionCard(
+          theme: theme,
+          step: currentStep,
+          instruction: viewModel.currentInstruction ?? '',
+        ),
+      ],
     );
   }
+
+  Widget _buildProgress(
+    ThemeData theme, {
+    required String label,
+    required int current,
+    required int total,
+  }) => Semantics(
+    label: label,
+    role: ui.SemanticsRole.progressBar,
+    minValue: '0',
+    maxValue: '$total',
+    value: '$current',
+    child: ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: theme.textTheme.labelMedium),
+          const SizedBox(height: AppSpacing.xs),
+          NinhoProgress(
+            semanticLabel: 'Progresso da atividade',
+            value: widget.viewModel.progress,
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _buildMemoryGame(ThemeData theme) {
     final viewModel = widget.viewModel;
     final preview = viewModel.status == ActivitySessionStatus.preview;
-    final phaseMessage = !preview
-        ? 'Partida iniciada. Encontre os pares.'
-        : viewModel.isPreviewCountingDown
-        ? 'A partida começa em 3 segundos.'
-        : 'Prévia: observe as cartas no seu ritmo.';
+    final countingDown = viewModel.isPreviewCountingDown;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
+    return ActivityJourneyLayout(
+      maxWidth: _executionMaxWidth,
+      stage: widget.viewModel.status,
+      actions: preview ? _buildPreviewActions(countingDown) : null,
+      children: [
+        ActivityJourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  preview ? 'Observe as cartas' : 'Encontre os pares',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
               Text(
-                'No seu ritmo, sem pressa.',
+                preview
+                    ? viewModel.currentInstruction ?? 'Veja as figuras antes de começar.'
+                    : 'Vire duas cartas e procure figuras iguais.',
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                viewModel.currentInstruction ?? '',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Semantics(
-                liveRegion: true,
-                label: phaseMessage,
-                child: ExcludeSemantics(child: Text(phaseMessage)),
-              ),
-              if (preview) ...[
-                const SizedBox(height: AppSpacing.sm),
-                NinhoButton(
-                  label: 'Começar partida',
-                  onPressed: viewModel.startMemoryGame,
-                ),
-                if (!viewModel.isPreviewCountingDown) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  NinhoButton(
-                    label: 'Começar em 3 segundos',
-                    variant: NinhoButtonVariant.secondary,
-                    onPressed: viewModel.startAfterPreview,
-                  ),
-                ],
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              Semantics(
-                label:
-                    '${viewModel.matchedPairs} de ${viewModel.totalPairs} pares encontrados',
-                role: ui.SemanticsRole.progressBar,
-                minValue: '0',
-                maxValue: '${viewModel.totalPairs}',
-                value: '${viewModel.matchedPairs}',
-                child: ExcludeSemantics(
-                  child: NinhoProgress(
-                    semanticLabel: 'Progresso da atividade',
-                    value: viewModel.progress,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: AppSpacing.sm,
-                  crossAxisSpacing: AppSpacing.sm,
-                  childAspectRatio: 6 / 7,
-                ),
-                itemCount: viewModel.deck.length,
-                itemBuilder: (context, index) {
-                  final card = viewModel.deck[index];
-                  final pair = memoryPairs.firstWhere(
-                    (candidate) => candidate.id == card.pairId,
-                  );
-                  return RepaintBoundary(
-                    child: MemoryCard(
-                      key: ValueKey<int>(card.position),
-                      state: card,
-                      pair: pair,
-                      flipDuration: viewModel.flipDuration,
-                      rotate:
-                          viewModel.animationMode == AnimationMode.normal,
-                      onTap: preview ? null : () => viewModel.flipCard(index),
+              const SizedBox(height: AppSpacing.xs),
+              if (preview)
+                Semantics(
+                  liveRegion: true,
+                  label: countingDown
+                      ? 'A partida começa em 3 segundos.'
+                      : 'Prévia: observe as cartas no seu ritmo.',
+                  child: ExcludeSemantics(
+                    child: Text(
+                      countingDown ? 'A partida começa em 3 segundos.' : 'Prévia · sem pressa',
+                      style: theme.textTheme.labelMedium,
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: _feedbackAreaMinHeight,
+                  ),
+                )
+              else ...[
+                Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: 'Partida iniciada. Encontre os pares.',
+                  child: const SizedBox.shrink(),
                 ),
-                child: _buildMemoryFeedback(theme),
-              ),
+                _buildProgress(
+                  theme,
+                  label: '${viewModel.matchedPairs} de ${viewModel.totalPairs} pares encontrados',
+                  current: viewModel.matchedPairs,
+                  total: viewModel.totalPairs,
+                ),
+              ],
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildMemoryGrid(preview),
+        const SizedBox(height: AppSpacing.sm),
+        _buildMemoryFeedback(theme),
+      ],
+    );
+  }
+
+  Widget _buildPreviewActions(bool countingDown) => ActivityJourneyActions(
+    children: [
+      NinhoButton(
+        label: 'Começar partida',
+        icon: Icons.play_arrow_rounded,
+        onPressed: widget.viewModel.startMemoryGame,
       ),
+      if (!countingDown) ...[
+        const SizedBox(height: AppSpacing.sm),
+        NinhoButton(
+          label: 'Começar em 3 segundos',
+          icon: Icons.timer_outlined,
+          variant: NinhoButtonVariant.secondary,
+          onPressed: widget.viewModel.startAfterPreview,
+        ),
+      ],
+    ],
+  );
+
+  Widget _buildMemoryGrid(bool preview) {
+    final viewModel = widget.viewModel;
+    final enlarged = MediaQuery.textScalerOf(context).scale(16) > 20;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: enlarged ? 2 : 3,
+        mainAxisSpacing: AppSpacing.xs,
+        crossAxisSpacing: AppSpacing.xs,
+        childAspectRatio: enlarged ? 1.1 : (preview ? 1.30 : 1.17),
+      ),
+      itemCount: viewModel.deck.length,
+      itemBuilder: (context, index) {
+        final card = viewModel.deck[index];
+        final pair = memoryPairs.firstWhere((candidate) => candidate.id == card.pairId);
+        return RepaintBoundary(
+          child: MemoryCard(
+            key: ValueKey<int>(card.position),
+            state: card,
+            pair: pair,
+            flipDuration: viewModel.flipDuration,
+            rotate: viewModel.animationMode == AnimationMode.normal,
+            onTap: preview ? null : () => viewModel.flipCard(index),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildMemoryFeedback(ThemeData theme) {
     final message = widget.viewModel.feedbackMessage;
     if (message == null) return const SizedBox.shrink();
-    if (widget.viewModel.feedbackKind == MemoryFeedbackKind.match) {
-      return Semantics(
-        liveRegion: true,
-        label: message,
-        child: ExcludeSemantics(
-          child: Text(
-            message,
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.center,
+    final matched = widget.viewModel.feedbackKind == MemoryFeedbackKind.match;
+    if (!matched) return Text(message, style: theme.textTheme.bodyMedium);
+
+    final highContrast = MediaQuery.highContrastOf(context);
+    final ink = highContrast ? theme.colorScheme.onSurface : AppColors.onSuccessContainer;
+
+    return Semantics(
+      liveRegion: true,
+      label: message,
+      child: ExcludeSemantics(
+        child: ActivityJourneyPanel(
+          color: AppColors.successContainer,
+          child: Row(
+            children: [
+              Icon(Icons.check_circle_outline, color: ink),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: ink)),
+              ),
+            ],
           ),
         ),
-      );
-    }
-    return Text(
-      message,
-      style: theme.textTheme.bodyMedium,
-      textAlign: TextAlign.center,
+      ),
     );
   }
 
@@ -460,7 +499,8 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     required int step,
     required String instruction,
   }) {
-    return NinhoCard(
+    return ActivityJourneyPanel(
+      emphasis: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 160),
         child: Column(
@@ -490,101 +530,69 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final session = widget.viewModel.session;
     if (session == null) return _buildLoading(theme);
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _executionMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                container: true,
-                liveRegion: true,
-                label: 'Você completou a atividade. Cada passo no seu ritmo já é uma conquista.',
-                child: SizedBox.shrink(),
+    return ActivityJourneyLayout(
+      maxWidth: _executionMaxWidth,
+      stage: widget.viewModel.status,
+      actions: ActivityJourneyActions(children: [
+        NinhoButton(
+          label: 'Fazer novamente',
+          icon: Icons.replay_rounded,
+          onPressed: _restart,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        NinhoButton(
+          label: 'Voltar para atividades',
+          variant: NinhoButtonVariant.secondary,
+          icon: Icons.arrow_back_rounded,
+          onPressed: _backToActivities,
+        ),
+      ]),
+      children: [
+        ActivityJourneyPanel(
+          emphasis: true,
+          child: Column(children: [
+            Semantics(
+              container: true,
+              label: _completionBadgeLabel,
+              child: ExcludeSemantics(
+                child: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: theme.colorScheme.surfaceContainerLowest,
+                  foregroundColor: theme.colorScheme.primary,
+                  child: const Icon(Icons.check_rounded, size: 32),
+                ),
               ),
-              _buildCompletionBadge(theme),
-              const SizedBox(height: AppSpacing.md),
-              Focus(
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Semantics(
+              container: true,
+              liveRegion: true,
+              header: true,
+              label: 'Você completou a atividade. Cada passo no seu ritmo já é uma conquista.',
+              child: Focus(
                 focusNode: _resultFocusNode,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    'Você completou a atividade.',
-                    style: theme.textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Cada passo no seu ritmo já é uma conquista.',
-                style: theme.textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _buildMemoriesCard(theme: theme, session: session),
-              const SizedBox(height: AppSpacing.xl),
-              NinhoButton(
-                label: 'Fazer novamente',
-                icon: Icons.replay_rounded,
-                onPressed: _restart,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              NinhoButton(
-                label: 'Voltar para atividades',
-                variant: NinhoButtonVariant.secondary,
-                icon: Icons.arrow_back_rounded,
-                onPressed: _backToActivities,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCompletionBadge(ThemeData theme) {
-    return Semantics(
-      container: true,
-      label: _completionBadgeLabel,
-      child: ExcludeSemantics(
-        child: Align(
-          alignment: AlignmentDirectional.center,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(AppRadius.full),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.spa_outlined,
-                  size: 18,
-                  color: theme.colorScheme.onSecondaryContainer,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    _completionBadgeLabel,
-                    maxLines: 2,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSecondaryContainer,
+                child: ExcludeSemantics(
+                  child: Column(children: [
+                    Text(
+                      'Você completou a atividade.',
+                      style: theme.textTheme.headlineMedium,
+                      textAlign: TextAlign.center,
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Cada passo no seu ritmo já é uma conquista.',
+                      style: theme.textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ]),
                 ),
-              ],
+              ),
             ),
-          ),
+          ]),
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildMemoriesCard(theme: theme, session: session),
+      ],
     );
   }
 
@@ -593,14 +601,14 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     required ActivitySession session,
   }) {
     final isMemoryGame = widget.viewModel.isMemoryGame;
-    return NinhoCard(
+    return ActivityJourneyPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
             header: true,
             child: Text(
-              'Memórias da brincadeira',
+              isMemoryGame ? 'Sua partida' : 'Memórias da brincadeira',
               style: theme.textTheme.titleMedium,
             ),
           ),
@@ -644,13 +652,15 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
               label: 'Etapas percorridas',
               value: '${session.completedSteps} de ${session.totalSteps}',
             ),
-          const SizedBox(height: AppSpacing.sm),
-          _buildMemory(
-            theme: theme,
-            icon: Icons.spa_outlined,
-            label: 'Sem contagem de erros',
-            value: 'Só o seu compasso importa aqui',
-          ),
+          if (!isMemoryGame) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _buildMemory(
+              theme: theme,
+              icon: Icons.spa_outlined,
+              label: 'Sem contagem de erros',
+              value: 'Só o seu compasso importa aqui',
+            ),
+          ],
         ],
       ),
     );
@@ -670,23 +680,20 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Icon(icon, size: 20, color: colors.primary),
-            ),
-            const SizedBox(width: AppSpacing.md),
+            Icon(icon, size: 20, color: colors.primary),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: 4,
                 children: [
-                  Text(label, style: theme.textTheme.labelLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(value, style: theme.textTheme.bodySmall),
+                  Text(label, style: theme.textTheme.labelMedium),
+                  Text(
+                    value,
+                    style: theme.textTheme.labelMedium?.copyWith(color: colors.primary),
+                  ),
                 ],
               ),
             ),

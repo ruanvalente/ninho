@@ -766,7 +766,7 @@ Mostrar:
 
 ## Objetivo
 
-Explicar a atividade antes de começar.
+Explicar a atividade antes de começar. No redesign V2, o cabeçalho reúne ilustração, nome, categoria, duração e dificuldade; o painel seguinte agrupa o objetivo e as instruções numeradas.
 
 ## Informações
 
@@ -798,14 +798,16 @@ Executar a atividade com mínima distração.
 - Área de interação grande.
 - Feedback claro.
 - Evitar elementos decorativos excessivos.
-- Permitir sair.
+- Permitir sair com confirmação antes de abandonar uma atividade em andamento.
+- No Encontre os Pares, mostrar as cartas reveladas na prévia. A criança pode começar imediatamente ou escolher a opção de três segundos; a contagem não é obrigatória.
+- Durante a partida, mostrar o número de pares encontrados junto à barra de progresso e identificar acertos também por ícone e texto.
 
 Exemplo:
 
 ```text
 Encontre os pares
 
-3 de 8
+1 de 6 pares encontrados
 
 [ card ] [ card ]
 [ card ] [ card ]
@@ -819,7 +821,7 @@ Sair
 
 ## Objetivo
 
-Encerrar a sessão de maneira positiva.
+Encerrar a sessão de maneira positiva, sem ranking. Separar a mensagem de conclusão do resumo da partida e manter ações de jogar novamente e voltar claramente distintas.
 
 ## Conteúdo
 
