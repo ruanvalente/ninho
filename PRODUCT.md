@@ -913,6 +913,12 @@ Permitir que o responsável monte uma rotina.
 
 # 29. Tela 18 --- Progresso criança/adolescente
 
+## Visual v2
+
+Mostrar o período e um resumo de atividades realizadas, tempo e dias
+ativos, seguido de conquistas. A barra de dias tem denominador explícito
+apenas em “Esta semana”; “Tudo” mostra somente o total.
+
 ## Objetivo
 
 Apresentar participação de forma simples.
@@ -945,6 +951,12 @@ Não usar:
 ---
 
 # 30. Tela 19 --- Progresso responsável
+
+## Visual v2
+
+Além do resumo por período, agrupar categorias e sessões recentes.
+O Histórico mantém os registros agrupados por data, com nome, categoria,
+etapas concluídas e duração. Não muda o escopo de dados por perfil.
 
 ## Objetivo
 

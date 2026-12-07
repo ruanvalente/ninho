@@ -13,6 +13,7 @@ class NinhoFilterChip extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.selectedColor,
+    this.labelStyle,
     this.focusNode,
     this.autofocus = false,
   });
@@ -26,6 +27,7 @@ class NinhoFilterChip extends StatelessWidget {
 
   /// Defaults to the theme secondary container (mint).
   final Color? selectedColor;
+  final TextStyle? labelStyle;
 
   final FocusNode? focusNode;
   final bool autofocus;
@@ -35,7 +37,7 @@ class NinhoFilterChip extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: minHeight),
       child: FilterChip(
-        label: Text(label),
+        label: Text(label, style: labelStyle),
         selected: selected,
         showCheckmark: true,
         selectedColor:

@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
-import '../../../models/duration_labels.dart';
-import '../../../models/entities/activity_session.dart';
 import '../../../viewmodels/history_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/ninho_app_shell.dart';
+import '../../widgets/progress_session_tile.dart';
+import '../../widgets/v2_journey_layout.dart';
 
 const double _contentMaxWidth = 640;
 
@@ -71,7 +70,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        titleTextStyle: theme.textTheme.titleMedium,
+        leading: Navigator.of(context).canPop()
+            ? Padding(
+                padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+                child: Align(
+                  alignment: AlignmentDirectional.center,
+                  child: IconButton.filledTonal(
+                    tooltip: 'Voltar',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              )
+            : null,
         title: Semantics(header: true, child: const Text('Histórico')),
       ),
       body: SafeArea(child: _buildBody(theme)),
@@ -111,98 +124,52 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildGroups(List<HistoryDayGroup> groups, ThemeData theme) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+    return V2JourneyLayout(
+      maxWidth: _contentMaxWidth,
+      children: [
+        V2JourneyPanel(
+          emphasis: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var index = 0; index < groups.length; index++) ...[
-                if (index > 0) const SizedBox(height: AppSpacing.lg),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    groups[index].label,
-                    style: theme.textTheme.titleMedium,
+              Row(
+                children: [
+                  ExcludeSemantics(
+                    child: CircleAvatar(
+                      backgroundColor: theme.colorScheme.surfaceContainerLowest,
+                      foregroundColor: theme.colorScheme.primary,
+                      child: const Icon(Icons.history_rounded),
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                NinhoCard(
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var item = 0; item < groups[index].sessions.length; item++) ...[
-                        _buildSession(groups[index].sessions[item], theme),
-                        if (item < groups[index].sessions.length - 1)
-                          const Divider(height: 1),
-                      ],
-                    ],
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('Atividades realizadas', style: theme.textTheme.titleLarge),
+                    ),
                   ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSession(ActivitySession session, ThemeData theme) {
-    final colors = theme.colorScheme;
-    final stepsLabel =
-        '${session.completedSteps} de ${session.totalSteps} passos concluídos';
-    final timeLabel = elapsedLabel(session.elapsed);
-
-    return Semantics(
-      container: true,
-      label:
-          '${session.activity.title}. ${session.activity.categoryLabel}. '
-          '$stepsLabel. Tempo: $timeLabel.',
-      child: MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(
-                  Icons.check_circle_outline,
-                  color: colors.primary,
-                  size: 22,
-                ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.activity.title,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '${session.activity.categoryLabel} · $stepsLabel · $timeLabel',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Consulte as sessões concluídas, organizadas por data.',
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),
         ),
-      ),
+        for (final group in groups) ...[
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            header: true,
+            child: Text(group.label, style: theme.textTheme.titleMedium),
+          ),
+          for (final session in group.sessions) ...[
+            const SizedBox(height: AppSpacing.xs),
+            ProgressSessionTile(session: session, showSteps: true),
+          ],
+        ],
+      ],
     );
   }
 

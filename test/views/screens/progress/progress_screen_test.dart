@@ -41,6 +41,53 @@ Future<InMemoryActivitySessionRepository> _seededRepository() async {
 }
 
 void main() {
+  testWidgets('Filtro e métricas funcionam em 320 dp com texto a 200%', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpScreen(tester, await _seededRepository(), ShellProfile.child);
+
+    await _tap(tester, find.text('Tudo'));
+    expect(find.text('3 dias com atividades no total'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Atividades recentes'), findsNothing);
+    await _tap(tester, find.text('Esta semana'));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Filtro selecionado tem fundo e rótulo legíveis em alto contraste', (tester) async {
+    final vm = ProgressViewModel(
+      repository: await _seededRepository(),
+      now: () => DateTime(2026, 11, 27, 12),
+    );
+    addTearDown(vm.dispose);
+    final theme = AppTheme.highContrast();
+    await tester.pumpWidget(MaterialApp(
+      theme: theme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(highContrast: true),
+        child: child!,
+      ),
+      home: ProgressScreen(viewModel: vm, profile: ShellProfile.child),
+    ));
+    await tester.pumpAndSettle();
+
+    final filter = find.widgetWithText(FilterChip, 'Esta semana');
+    final widget = tester.widget<FilterChip>(filter);
+    expect(widget.selected, isTrue);
+    expect(widget.selectedColor, theme.colorScheme.primary);
+    final chipTheme = ChipTheme.of(tester.element(filter));
+    final label = tester.widget<Text>(find.text('Esta semana'));
+    expect(label.style?.color, theme.colorScheme.onPrimary);
+    final otherLabel = tester.widget<Text>(find.text('Tudo'));
+    expect(otherLabel.style?.color, theme.colorScheme.onSurface);
+    expect(chipTheme.checkmarkColor, theme.colorScheme.onPrimary);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Progresso da criança mostra métricas reais da semana',
       (tester) async {
     await _pumpScreen(tester, await _seededRepository(), ShellProfile.child);
