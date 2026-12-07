@@ -14,6 +14,8 @@ void main() {
         final colors = theme.colorScheme;
         final action = theme.filledButtonTheme.style!;
         final input = theme.inputDecorationTheme;
+        expect(input.filled, isTrue);
+        expect(input.fillColor, const Color(0xFFFFFFFF));
         expect(
           _contrast(colors.onSurface, colors.surface),
           greaterThanOrEqualTo(4.5),

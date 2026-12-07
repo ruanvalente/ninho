@@ -49,6 +49,33 @@ void main() {
     expect(find.textContaining('Exception'), findsNothing);
   });
 
+  testWidgets('Recuperação é rolável com texto ampliado em paisagem', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final repository = _FakeResetRepository();
+    await _pump(
+      tester,
+      ForgotPasswordViewModel(authRepository: repository),
+      textScale: 2.4,
+    );
+    final input = find.byType(TextField);
+    await tester.ensureVisible(input);
+    await tester.enterText(input, 'ana@example.com');
+    await tester.pump();
+    final send = find.widgetWithText(FilledButton, 'Enviar instruções');
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+
+    expect(repository.email, 'ana@example.com');
+    expect(find.textContaining('Se houver conta com este e-mail'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Botão de voltar retorna ao login', (tester) async {
     final viewModel = ForgotPasswordViewModel(
       authRepository: _FakeResetRepository(),
@@ -77,11 +104,16 @@ void main() {
 
 Future<void> _pump(
   WidgetTester tester,
-  ForgotPasswordViewModel viewModel,
-) async {
+  ForgotPasswordViewModel viewModel, {
+  double textScale = 1,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       initialRoute: '/forgot-password',
       routes: {
         '/forgot-password': (_) => ForgotPasswordScreen(viewModel: viewModel),

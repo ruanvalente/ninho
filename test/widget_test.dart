@@ -75,7 +75,7 @@ void main() {
     navigator.pushNamed('/forgot-password');
     await tester.pumpAndSettle();
 
-    expect(find.text('Esqueci minha senha'), findsOneWidget);
+    expect(find.text('Recuperar senha'), findsOneWidget);
     expect(find.text('Enviar instruções'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
