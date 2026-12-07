@@ -191,7 +191,7 @@ void main() {
         find.text('Você ainda não realizou nenhuma atividade.'),
         findsOneWidget,
       );
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Voltar'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(NavigationDestination, 'Progresso'));
