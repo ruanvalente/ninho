@@ -225,7 +225,8 @@ All components are optimized for accessibility, predictable motor interactions, 
 
 ### Form Inputs & Selectors
 
-- **Input Fields:** Minimum height `52px`, background `#FFFFFF`, border `1.5px solid #CBD5E1`, internal padding `0 16px`.
+- **Form fields:** Minimum height `52px`, white fill (`#FFFFFF`), a visible outline (`#667C9F` in the standard theme) and 16 dp of horizontal padding. Use this for authentication, profile and routine editors.
+- **Catalog search:** Keep the approved pale-blue search pill (`#EDF3FF` in the standard theme). It is not a form field.
 - **Focus State:** 2px solid `#285CDA` with an outer soft halo (`0 0 0 3px rgba(40, 92, 218, 0.2)`).
 - **Validation Messages:** Never rely on color alone. Pair text in `#B91C1C` with a persistent supportive icon, accompanied by descriptive instruction on how to resolve the issue.
 

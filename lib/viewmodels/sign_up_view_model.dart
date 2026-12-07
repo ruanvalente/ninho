@@ -57,7 +57,14 @@ class SignUpViewModel extends ChangeNotifier {
   bool get isLoading => _status == SignUpStatus.loading;
   bool get isSuccess => _status == SignUpStatus.success;
 
-  bool get canSubmit => !isLoading && !isSuccess;
+  bool get canSubmit =>
+      !isLoading &&
+      !isSuccess &&
+      acceptedTerms &&
+      nameController.text.trim().isNotEmpty &&
+      emailController.text.trim().isNotEmpty &&
+      passwordController.text.isNotEmpty &&
+      confirmPasswordController.text.isNotEmpty;
   bool get hasValidationErrors =>
       _errorMessage == null &&
       (_nameError != null ||

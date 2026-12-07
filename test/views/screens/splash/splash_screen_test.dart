@@ -72,27 +72,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('aguarda o tempo de apresentação antes de navegar',
-      (tester) async {
+  testWidgets('navega assim que o repositório retorna, sem tempo mínimo', (
+    tester,
+  ) async {
+    final repo = _PendingStartupRepository();
+    final viewModel = SplashViewModel(startupRepository: repo);
+    addTearDown(viewModel.dispose);
+
+    await _pumpSplash(tester, viewModel);
+    expect(find.text('Ninho'), findsOneWidget);
+    final started = tester.binding.clock.now();
+    repo.result.complete(StartupDestination.onboarding);
+
+    await tester.pump();
+    await tester.pumpAndSettle(const Duration(milliseconds: 16));
+    expect(tester.binding.clock.now().difference(started).inMilliseconds, lessThan(1000));
+
+    expect(find.text('Onboarding'), findsOneWidget);
+    expect(find.text('Ninho'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('movimento reduzido mantém um indicador estático', (tester) async {
     final viewModel = SplashViewModel(
-      startupRepository: _FakeStartupRepository(
-        StartupDestination.onboarding,
-      ),
+      startupRepository: _PendingStartupRepository(),
     );
     addTearDown(viewModel.dispose);
 
-    await _pumpSplash(tester, viewModel, reduceMotion: false);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await _pumpSplash(tester, viewModel, reduceMotion: true);
 
-    expect(find.text('Ninho'), findsOneWidget);
-    expect(find.text('Onboarding'), findsNothing);
-
-    await tester.pump(const Duration(milliseconds: 1400));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Onboarding'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
+    expect(find.bySemanticsLabel('Carregando'), findsOneWidget);
   });
 
   testWidgets('não navega enquanto a inicialização não conclui',
@@ -117,7 +128,7 @@ void main() {
 Future<void> _pumpSplash(
   WidgetTester tester,
   SplashViewModel viewModel, {
-  bool reduceMotion = true,
+  bool reduceMotion = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -158,9 +169,10 @@ class _FakeStartupRepository implements StartupRepository {
 }
 
 class _PendingStartupRepository implements StartupRepository {
+  final result = Completer<StartupDestination>();
+
   @override
-  Future<StartupDestination> getInitialDestination() =>
-      Completer<StartupDestination>().future;
+  Future<StartupDestination> getInitialDestination() => result.future;
 }
 
 class _FailsOnceStartupRepository implements StartupRepository {

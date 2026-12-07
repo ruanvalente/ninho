@@ -15,16 +15,11 @@ class SplashViewModel extends ChangeNotifier {
   bool get hasFailed => _hasFailed;
   StartupDestination? get destination => _destination;
 
-  Future<void> initialize({required bool reduceMotion}) async {
+  Future<void> initialize() async {
     _hasFailed = false;
     notifyListeners();
-    final delay = reduceMotion ? Duration.zero : const Duration(milliseconds: 1400);
     try {
-      final results = await Future.wait<Object?>([
-        _startupRepository.getInitialDestination(),
-        Future<void>.delayed(delay),
-      ]);
-      _destination = results[0] as StartupDestination;
+      _destination = await _startupRepository.getInitialDestination();
       _isReady = true;
     } catch (_) {
       _hasFailed = true;

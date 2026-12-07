@@ -8,11 +8,11 @@ import 'package:ninho/models/repositories/consent_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
 
 void main() {
-  test('Estado inicial está limpo e pronto para validar', () {
+  test('Estado inicial está limpo e não permite envio', () {
     final viewModel = _makeViewModel();
 
     expect(viewModel.status, SignUpStatus.idle);
-    expect(viewModel.canSubmit, isTrue);
+    expect(viewModel.canSubmit, isFalse);
     expect(viewModel.nameError, isNull);
     expect(viewModel.emailError, isNull);
     expect(viewModel.passwordError, isNull);
