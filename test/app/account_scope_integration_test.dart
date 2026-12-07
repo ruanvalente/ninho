@@ -17,6 +17,50 @@ import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 
 void main() {
+  testWidgets('login mantém os campos e habilita Entrar ao mudar o tema', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts();
+    addTearDown(auth.changes.close);
+    final app = _app(auth, tester);
+    await tester.pumpWidget(app);
+    await _settleStartup(tester);
+
+    final email = find.byType(TextField).first;
+    final password = find.byType(TextField).last;
+    final submit = find.widgetWithText(FilledButton, 'Entrar');
+    VoidCallback? submitAction() =>
+        tester.widget<FilledButton>(submit).onPressed;
+
+    await tester.enterText(email, 'teste@example.com');
+    await tester.pump();
+    expect(submitAction(), isNull);
+
+    await app.sensoryPreferencesViewModel.update(
+      contrastMode: ContrastMode.high,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(email).controller!.text, 'teste@example.com');
+
+    await tester.enterText(password, 'senha-ficticia');
+    await tester.pump();
+    expect(submitAction(), isNotNull);
+
+    await tester.enterText(email, '');
+    await tester.pump();
+    expect(submitAction(), isNull);
+
+    await tester.enterText(email, 'teste@example.com');
+    await tester.pump();
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await _settleStartup(tester);
+    expect(auth.id, 'email');
+    expect(find.text('Antes de continuar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Google exige aceite no primeiro acesso e não usa aceite legado',
     (tester) async {

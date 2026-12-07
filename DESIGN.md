@@ -162,6 +162,8 @@ The v2 base uses pale blue surfaces and deep ink text. The strong blue is reserv
 
 **Poppins** regular (400) and semibold (600) are bundled locally under the [SIL Open Font License](assets/fonts/poppins/OFL.txt), from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/poppins). Flutter uses platform fallback for missing glyphs. The visual system preserves the user’s text scaling settings.
 
+Na tela Entrar, o botão **Entrar com Google** tem fundo branco e o G colorido do [kit oficial do Google](https://developers.google.com/identity/branding-guidelines?hl=pt-BR). O botão mantém rótulo textual, contorno e foco do tema; o logotipo é decorativo para o leitor de tela.
+
 ### Typesetting Principles
 
 - **Generous Line Height:** Body text maintains a minimum line height ratio of 1.6x to prevent visual crowd-tracking failure during reading.

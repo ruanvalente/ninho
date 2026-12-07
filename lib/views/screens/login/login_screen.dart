@@ -186,9 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
           isLoading: viewModel.isLoading && !viewModel.isGoogleLoading,
         ),
         const SizedBox(height: AppSpacing.xs),
-        NinhoButton(
-          label: 'Entrar com Google',
-          variant: NinhoButtonVariant.secondary,
+        _GoogleSignInButton(
           onPressed: viewModel.isLoading ? null : viewModel.signInWithGoogle,
           isLoading: viewModel.isGoogleLoading,
         ),
@@ -201,6 +199,40 @@ class _LoginScreenState extends State<LoginScreen> {
               : () => Navigator.of(context).pushNamed('/signup'),
         ),
       ],
+    );
+  }
+}
+
+class _GoogleSignInButton extends StatelessWidget {
+  const _GoogleSignInButton({required this.onPressed, required this.isLoading});
+
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: (theme.outlinedButtonTheme.style ?? const ButtonStyle())
+              .copyWith(
+                backgroundColor: const WidgetStatePropertyAll(Colors.white),
+              ),
+        ),
+      ),
+      child: NinhoButton(
+        label: 'Entrar com Google',
+        variant: NinhoButtonVariant.secondary,
+        onPressed: onPressed,
+        isLoading: isLoading,
+        leading: Image.asset(
+          'assets/images/onboarding/google-g.png',
+          width: 20,
+          height: 20,
+          excludeFromSemantics: true,
+        ),
+      ),
     );
   }
 }
