@@ -72,11 +72,13 @@ class DiscoveryHeading extends StatelessWidget {
     super.key,
     required this.eyebrow,
     required this.title,
+    this.subtitle,
     this.leading,
   });
 
   final String eyebrow;
   final String title;
+  final String? subtitle;
   final Widget? leading;
 
   @override
@@ -100,6 +102,8 @@ class DiscoveryHeading extends StatelessWidget {
                 header: true,
                 child: Text(title, style: theme.textTheme.headlineMedium),
               ),
+              if (subtitle case final text?)
+                Text(text, style: theme.textTheme.bodyMedium),
             ],
           ),
         ),

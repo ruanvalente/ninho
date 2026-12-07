@@ -32,7 +32,8 @@ void main() {
 
   test('Carrega resumo e saudação com o nome do perfil', () async {
     final viewModel = _makeViewModel(
-      childProfile: _profile('Luna'),
+      childProfile: _profile('Luna Costa'),
+      accountDisplayName: 'Nome da conta',
     );
     addTearDown(viewModel.dispose);
 
@@ -40,9 +41,31 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, same(_summary));
-    expect(viewModel.headline, 'Bom dia, Luna!');
-    expect(viewModel.achievementMessage, contains('dedicação, Luna!'));
+    expect(viewModel.welcome, 'Olá, Luna!');
+    expect(viewModel.greeting, 'Bom dia!');
+    expect(viewModel.achievementMessage, contains('dedicação, Luna Costa!'));
     expect(viewModel.errorMessage, isNull);
+  });
+
+  test('Usa a conta só quando o perfil atual não tem nome', () async {
+    final profiles = _FakeChildProfileRepository(profile: _profile(' '));
+    final viewModel = _makeViewModel(
+      childProfileRepository: profiles,
+      accountDisplayName: '  Íris   Oliveira ',
+    );
+    addTearDown(viewModel.dispose);
+
+    await viewModel.load();
+    expect(viewModel.welcome, 'Olá, Íris!');
+    expect(viewModel.achievementMessage, isNot(contains('Íris')));
+
+    profiles.profile = _profile('Luna Costa');
+    await viewModel.load();
+    expect(viewModel.welcome, 'Olá, Luna!');
+
+    profiles.profile = null;
+    await viewModel.load();
+    expect(viewModel.welcome, 'Olá, Íris!');
   });
 
   test('Falha ao ler o perfil não impede mostrar a Home', () async {
@@ -55,7 +78,8 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, isNotNull);
-    expect(viewModel.headline, 'Bom dia!');
+    expect(viewModel.welcome, isNull);
+    expect(viewModel.greeting, 'Bom dia!');
     expect(
       viewModel.achievementMessage,
       'Parabéns pelo seu tempo e dedicação! Cada passo conta muito no seu próprio ritmo.',
@@ -224,9 +248,11 @@ HomeViewModel _makeViewModel({
   HomeRepository? homeRepository,
   ChildProfileRepository? childProfileRepository,
   ChildProfile? childProfile,
+  String? accountDisplayName,
 }) {
   return HomeViewModel(
     now: () => DateTime(2026, 12, 7, 9),
+    accountDisplayName: accountDisplayName,
     homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository:
         childProfileRepository ??
