@@ -19,8 +19,8 @@ void main() {
     expect(find.text('Detalhes da atividade'), findsOneWidget);
     expect(find.text('Encontre os Pares'), findsOneWidget);
     expect(find.text('Memória'), findsOneWidget);
-    expect(find.text('Fácil · 5 min'), findsOneWidget);
-    expect(find.text('Sem contagem regressiva ou pontuações.'), findsOneWidget);
+    expect(find.text('Fácil'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
     expect(find.text('O que vamos praticar?'), findsOneWidget);
     expect(find.text('Associação visual e memória.'), findsOneWidget);
     expect(find.text('Como funciona?'), findsOneWidget);

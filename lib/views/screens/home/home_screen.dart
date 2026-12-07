@@ -154,7 +154,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final welcome = viewModel.welcome;
     final greeting = viewModel.greeting;
 
-    return DiscoveryLayout(
+    final shape = theme.cardTheme.shape;
+    final layout = DiscoveryLayout(
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -268,6 +269,13 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildPauseCard(theme),
         ],
       ),
+    );
+    if (MediaQuery.highContrastOf(context) || shape is! RoundedRectangleBorder) {
+      return layout;
+    }
+    return CardTheme(
+      data: theme.cardTheme.copyWith(shape: shape.copyWith(side: BorderSide.none)),
+      child: layout,
     );
   }
 

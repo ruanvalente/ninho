@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ninho_button.dart';
-import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity.dart';
 import '../../../viewmodels/activity_detail_view_model.dart';
 import '../../widgets/activity_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
+import 'activity_journey_layout.dart';
 
-const double _detailMaxWidth = 720;
+const double _detailMaxWidth = 560;
 
 class ActivityDetailScreen extends StatefulWidget {
   const ActivityDetailScreen({super.key, required this.viewModel});
@@ -52,10 +52,24 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final navigator = Navigator.of(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        titleTextStyle: theme.textTheme.titleMedium,
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+          child: Align(
+            alignment: AlignmentDirectional.center,
+            child: IconButton.filledTonal(
+              tooltip: 'Voltar',
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: navigator.canPop() ? navigator.maybePop : _backToActivities,
+            ),
+          ),
+        ),
         title: Semantics(header: true, child: const Text('Detalhes da atividade')),
       ),
       body: SafeArea(child: _buildBody()),
@@ -98,98 +112,138 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   }
 
   Widget _buildScrollableContent(Activity activity, ThemeData theme) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _detailMaxWidth),
+    return ActivityJourneyLayout(
+      maxWidth: _detailMaxWidth,
+      actions: _buildActions(activity, theme),
+      children: [
+        _buildHero(activity, theme),
+        const SizedBox(height: AppSpacing.sm),
+        ActivityJourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHero(activity, theme),
-              const SizedBox(height: AppSpacing.xl),
-              _buildSection(
-                title: 'O que vamos praticar?',
-                theme: theme,
-                child: Text(activity.objective, style: theme.textTheme.bodyMedium),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _buildSection(
-                title: 'Como funciona?',
-                theme: theme,
-                child: Column(
-                  children: [
-                    for (var index = 0; index < activity.instructions.length; index++)
-                      _buildStep(index, activity.instructions[index], theme),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _buildActions(activity, theme),
+              _sectionTitle('O que vamos praticar?', theme),
+              Text(activity.objective, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.md),
+              _sectionTitle('Como funciona?', theme),
+              for (var index = 0; index < activity.instructions.length; index++)
+                _buildStep(index, activity.instructions[index], theme),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildHero(Activity activity, ThemeData theme) {
     final colors = theme.colorScheme;
     final textTheme = theme.textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+    final isMemory = activity.id == 'pares';
+    final icon = isMemory
+        ? Icons.extension_rounded
+        : activityCategoryIcon(activity.category);
+    return ActivityJourneyPanel(
+      emphasis: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Center(
+              child: SizedBox(
+                width: 136,
+                height: 85,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (isMemory)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Transform.rotate(
+                          angle: -.20,
+                          child: _heroTile(
+                            icon,
+                            color: colors.primary,
+                            fill: colors.surfaceContainerLowest,
+                          ),
+                        ),
+                      ),
+                    Align(
+                      alignment: isMemory ? Alignment.centerRight : Alignment.center,
+                      child: Transform.rotate(
+                        angle: isMemory ? .16 : 0,
+                        child: _heroTile(
+                          icon,
+                          color: colors.onPrimary,
+                          fill: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          child: Icon(
-            activityCategoryIcon(activity.category),
-            color: colors.primary,
-            size: 36,
+          const SizedBox(height: AppSpacing.xs),
+          Semantics(header: true, child: Text(activity.title, style: textTheme.headlineSmall)),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _attribute(activity.categoryLabel, icon, theme),
+              _attribute(activity.durationLabel, Icons.schedule_rounded, theme),
+              _attribute(activity.difficulty.label, Icons.signal_cellular_alt_rounded, theme),
+            ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(activity.categoryLabel, style: textTheme.labelLarge),
-        const SizedBox(height: AppSpacing.xs),
-        Semantics(
-          header: true,
-          child: Text(activity.title, style: textTheme.headlineSmall),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${activity.difficulty.label} · ${activity.durationLabel}',
-          style: textTheme.bodyMedium,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Sem contagem regressiva ou pontuações.',
-          style: textTheme.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(activity.description, style: textTheme.bodyMedium),
-      ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(activity.description, style: textTheme.bodyMedium),
+        ],
+      ),
     );
   }
 
-  Widget _buildSection({
-    required String title,
-    required ThemeData theme,
-    required Widget child,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
-        const SizedBox(height: AppSpacing.sm),
-        NinhoCard(child: child),
-      ],
+  Widget _heroTile(IconData icon, {required Color color, required Color fill}) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Icon(icon, color: color, size: 38),
+        ),
+      );
+
+  Widget _attribute(String label, IconData icon, ThemeData theme) {
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 14, color: colors.primary)),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(color: colors.onSurface),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
+
+  Widget _sectionTitle(String title, ThemeData theme) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    child: Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
+  );
 
   Widget _buildStep(int index, String text, ThemeData theme) {
     final colors = theme.colorScheme;
@@ -234,8 +288,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final isSaved = viewModel.isInRoutine;
     final isSaving = viewModel.routineStatus == RoutineAdditionStatus.saving;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ActivityJourneyActions(
       children: [
         NinhoButton(
           label: 'Começar atividade',
@@ -246,7 +299,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
         NinhoButton(
           label: isSaved ? 'Adicionada à rotina' : 'Adicionar à rotina',
           variant: NinhoButtonVariant.secondary,
-          icon: isSaved ? Icons.check : Icons.bookmark_add_outlined,
+          icon: isSaved ? Icons.check : Icons.add_rounded,
           isLoading: isSaving,
           onPressed: isSaved ? null : viewModel.addToRoutine,
         ),
@@ -266,9 +319,11 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
                 children: [
                   Icon(Icons.check_circle_outlined, size: 18, color: colors.primary),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'Atividade adicionada à rotina.',
-                    style: theme.textTheme.bodySmall,
+                  Flexible(
+                    child: Text(
+                      'Atividade adicionada à rotina.',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

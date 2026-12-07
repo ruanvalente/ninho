@@ -34,6 +34,8 @@ abstract final class AppColors {
   static const Color onError = Color(0xFFFFFFFF);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color onErrorContainer = Color(0xFF93000A);
+  static const Color successContainer = Color(0xFFE2F4EC);
+  static const Color onSuccessContainer = Color(0xFF235B49);
   static const Color background = Color(0xFFEFF4FD);
   static const Color onBackground = Color(0xFF142441);
   static const Color surfaceVariant = Color(0xFFDDE6F3);

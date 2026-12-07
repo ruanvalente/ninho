@@ -100,6 +100,41 @@ void main() {
     semantics.dispose();
   });
 
+  for (final highContrast in [false, true]) {
+    testWidgets('Cards da Home usam borda somente em alto contraste: $highContrast',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.forContrast(enabled: highContrast),
+          initialRoute: '/home',
+          routes: _routes(_makeViewModel(
+            homeRepository: _FakeHomeRepository(
+              summary: const HomeSummary(achievement: HomeAchievement(
+                title: 'Você completou 2 atividades hoje!',
+                message: 'Cada passo conta.',
+              )),
+            ),
+          )),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(highContrast: highContrast),
+            child: child!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final title in [
+        'Sua rotina',
+        'Você completou 2 atividades hoje!',
+        'Pausa para respirar',
+      ]) {
+        final card = find.ancestor(of: find.text(title), matching: find.byType(Card));
+        final shape = CardTheme.of(tester.element(card)).shape as RoundedRectangleBorder;
+        expect(shape.side.style, highContrast ? BorderStyle.solid : BorderStyle.none);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Saudação é atualizada quando o app é retomado', (tester) async {
     var now = DateTime(2026, 12, 7, 11, 59);
     await _pumpScreen(

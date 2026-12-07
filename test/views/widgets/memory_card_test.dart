@@ -130,7 +130,7 @@ void main() {
     await _pumpCard(
       tester,
       const MemoryCardState(pairId: 'flor', position: 5, isMatched: true),
-      theme: AppTheme.highContrast(),
+      highContrast: true,
     );
 
     final colors = AppTheme.highContrast().colorScheme;
@@ -154,7 +154,7 @@ void main() {
     await _pumpCard(
       tester,
       const MemoryCardState(pairId: 'sol', position: 0, isMatched: true),
-      theme: AppTheme.highContrast(),
+      highContrast: true,
       assetPath: 'assets/images/memory/inexistente.svg',
     );
 
@@ -172,7 +172,7 @@ void main() {
     await _pumpCard(
       tester,
       const MemoryCardState(pairId: 'gato', position: 3, isFaceUp: true),
-      theme: AppTheme.highContrast(),
+      highContrast: true,
     );
 
     final colors = AppTheme.highContrast().colorScheme;
@@ -206,12 +206,16 @@ Future<void> _pumpCard(
   MemoryCardState state, {
   VoidCallback? onTap,
   String? assetPath,
-  ThemeData? theme,
+  bool highContrast = false,
 }) async {
   final pair = memoryPairs.firstWhere((pair) => pair.id == state.pairId);
   await tester.pumpWidget(
     MaterialApp(
-      theme: theme ?? AppTheme.light(),
+      theme: AppTheme.forContrast(enabled: highContrast),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(highContrast: highContrast),
+        child: child!,
+      ),
       home: Scaffold(
         body: Center(
           child: SizedBox(
