@@ -202,6 +202,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('Ações do diálogo de saída ficam separadas com texto a 200%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpScreen(tester, _makeViewModel());
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+
+    final keep = find.widgetWithText(OutlinedButton, 'Continuar atividade');
+    final exit = find.widgetWithText(FilledButton, 'Sair');
+    final keepRect = tester.getRect(keep);
+    final exitRect = tester.getRect(exit);
+    expect(exitRect.top - keepRect.bottom, greaterThanOrEqualTo(12));
+    expect(keepRect.height, greaterThanOrEqualTo(48));
+    expect(exitRect.height, greaterThanOrEqualTo(48));
+    expect(keep.hitTestable(), findsOneWidget);
+    expect(exit.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await _tap(tester, keep);
+    expect(find.text('Sair da atividade?'), findsNothing);
+  });
+
   testWidgets('Botão voltar do sistema pede confirmação antes de sair',
       (tester) async {
     final viewModel = _makeViewModel();
@@ -399,7 +427,14 @@ void main() {
       preferences: const SensoryPreferences(animationMode: AnimationMode.disabled),
     );
 
-    await _tap(tester, find.text('Começar em 3 segundos'));
+    final immediate = find.widgetWithText(FilledButton, 'Começar partida');
+    final countdown = find.widgetWithText(OutlinedButton, 'Começar em 3 segundos');
+    expect(
+      tester.getTopLeft(countdown).dy - tester.getBottomLeft(immediate).dy,
+      greaterThanOrEqualTo(12),
+    );
+    await _tap(tester, countdown);
+    expect(countdown, findsNothing);
     expect(find.text('A partida começa em 3 segundos.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(viewModel.status, ActivitySessionStatus.preview);

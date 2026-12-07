@@ -233,7 +233,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             onPressed: viewModel.canSubmit ? viewModel.signUp : null,
             isLoading: viewModel.isLoading,
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.sm),
           NinhoButton(
             label: 'Já tenho uma conta',
             variant: NinhoButtonVariant.ghost,

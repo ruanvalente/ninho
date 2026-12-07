@@ -339,6 +339,36 @@ void main() {
     );
   }
 
+
+  testWidgets('Login separa as ações em tela estreita com texto ampliado', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpLoginAtSize(
+      tester,
+      LoginViewModel(authRepository: FakeAuthRepository()),
+      const Size(320, 640),
+    );
+
+    final actions = [
+      find.widgetWithText(TextButton, 'Esqueci minha senha'),
+      find.widgetWithText(FilledButton, 'Entrar'),
+      find.widgetWithText(OutlinedButton, 'Entrar com Google'),
+      find.widgetWithText(TextButton, 'Criar conta'),
+    ];
+    for (var i = 1; i < actions.length; i++) {
+      expect(
+        tester.getTopLeft(actions[i]).dy - tester.getBottomLeft(actions[i - 1]).dy,
+        greaterThanOrEqualTo(12),
+      );
+    }
+    await tester.ensureVisible(actions.last);
+    await tester.pumpAndSettle();
+    expect(actions.last.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Login permanece rolável quando o conteúdo não cabe', (tester) async {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
     await _pumpLoginAtSize(tester, viewModel, const Size(360, 360));
