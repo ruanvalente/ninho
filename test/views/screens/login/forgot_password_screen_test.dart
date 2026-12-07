@@ -145,6 +145,7 @@ class _FakeResetRepository extends AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async => SignUpOutcome.created;
 
   @override

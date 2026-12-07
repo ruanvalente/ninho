@@ -725,7 +725,7 @@ Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel, {double
   );
 }
 
-class _FakeSignUpRepository implements AuthRepository {
+class _FakeSignUpRepository extends AuthRepository {
   _FakeSignUpRepository({
     this.outcome = SignUpOutcome.created,
     this.completer,
@@ -747,6 +747,7 @@ class _FakeSignUpRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     calls += 1;
     return completer?.future ?? outcome;

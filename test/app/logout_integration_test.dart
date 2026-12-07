@@ -156,7 +156,7 @@ void main() {
   });
 }
 
-class _RecordingAuthRepository implements AuthRepository {
+class _RecordingAuthRepository extends AuthRepository {
   _RecordingAuthRepository({this._signedIn = false, this.throwAsync = false});
 
   bool _signedIn;
@@ -171,7 +171,9 @@ class _RecordingAuthRepository implements AuthRepository {
       Future<AuthOutcome>.value(AuthOutcome.signedIn);
 
   @override
-  Future<SignUpOutcome> signUp({required String email, required String password}) =>
+  Future<SignUpOutcome> signUp({required String email, required String password,
+    String? displayName,
+  }) =>
       Future<SignUpOutcome>.value(SignUpOutcome.created);
 
   @override

@@ -5,12 +5,14 @@ import '../repositories/auth_repository.dart';
 /// Fronteira entre o domínio e o SDK de autenticação.
 abstract class AuthDataSource {
   bool get isSignedIn;
+  String? get currentDisplayName;
 
   Future<AuthOutcome> signIn({required String email, required String password});
 
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   });
 
   Future<AuthOutcome> signInWithGoogle();

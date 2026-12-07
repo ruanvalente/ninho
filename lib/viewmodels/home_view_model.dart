@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/utils/home_greeting.dart';
 import '../models/entities/child_profile.dart';
 import '../models/entities/home_summary.dart';
 import '../models/repositories/child_profile_repository.dart';
@@ -13,10 +14,12 @@ class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this.homeRepository,
     required this.childProfileRepository,
-  });
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final HomeRepository homeRepository;
   final ChildProfileRepository childProfileRepository;
+  final DateTime Function() _now;
 
   HomeStatus _status = HomeStatus.idle;
   HomeSummary? _summary;
@@ -30,11 +33,7 @@ class HomeViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == HomeStatus.loading;
 
-  String get headline {
-    final name = _childName?.trim();
-    final suffix = name == null || name.isEmpty ? '!' : ', $name!';
-    return 'Olá$suffix';
-  }
+  String get headline => homeGreeting(_now().toLocal(), name: _childName);
 
   /// Personalizes the sample achievement without storing child data in the
   /// read model. The fallback keeps the message natural for an empty profile.

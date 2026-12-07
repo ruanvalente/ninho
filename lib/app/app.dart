@@ -103,6 +103,7 @@ class NinhoApp extends StatelessWidget {
       key: key,
       startupRepository: startupRepository,
       authRepository: authRepository,
+      accountDisplayName: authRepository.currentDisplayName,
       onboardingRepository: onboardingRepository,
       childProfileRepository: childProfileRepository,
       sensoryPreferencesViewModel: sensoryPreferencesViewModel,
@@ -140,6 +141,7 @@ class NinhoApp extends StatelessWidget {
     super.key,
     required this.startupRepository,
     required this.authRepository,
+    required this._accountDisplayName,
     required this.onboardingRepository,
     required this.childProfileRepository,
     required this.sensoryPreferencesViewModel,
@@ -163,6 +165,7 @@ class NinhoApp extends StatelessWidget {
 
   final StartupRepository startupRepository;
   final AuthRepository authRepository;
+  final String? _accountDisplayName;
   final OnboardingRepository onboardingRepository;
   final ChildProfileRepository childProfileRepository;
   final SensoryPreferencesViewModel sensoryPreferencesViewModel;
@@ -350,29 +353,34 @@ class NinhoApp extends StatelessWidget {
                   activityId: arguments is String ? arguments : '',
                 );
               }),
-              '/home': protect((_) {
-                final viewModel = HomeViewModel(
-                  homeRepository: _homeRepository,
-                  childProfileRepository: childProfileRepository,
-                );
-                return NinhoAppShell(
-                  profile: ShellProfile.child,
-                  home: HomeScreen(viewModel: viewModel),
-                  onHomeSelected: viewModel.load,
-                  tabRoutes: protectAll(childShellRoutes),
-                );
-              }),
-              '/home-responsavel': protect((_) {
-                final viewModel = GuardianHomeViewModel(
-                  repository: _guardianHomeRepository,
-                );
-                return NinhoAppShell(
-                  profile: ShellProfile.guardian,
-                  home: GuardianHomeScreen(viewModel: viewModel),
-                  onHomeSelected: viewModel.load,
-                  tabRoutes: protectAll(guardianShellRoutes),
-                );
-              }),
+              '/home': protect((_) => _HomeRoute(
+                profile: ShellProfile.child,
+                tabRoutes: protectAll(childShellRoutes),
+                createHome: () {
+                  final viewModel = HomeViewModel(
+                    homeRepository: _homeRepository,
+                    childProfileRepository: childProfileRepository,
+                  );
+                  return (
+                    screen: HomeScreen(viewModel: viewModel),
+                    reload: viewModel.load,
+                  );
+                },
+              )),
+              '/home-responsavel': protect((_) => _HomeRoute(
+                profile: ShellProfile.guardian,
+                tabRoutes: protectAll(guardianShellRoutes),
+                createHome: () {
+                  final viewModel = GuardianHomeViewModel(
+                    repository: _guardianHomeRepository,
+                    accountDisplayName: _accountDisplayName,
+                  );
+                  return (
+                    screen: GuardianHomeScreen(viewModel: viewModel),
+                    reload: viewModel.load,
+                  );
+                },
+              )),
               ...protectAll(childShellRoutes),
               '/profile-selection': protect((_) => ProfileSelectionScreen(
                 viewModel: ProfileSelectionViewModel(),
@@ -385,8 +393,33 @@ class NinhoApp extends StatelessWidget {
   }
 }
 
-/// Keeps the catalog ViewModel alive when the route page is rebuilt by a
-/// theme or MediaQuery change; route builders must not recreate state.
+class _HomeRoute extends StatefulWidget {
+  const _HomeRoute({
+    required this.profile,
+    required this.tabRoutes,
+    required this.createHome,
+  });
+
+  final ShellProfile profile;
+  final Map<String, WidgetBuilder> tabRoutes;
+  final ({Widget screen, Future<void> Function() reload}) Function() createHome;
+
+  @override
+  State<_HomeRoute> createState() => _HomeRouteState();
+}
+
+class _HomeRouteState extends State<_HomeRoute> {
+  late final _home = widget.createHome();
+
+  @override
+  Widget build(BuildContext context) => NinhoAppShell(
+    profile: widget.profile,
+    home: _home.screen,
+    onHomeSelected: _home.reload,
+    tabRoutes: widget.tabRoutes,
+  );
+}
+
 class _LoginRoute extends StatefulWidget {
   const _LoginRoute({required this.repository, this.onAuthenticated});
 

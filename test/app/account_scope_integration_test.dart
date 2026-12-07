@@ -187,6 +187,7 @@ void main() {
     await _settleStartup(tester);
 
     expect(auth.id, 'email');
+    expect(auth.currentDisplayName, 'Ana');
     expect(await _data('email').consent.getConsent(), isNotNull);
     expect(await _data('other').consent.getConsent(), isNull);
     expect(find.text('Antes de continuar'), findsNothing);
@@ -205,20 +206,54 @@ void main() {
 
     await tester.pumpWidget(_app(auth, tester));
     await _settleStartup(tester);
-    expect(find.textContaining(', Luna A!'), findsOneWidget);
+    expect(find.textContaining(', Luna!'), findsOneWidget);
     expect(find.textContaining('Bia B'), findsNothing);
 
     auth.setAccount('email');
     await tester.pump();
     await _settleStartup(tester);
-    expect(find.textContaining(', Bia B!'), findsOneWidget);
+    expect(find.textContaining(', Bia!'), findsOneWidget);
     expect(find.textContaining('Luna A'), findsNothing);
 
     auth.setAccount('google');
     await tester.pump();
     await _settleStartup(tester);
-    expect(find.textContaining(', Luna A!'), findsOneWidget);
+    expect(find.textContaining(', Luna!'), findsOneWidget);
     expect(find.textContaining('Bia B'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saudação do responsável usa apenas a conta ativa', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()..id = 'google';
+    auth.names['google'] = 'Íris Oliveira';
+    addTearDown(auth.changes.close);
+    await _seedHome('google', 'Luna A');
+    await _seedHome('email', 'Bia B');
+
+    Future<void> openGuardianHome() async {
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.pushNamed('/home-responsavel');
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    expect(find.textContaining(', Luna!'), findsOneWidget);
+    expect(find.textContaining('Íris'), findsNothing);
+    await openGuardianHome();
+    expect(find.textContaining(', Íris!'), findsOneWidget);
+    expect(find.textContaining(', Luna!'), findsNothing);
+
+    auth.setAccount('email');
+    await tester.pump();
+    await _settleStartup(tester);
+    await openGuardianHome();
+    expect(find.textContaining('Íris'), findsNothing);
+    expect(find.textContaining(', Bia!'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -287,6 +322,7 @@ Future<void> _settleStartup(WidgetTester tester) async {
 
 class _Accounts extends AuthRepository {
   String? id;
+  final names = <String, String>{};
   final changes = StreamController<String?>.broadcast();
 
   void setAccount(String? value) {
@@ -296,6 +332,9 @@ class _Accounts extends AuthRepository {
 
   @override
   bool get isSignedIn => id != null;
+
+  @override
+  String? get currentDisplayName => names[id];
 
   @override
   Future<AuthOutcome> signInWithGoogle() async {
@@ -316,7 +355,9 @@ class _Accounts extends AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
+    if (displayName != null) names['email'] = displayName;
     setAccount('email');
     return SignUpOutcome.created;
   }

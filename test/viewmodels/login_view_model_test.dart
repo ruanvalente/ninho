@@ -190,7 +190,7 @@ void main() {
   });
 }
 
-class FakeAuthRepository implements AuthRepository {
+class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({
     this.outcome = AuthOutcome.signedIn,
     this.googleOutcome = AuthOutcome.signedIn,
@@ -216,6 +216,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     return SignUpOutcome.created;
   }
@@ -240,7 +241,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
-class ThrowingAuthRepository implements AuthRepository {
+class ThrowingAuthRepository extends AuthRepository {
   const ThrowingAuthRepository();
 
   @override
@@ -255,6 +256,7 @@ class ThrowingAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     throw StateError('detalhe técnico');
   }

@@ -40,7 +40,7 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, same(_summary));
-    expect(viewModel.headline, 'Olá, Luna!');
+    expect(viewModel.headline, 'Bom dia, Luna!');
     expect(viewModel.achievementMessage, contains('dedicação, Luna!'));
     expect(viewModel.errorMessage, isNull);
   });
@@ -55,7 +55,7 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, isNotNull);
-    expect(viewModel.headline, 'Olá!');
+    expect(viewModel.headline, 'Bom dia!');
     expect(
       viewModel.achievementMessage,
       'Parabéns pelo seu tempo e dedicação! Cada passo conta muito no seu próprio ritmo.',
@@ -226,6 +226,7 @@ HomeViewModel _makeViewModel({
   ChildProfile? childProfile,
 }) {
   return HomeViewModel(
+    now: () => DateTime(2026, 12, 7, 9),
     homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository:
         childProfileRepository ??
