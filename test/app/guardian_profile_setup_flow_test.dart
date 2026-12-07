@@ -36,7 +36,7 @@ void main() {
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
-    await _tapProfileText(tester, 'Ver perfil da criança');
+    await _tapProfileText(tester, 'Ver perfil');
     await _tapProfileText(tester, 'Editar perfil');
 
     expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Luna');
@@ -87,7 +87,7 @@ void main() {
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
-    await _tapProfileText(tester, 'Ver perfil da criança');
+    await _tapProfileText(tester, 'Ver perfil');
     await _tapProfileText(tester, 'Editar perfil');
 
     final input = find.byType(TextField);

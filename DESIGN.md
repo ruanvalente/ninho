@@ -133,6 +133,8 @@ spacing:
 
 The first slice applies the shared theme and the approved visual composition for Welcome and Sign in. The first Welcome step and Sign in share the original Ninho illustration, prepared as a compressed local WebP. Home, Activities and the native navigation validation follow separately. The iOS 26+ native tab bar stays in place for Liquid Glass, and Android keeps the fixed bar. The stronger system high-contrast palette is retained. Existing navigation destinations and authentication rules are preserved; the existing sign-in shortcut is visible on the first public onboarding step.
 
+The guardian Home groups the active child profile, participation today, recent activity and shortcuts in a single reading order. The visual baseline uses a rounded white header, borderless cards and two columns for shortcuts only when space and text scaling allow. The day summary keeps saved routine progress even without activity sessions; the recent-activity empty state offers the existing catalog shortcut. Counts describe participation, not performance. High-contrast mode retains card outlines. The existing Android and iOS navigation bars are not changed.
+
 ## Brand & Style
 
 The design system is engineered specifically for individuals on the Autism Spectrum (ASD), their caregivers, and multidisciplinary therapy teams. It prioritizes sensory calmness, spatial predictability, psychological safety, and cognitive ease.

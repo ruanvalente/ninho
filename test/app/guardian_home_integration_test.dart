@@ -111,7 +111,7 @@ void main() {
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
 
-    final profileAction = find.text('Ver perfil da criança');
+    final profileAction = find.text('Ver perfil');
     await tester.ensureVisible(profileAction);
     await tester.tap(profileAction);
     await tester.pumpAndSettle();
@@ -122,7 +122,7 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Ver perfil da criança'), findsOneWidget);
+    expect(find.text('Ver perfil'), findsOneWidget);
     expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
     expect(tester.takeException(), isNull);
 

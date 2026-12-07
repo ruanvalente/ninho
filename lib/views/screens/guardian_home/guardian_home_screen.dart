@@ -1,31 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/child_profile_setup_origin.dart';
-import '../../../core/design_system/ninho_button.dart';
-import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/guardian_home_summary.dart';
 import '../../../viewmodels/guardian_home_view_model.dart';
-import '../../widgets/activity_category_icon.dart';
-import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
-import '../../widgets/progress_card.dart';
+import 'guardian_home_sections.dart';
 
 const double _contentMaxWidth = 640;
-
-String _quickAccessRoute(GuardianQuickAccessKind kind) => switch (kind) {
-      GuardianQuickAccessKind.history => '/historico',
-      GuardianQuickAccessKind.routine => '/rotina',
-      GuardianQuickAccessKind.activities => '/atividades',
-      GuardianQuickAccessKind.preferences => '/preferencias-sensoriais',
-    };
-
-IconData _quickAccessIcon(GuardianQuickAccessKind kind) => switch (kind) {
-      GuardianQuickAccessKind.history => Icons.history_outlined,
-      GuardianQuickAccessKind.routine => Icons.calendar_month_outlined,
-      GuardianQuickAccessKind.activities => Icons.grid_view_outlined,
-      GuardianQuickAccessKind.preferences => Icons.tune_outlined,
-    };
 
 class GuardianHomeScreen extends StatefulWidget {
   const GuardianHomeScreen({super.key, required this.viewModel});
@@ -74,10 +56,10 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
   /// shell tabs; the nested navigator would show "Página não encontrada".
   Future<void> _openRootRoute(String route, {Object? arguments}) async {
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).pushNamed(
-      route,
-      arguments: arguments,
-    );
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).pushNamed(route, arguments: arguments);
     if (mounted) widget.viewModel.load();
   }
 
@@ -88,14 +70,6 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
 
     return Scaffold(
       backgroundColor: colors.surface,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        automaticallyImplyLeading: false,
-        title: Semantics(
-          header: true,
-          child: const Text('Ninho'),
-        ),
-      ),
       body: SafeArea(child: _buildBody(widget.viewModel, theme)),
     );
   }
@@ -184,197 +158,30 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
     GuardianHomeSummary summary,
     ThemeData theme,
   ) {
-    final textTheme = theme.textTheme;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    final shape = theme.cardTheme.shape;
+    final content = SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                header: true,
-                child: Text(viewModel.greeting, style: textTheme.headlineSmall),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (summary.childName != null)
-                _buildProfileCard(summary, theme)
-              else
-                EmptyState(
-                  icon: Icons.child_care_outlined,
-                  title: 'Perfil ativo',
-                  message: 'Configure o perfil da criança para começar.',
-                  actionLabel: 'Configurar perfil',
-                  actionIcon: Icons.person_add_outlined,
-                  onAction: () => _openRootRoute(
-                    '/child-profile-setup',
-                    arguments: ChildProfileSetupOrigin.guardianHome,
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.xl),
-              if (summary.daySummary case final day?)
-                _buildDaySummaryCard(day, theme)
-              else
-                EmptyState(
-                  icon: Icons.schedule_outlined,
-                  title: 'Resumo de hoje',
-                  message: 'Ainda não há atividades hoje.',
-                  actionLabel: 'Explorar atividades',
-                  actionIcon: Icons.grid_view_outlined,
-                  onAction: () => _openRoute('/atividades'),
-                ),
-              const SizedBox(height: AppSpacing.xl),
-              if (summary.recentActivities.isNotEmpty) ...[
-                Semantics(
-                  header: true,
-                  child: Text('Atividades recentes', style: textTheme.titleMedium),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Column(
-                  children: [
-                    for (final activity in summary.recentActivities) ...[
-                      _buildRecentActivityCard(activity, theme),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-              ] else ...[
-                EmptyState(
-                  icon: Icons.history_outlined,
-                  title: 'Atividades recentes',
-                  message: 'Nenhuma atividade registrada ainda.',
-                  actionLabel: 'Explorar atividades',
-                  actionIcon: Icons.grid_view_outlined,
-                  onAction: () => _openRoute('/atividades'),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-              ],
-              if (summary.quickAccess.isNotEmpty) ...[
-                Semantics(
-                  header: true,
-                  child: Text('Acesso rápido', style: textTheme.titleMedium),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final access in summary.quickAccess)
-                      SizedBox(
-                        width: 150,
-                        child: _buildQuickAccessCard(access, theme),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileCard(GuardianHomeSummary summary, ThemeData theme) {
-    final colors = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
-    return NinhoCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: CircleAvatar(
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: const Icon(Icons.child_care_outlined),
+              GuardianHomeHeader(
+                greeting: viewModel.greeting,
+                childLabel: summary.childName == null
+                    ? null
+                    : summary.childLabel,
+                onViewProfile: () => _openRoute('/perfil-crianca'),
+                onConfigureProfile: () => _openRootRoute(
+                  '/child-profile-setup',
+                  arguments: ChildProfileSetupOrigin.guardianHome,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Perfil ativo', style: textTheme.labelSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(summary.childLabel, style: textTheme.titleSmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          NinhoButton(
-            label: 'Ver perfil da criança',
-            variant: NinhoButtonVariant.secondary,
-            onPressed: () => _openRoute('/perfil-crianca'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDaySummaryCard(GuardianDaySummary day, ThemeData theme) {
-    final routine = day.routine;
-    return ProgressCard(
-      title: 'Resumo de hoje',
-      subtitle: day.weekdayLabel,
-      metrics: [
-        ProgressMetric(
-          value: day.activityLabel,
-          caption: day.activitiesCaption,
-        ),
-        ProgressMetric(
-          value: day.minutesLabel,
-          caption: 'tempo leve e guiado',
-        ),
-      ],
-      progressTitle: day.routineLabel,
-      progressValue: routine?.value,
-      progressSummaryLabel: routine == null
-          ? null
-          : '${routine.summaryLabel}, ${day.routineCaption}',
-      progressSemanticLabel: routine?.summaryLabel,
-      percentLabel: routine?.percentLabel,
-      semanticLabel: day.semanticLabel,
-    );
-  }
-
-  Widget _buildRecentActivityCard(
-    GuardianRecentActivity activity,
-    ThemeData theme,
-  ) {
-    final textTheme = theme.textTheme;
-
-    return Semantics(
-      container: true,
-      label: activity.semanticLabel,
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                activityCategoryIcon(activity.category),
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(activity.categoryLabel, style: textTheme.labelSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(activity.title, style: textTheme.titleSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(activity.description, style: textTheme.bodySmall),
-                  ],
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: GuardianHomeSections(
+                  summary: summary,
+                  onOpenRoute: _openRoute,
                 ),
               ),
             ],
@@ -382,33 +189,18 @@ class _GuardianHomeScreenState extends State<GuardianHomeScreen> {
         ),
       ),
     );
-  }
-
-  Widget _buildQuickAccessCard(GuardianQuickAccess access, ThemeData theme) {
-    return Semantics(
-      button: true,
-      label: access.semanticLabel,
-      onTap: () => _openRoute(_quickAccessRoute(access.kind)),
-      child: ExcludeSemantics(
-        child: NinhoCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          onTap: () => _openRoute(_quickAccessRoute(access.kind)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(_quickAccessIcon(access.kind),
-                  color: theme.colorScheme.primary),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                access.label,
-                style: theme.textTheme.titleSmall,
-                maxLines: 2,
-                overflow: TextOverflow.clip,
-              ),
-            ],
-          ),
+    if (MediaQuery.highContrastOf(context) ||
+        shape is! RoundedRectangleBorder) {
+      return content;
+    }
+    return CardTheme(
+      data: theme.cardTheme.copyWith(
+        shape: shape.copyWith(
+          side: BorderSide.none,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
       ),
+      child: content,
     );
   }
 }
