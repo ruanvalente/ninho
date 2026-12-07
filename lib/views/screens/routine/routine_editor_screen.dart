@@ -6,6 +6,7 @@ import '../../../core/design_system/ninho_text_field.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/routine.dart';
 import '../../../viewmodels/routine_editor_view_model.dart';
+import '../../widgets/v2_journey_layout.dart';
 
 const double _contentMaxWidth = 640;
 
@@ -19,6 +20,8 @@ class RoutineEditorScreen extends StatefulWidget {
 }
 
 class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
+  final _aboutKey = GlobalKey();
+  final _stepsKey = GlobalKey();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final Map<String, TextEditingController> _stepControllers =
@@ -78,9 +81,20 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
 
   Future<void> _save() async {
     final saved = await widget.viewModel.save();
-    if (saved && mounted && Navigator.of(context).canPop()) {
-      Navigator.of(context).pop(true);
+    if (!mounted) return;
+    if (saved) {
+      if (Navigator.of(context).canPop()) Navigator.of(context).pop(true);
+      return;
     }
+    final viewModel = widget.viewModel;
+    final target = viewModel.nameError != null
+        ? _aboutKey
+        : viewModel.stepsError != null ? _stepsKey : null;
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = target.currentContext;
+      if (mounted && field != null) Scrollable.ensureVisible(field);
+    });
   }
 
   @override
@@ -91,7 +105,21 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        titleTextStyle: theme.textTheme.titleMedium,
+        leading: Navigator.of(context).canPop()
+            ? Padding(
+                padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+                child: Align(
+                  alignment: AlignmentDirectional.center,
+                  child: IconButton.filledTonal(
+                    tooltip: 'Voltar',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              )
+            : null,
         title: Semantics(header: true, child: Text(title)),
       ),
       body: SafeArea(child: _buildBody(theme)),
@@ -115,121 +143,139 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   }
 
   Widget _buildForm(RoutineEditorViewModel viewModel, ThemeData theme) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final steps = viewModel.steps;
+    return InputDecorationTheme(
+      data: theme.inputDecorationTheme.copyWith(
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+      ),
+      child: V2JourneyLayout(
+        maxWidth: _contentMaxWidth,
+        actions: _buildSaveAction(viewModel, theme),
+        children: [
+          _buildAbout(viewModel, theme),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            key: _stepsKey,
+            header: true,
+            child: Text('Etapas', style: theme.textTheme.titleLarge),
+          ),
+          const SizedBox(height: 4),
+          Text('Organize na ordem em que quer fazer.', style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.sm),
+          for (var index = 0; index < steps.length; index++) ...[
+            _buildStepEditor(steps[index], index, steps.length),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (viewModel.stepsError case final message?) ...[
+            _errorMessage(message, theme),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          V2JourneyActions(
             children: [
-              Semantics(
-                header: true,
-                child: Text('Sobre a rotina', style: theme.textTheme.titleMedium),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              NinhoTextField(
-                key: const Key('routine-name'),
-                label: 'Nome da rotina',
-                controller: _nameController,
-                errorText: viewModel.nameError,
-                onChanged: viewModel.updateName,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              NinhoTextField(
-                key: const Key('routine-description'),
-                label: 'Descrição (opcional)',
-                controller: _descriptionController,
-                onChanged: viewModel.updateDescription,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Semantics(
-                header: true,
-                child: Text('Etapas', style: theme.textTheme.titleMedium),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              for (var index = 0; index < viewModel.steps.length; index++) ...[
-                _buildStepEditor(viewModel.steps[index], index, theme),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              if (viewModel.stepsError case final message?) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  message,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: NinhoButton(
-                  label: 'Adicionar etapa',
-                  variant: NinhoButtonVariant.secondary,
-                  icon: Icons.add,
-                  onPressed: viewModel.addStep,
-                ),
-              ),
-              if (viewModel.errorMessage case final message?) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  message,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.xl),
               NinhoButton(
-                label: 'Salvar rotina',
-                icon: Icons.save_outlined,
-                isLoading: viewModel.isSaving,
-                onPressed: _save,
+                label: 'Adicionar etapa',
+                variant: NinhoButtonVariant.secondary,
+                icon: Icons.add_rounded,
+                onPressed: viewModel.addStep,
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildStepEditor(RoutineStep step, int index, ThemeData theme) {
-    final viewModel = widget.viewModel;
+  Widget _buildAbout(RoutineEditorViewModel viewModel, ThemeData theme) =>
+      V2JourneyPanel(
+        key: _aboutKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Sobre a rotina', style: theme.textTheme.titleMedium),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Dê um nome que ajude a reconhecer o seu plano.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            NinhoTextField(
+              key: const Key('routine-name'),
+              label: 'Nome da rotina',
+              hintText: 'Ex.: Rotina da manhã',
+              controller: _nameController,
+              errorText: viewModel.nameError,
+              onChanged: viewModel.updateName,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            NinhoTextField(
+              key: const Key('routine-description'),
+              label: 'Descrição (opcional)',
+              hintText: 'Se quiser, acrescente um detalhe',
+              controller: _descriptionController,
+              onChanged: viewModel.updateDescription,
+            ),
+          ],
+        ),
+      );
 
-    return NinhoCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
+  Widget _buildSaveAction(RoutineEditorViewModel viewModel, ThemeData theme) =>
+      V2JourneyActions(
+        children: [
+          if (viewModel.errorMessage case final message?) ...[
+            _errorMessage(message, theme),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          NinhoButton(
+            label: 'Salvar rotina',
+            icon: Icons.save_outlined,
+            isLoading: viewModel.isSaving,
+            onPressed: _save,
+          ),
+        ],
+      );
+
+  Widget _errorMessage(String message, ThemeData theme) => Semantics(
+    liveRegion: true,
+    child: Text(message, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+  );
+
+  Widget _buildStepEditor(RoutineStep step, int index, int total) {
+    final viewModel = widget.viewModel;
+    final name = step.title.trim().isEmpty ? 'etapa ${index + 1}' : step.title;
+    return V2JourneyPanel(
+      key: ValueKey('routine-step-panel-${step.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NinhoTextField(
             key: ValueKey<String>('step-${step.id}'),
             label: 'Etapa ${index + 1}',
+            hintText: 'Ex.: Tomar café da manhã',
             controller: _controllerFor(step.id, step.title),
             onChanged: (value) => viewModel.updateStepTitle(step.id, value),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
-              IconButton(
-                tooltip: 'Mover ${step.title} para cima',
-                icon: const Icon(Icons.arrow_upward),
-                onPressed: index > 0
-                    ? () => viewModel.moveStep(step.id, up: true)
-                    : null,
+              IconButton.filledTonal(
+                tooltip: 'Mover $name para cima',
+                icon: const Icon(Icons.arrow_upward_rounded),
+                onPressed: index > 0 ? () => viewModel.moveStep(step.id, up: true) : null,
               ),
-              IconButton(
-                tooltip: 'Mover ${step.title} para baixo',
-                icon: const Icon(Icons.arrow_downward),
-                onPressed: index < viewModel.steps.length - 1
-                    ? () => viewModel.moveStep(step.id, up: false)
-                    : null,
+              IconButton.filledTonal(
+                tooltip: 'Mover $name para baixo',
+                icon: const Icon(Icons.arrow_downward_rounded),
+                onPressed: index < total - 1 ? () => viewModel.moveStep(step.id, up: false) : null,
               ),
-              IconButton(
-                tooltip: 'Remover ${step.title}',
-                icon: const Icon(Icons.delete_outline),
-                color: theme.colorScheme.error,
+              IconButton.filledTonal(
+                tooltip: 'Remover $name',
+                icon: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error),
                 onPressed: () => viewModel.removeStep(step.id),
               ),
             ],

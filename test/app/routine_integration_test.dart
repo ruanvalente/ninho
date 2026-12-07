@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Rotina da manhã · no seu ritmo'),
+      find.text('Rotina da manhã'),
       findsOneWidget,
     );
     expect(find.text('Escovar os dentes'), findsOneWidget);
@@ -114,14 +114,14 @@ void main() {
 
     navigator.pushNamed('/rotina');
     await tester.pumpAndSettle();
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
 
     await _tapText(tester, 'Editar rotina');
     await tester.enterText(find.byType(TextField).at(0), 'Rotina editada');
     await _tapText(tester, 'Salvar rotina');
 
     expect(
-      find.text('Rotina editada · no seu ritmo'),
+      find.text('Rotina editada'),
       findsOneWidget,
     );
     expect(find.text('Acordar'), findsOneWidget);

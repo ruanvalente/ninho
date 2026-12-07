@@ -848,6 +848,13 @@ Nunca transformar o resultado em avaliação clínica.
 
 # 27. Tela 16 --- Rotina
 
+## Visual v2
+
+Agrupar a data, o nome, o progresso textual e a primeira etapa pendente
+em um resumo. Usar cartões de etapas com rótulo e ícone de estado; o modo
+de alto contraste mantém os contornos. Sem uma rotina, oferecer um caminho
+direto para criar.
+
 ## Objetivo
 
 Mostrar o dia visualmente.
@@ -874,6 +881,12 @@ Cada etapa deve possuir:
 ---
 
 # 28. Tela 17 --- Criar/editar rotina
+
+## Visual v2
+
+Separar os dados da rotina das etapas numeradas, com campos claros e ações
+de reordenação explícitas. Salvar fica no rodapé quando há espaço e dentro
+da área rolável quando o teclado ou o texto ampliado reduz a altura útil.
 
 ## Objetivo
 
