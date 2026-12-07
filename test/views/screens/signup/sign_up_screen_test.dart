@@ -306,6 +306,27 @@ void main() {
     expect(find.text('Onboarding'), findsNothing);
   });
 
+
+  testWidgets('Cadastro separa as ações em tela estreita com texto ampliado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpSignUp(tester, _makeViewModel(), textScale: 2);
+
+    final signup = find.widgetWithText(FilledButton, 'Criar conta');
+    final login = find.widgetWithText(TextButton, 'Já tenho uma conta');
+    expect(
+      tester.getTopLeft(login).dy - tester.getBottomLeft(signup).dy,
+      greaterThanOrEqualTo(12),
+    );
+    await tester.ensureVisible(login);
+    await tester.pumpAndSettle();
+    expect(login.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Criar conta só habilita com campos preenchidos e aceite', (
     tester,
   ) async {

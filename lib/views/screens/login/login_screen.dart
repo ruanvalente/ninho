@@ -180,17 +180,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 : () => Navigator.of(context).pushNamed('/forgot-password'),
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
         NinhoButton(
           label: 'Entrar',
           onPressed: viewModel.canSubmit ? viewModel.signIn : null,
           isLoading: viewModel.isLoading && !viewModel.isGoogleLoading,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         _GoogleSignInButton(
           onPressed: viewModel.isLoading ? null : viewModel.signInWithGoogle,
           isLoading: viewModel.isGoogleLoading,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         NinhoButton(
           label: 'Criar conta',
           variant: NinhoButtonVariant.ghost,

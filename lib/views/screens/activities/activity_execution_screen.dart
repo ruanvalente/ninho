@@ -180,6 +180,8 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
 
   Widget _buildExitConfirmationDialog(BuildContext dialogContext) {
     return AlertDialog(
+      scrollable: true,
+      actionsOverflowButtonSpacing: AppSpacing.sm,
       semanticLabel: 'Sair da atividade?',
       title: Semantics(header: true, child: const Text('Sair da atividade?')),
       content: const Text(
@@ -363,12 +365,14 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
                   label: 'Começar partida',
                   onPressed: viewModel.startMemoryGame,
                 ),
-                if (!viewModel.isPreviewCountingDown)
+                if (!viewModel.isPreviewCountingDown) ...[
+                  const SizedBox(height: AppSpacing.sm),
                   NinhoButton(
                     label: 'Começar em 3 segundos',
                     variant: NinhoButtonVariant.secondary,
                     onPressed: viewModel.startAfterPreview,
                   ),
+                ],
               ],
               const SizedBox(height: AppSpacing.lg),
               Semantics(
