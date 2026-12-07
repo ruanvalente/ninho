@@ -148,7 +148,12 @@ void main() {
     await _pumpScreen(tester, _makeViewModel());
 
     final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel(RegExp('Ver perfil da criança')), findsOneWidget);
+    final action = find.semantics.byLabel(RegExp('Ver perfil da criança'));
+    expect(action, findsOneWidget);
+    final node = action.evaluate().single;
+    expect(node.label, 'Ver perfil da criança. Perfil ativo: Lucas (7 anos)');
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     await _tapText(tester, 'Ver perfil');
     semantics.dispose();
 

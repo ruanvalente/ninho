@@ -89,6 +89,17 @@ class _ProfileLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      button: true,
+      label: 'Ver perfil da criança. Perfil ativo: $label',
+      onTap: onTap,
+      child: _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return CardTheme(
@@ -118,7 +129,6 @@ class _ProfileLink extends StatelessWidget {
             );
             final action = Text(
               'Ver perfil',
-              semanticsLabel: 'Ver perfil da criança',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.primary,
               ),
