@@ -13,12 +13,10 @@ class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this.homeRepository,
     required this.childProfileRepository,
-    DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  });
 
   final HomeRepository homeRepository;
   final ChildProfileRepository childProfileRepository;
-  final DateTime Function() _now;
 
   HomeStatus _status = HomeStatus.idle;
   HomeSummary? _summary;
@@ -34,8 +32,8 @@ class HomeViewModel extends ChangeNotifier {
 
   String get headline {
     final name = _childName?.trim();
-    final suffix = name == null || name.isEmpty ? '!' : ', $name 👋';
-    return '$_greeting$suffix';
+    final suffix = name == null || name.isEmpty ? '!' : ', $name!';
+    return 'Olá$suffix';
   }
 
   /// Personalizes the sample achievement without storing child data in the
@@ -44,14 +42,10 @@ class HomeViewModel extends ChangeNotifier {
     final message = _summary?.achievement?.message;
     if (message == null) return null;
     final name = _childName?.trim();
-    return message.replaceAll('{name}', name == null || name.isEmpty ? '' : ', $name');
-  }
-
-  String get _greeting {
-    final hour = _now().hour;
-    if (hour < 12) return 'Bom dia';
-    if (hour < 18) return 'Boa tarde';
-    return 'Boa noite';
+    return message.replaceAll(
+      '{name}',
+      name == null || name.isEmpty ? '' : ', $name',
+    );
   }
 
   @override
@@ -81,13 +75,13 @@ class HomeViewModel extends ChangeNotifier {
     } catch (_) {
       if (!_isCurrent(generation) || hadContent) return;
       _status = HomeStatus.failure;
-      _errorMessage =
-          'Não foi possível carregar sua página inicial. Tente novamente em instantes.';
+      _errorMessage = 'Não foi possível carregar sua página inicial. Tente novamente em instantes.';
     }
     notifyListeners();
   }
 
   Future<void> retry() => load();
 
-  bool _isCurrent(int generation) => !_disposed && generation == _loadGeneration;
+  bool _isCurrent(int generation) =>
+      !_disposed && generation == _loadGeneration;
 }

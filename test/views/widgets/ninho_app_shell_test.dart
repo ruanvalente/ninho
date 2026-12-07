@@ -34,20 +34,27 @@ void main() {
   });
 
   test('temas configuram a NavigationBar com rótulos sempre visíveis', () {
-    for (final theme in <ThemeData>[AppTheme.light(), AppTheme.highContrast()]) {
+    for (final theme in <ThemeData>[
+      AppTheme.light(),
+      AppTheme.highContrast(),
+    ]) {
       final navigationTheme = theme.navigationBarTheme;
 
       expect(
         navigationTheme.labelBehavior,
         NavigationDestinationLabelBehavior.alwaysShow,
       );
-      expect(navigationTheme.backgroundColor, theme.colorScheme.surfaceContainer);
-      expect(navigationTheme.indicatorColor, theme.colorScheme.secondaryContainer);
+      expect(
+        navigationTheme.backgroundColor,
+        theme.colorScheme.surfaceContainerLowest,
+      );
+      expect(navigationTheme.indicatorColor, Colors.transparent);
     }
   });
 
-  testWidgets('iOS usa o UITabBar nativo (CNTabBar) com os cinco destinos',
-      (tester) async {
+  testWidgets('iOS usa o UITabBar nativo (CNTabBar) com os cinco destinos', (
+    tester,
+  ) async {
     await _pumpShell(
       tester,
       profile: ShellProfile.child,
@@ -59,14 +66,13 @@ void main() {
     expect(find.byType(CNTabBar), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
 
-    final background = find
-        .ancestor(
-          of: navigation,
-          matching: find.byType(ColoredBox),
-        )
-        .evaluate()
-        .first
-        .widget as ColoredBox;
+    final background =
+        find
+                .ancestor(of: navigation, matching: find.byType(ColoredBox))
+                .evaluate()
+                .first
+                .widget
+            as ColoredBox;
     expect(background.color, AppTheme.light().scaffoldBackgroundColor);
 
     final cnTabBar = tester.widget<CNTabBar>(find.byType(CNTabBar));
@@ -92,10 +98,7 @@ void main() {
 
     await _tapTab(tester, const Key('child-bottom-nav'), 'Atividades');
     expect(find.text('Atividades em construção.'), findsOneWidget);
-    expect(
-      tester.widget<CNTabBar>(find.byType(CNTabBar)).currentIndex,
-      1,
-    );
+    expect(tester.widget<CNTabBar>(find.byType(CNTabBar)).currentIndex, 1);
     expect(
       _navSemantics(tester, 'Atividades').flagsCollection.isSelected,
       Tristate.isTrue,
@@ -105,26 +108,44 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Android mantém a NavigationBar Material inalterada',
-      (tester) async {
-    await _pumpShell(
-      tester,
-      profile: ShellProfile.child,
-      platform: TargetPlatform.android,
-    );
+  testWidgets(
+    'Android usa NavigationBar Material fixa com a superfície branca',
+    (tester) async {
+      await _pumpShell(
+        tester,
+        profile: ShellProfile.child,
+        platform: TargetPlatform.android,
+      );
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(CNTabBar), findsNothing);
-    expect(
-      find.byWidgetPredicate((widget) => widget is BackdropFilter),
-      findsNothing,
-    );
-    expect(
-      NavigationBarTheme.of(tester.element(find.byType(NavigationBar)))
-          .backgroundColor,
-      AppTheme.light().colorScheme.surfaceContainer,
-    );
-  });
+      expect(find.byType(NavigationBar), findsOneWidget);
+      final selected = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is ShapeDecoration &&
+              (widget.decoration! as ShapeDecoration).color ==
+                  const Color(0xFFE5EEFF),
+        ),
+      );
+      expect(selected.hitTestable(), findsOneWidget);
+      expect(tester.getSize(selected.hitTestable()), const Size(46, 27));
+      expect(
+        find.byIcon(Icons.grid_view_rounded).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.byType(CNTabBar), findsNothing);
+      expect(
+        find.byWidgetPredicate((widget) => widget is BackdropFilter),
+        findsNothing,
+      );
+      expect(
+        NavigationBarTheme.of(tester.element(find.byType(NavigationBar)))
+            .backgroundColor,
+        AppTheme.light().colorScheme.surfaceContainerLowest,
+      );
+    },
+  );
 
   for (final platform in <TargetPlatform>[
     TargetPlatform.android,
@@ -166,11 +187,7 @@ void main() {
               reason: label,
             );
           }
-          await _tapTab(
-            tester,
-            const Key('guardian-bottom-nav'),
-            'Atividades',
-          );
+          await _tapTab(tester, const Key('guardian-bottom-nav'), 'Atividades');
           expect(find.text('Atividades em construção.'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
@@ -178,8 +195,9 @@ void main() {
     }
   }
 
-  testWidgets('usa a chave padrão por perfil e permite sobrescrever',
-      (tester) async {
+  testWidgets('usa a chave padrão por perfil e permite sobrescrever', (
+    tester,
+  ) async {
     await _pumpShell(tester, profile: ShellProfile.child);
     expect(find.byKey(const Key('child-bottom-nav')), findsOneWidget);
 
@@ -195,8 +213,9 @@ void main() {
     expect(find.byKey(const Key('child-bottom-nav')), findsNothing);
   });
 
-  testWidgets('oferece cinco destinos com ícone, texto e estado selecionado',
-      (tester) async {
+  testWidgets('oferece cinco destinos com ícone, texto e estado selecionado', (
+    tester,
+  ) async {
     await _pumpShell(tester, profile: ShellProfile.child);
     final semantics = tester.ensureSemantics();
     final navigation = find.byKey(const Key('child-bottom-nav'));
@@ -221,11 +240,11 @@ void main() {
     );
 
     for (final icon in <IconData>[
-      Icons.home,
-      Icons.grid_view_outlined,
-      Icons.calendar_month_outlined,
-      Icons.trending_up_outlined,
-      Icons.person_outline,
+      Icons.home_rounded,
+      Icons.grid_view_rounded,
+      Icons.calendar_today_outlined,
+      Icons.trending_up_rounded,
+      Icons.person_outline_rounded,
     ]) {
       expect(
         find.descendant(of: navigation, matching: find.byIcon(icon)),
@@ -237,35 +256,41 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('trocar de aba alterna os ícones selecionado e não selecionado',
-      (tester) async {
+  testWidgets('trocar de aba move a cápsula ativa e mantém os ícones', (
+    tester,
+  ) async {
     await _pumpShell(tester, profile: ShellProfile.child);
-
-    expect(find.byIcon(Icons.home), findsOneWidget);
-    expect(find.byIcon(Icons.home_outlined), findsNothing);
-    expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
-    expect(find.byIcon(Icons.grid_view_outlined), findsOneWidget);
+    final indicator = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is ShapeDecoration &&
+              (widget.decoration! as ShapeDecoration).color ==
+                  const Color(0xFFE5EEFF),
+        )
+        .hitTestable();
+    expect(indicator, findsOneWidget);
+    final before = tester.getCenter(indicator).dx;
 
     await _tapTab(tester, const Key('child-bottom-nav'), 'Atividades');
 
-    expect(find.byIcon(Icons.home), findsNothing);
-    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    expect(indicator, findsOneWidget);
+    expect(tester.getCenter(indicator).dx, greaterThan(before));
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
     expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.grid_view_outlined), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('visibilidade da aba notifica dependentes na troca de aba',
-      (tester) async {
+  testWidgets('visibilidade da aba notifica dependentes na troca de aba', (
+    tester,
+  ) async {
     final transitions = <bool>[];
     await _pumpShell(
       tester,
       profile: ShellProfile.child,
       tabRoutes: <String, WidgetBuilder>{
         ..._tabRoutes(),
-        '/progresso': (_) => _VisibilitySpy(
-              onChanged: transitions.add,
-            ),
+        '/progresso': (_) => _VisibilitySpy(onChanged: transitions.add),
       },
     );
     const navigationKey = Key('child-bottom-nav');
@@ -287,8 +312,9 @@ void main() {
   });
 
   for (final profile in ShellProfile.values) {
-    testWidgets('cada aba abre a rota correspondente (${profile.name})',
-        (tester) async {
+    testWidgets('cada aba abre a rota correspondente (${profile.name})', (
+      tester,
+    ) async {
       await _pumpShell(tester, profile: profile);
       final navigationKey = _navigationKey(profile);
 
@@ -316,34 +342,37 @@ void main() {
     });
   }
 
-  testWidgets('mantém a pilha de cada aba e reinicia a aba ativa ao tocar nela',
-      (tester) async {
-    await _pumpShell(
-      tester,
-      profile: ShellProfile.child,
-      home: const _HomeWithDetail(title: 'Casa da criança'),
-      tabRoutes: _tabRoutesWithDetail(),
-    );
-    const navigationKey = Key('child-bottom-nav');
+  testWidgets(
+    'mantém a pilha de cada aba e reinicia a aba ativa ao tocar nela',
+    (tester) async {
+      await _pumpShell(
+        tester,
+        profile: ShellProfile.child,
+        home: const _HomeWithDetail(title: 'Casa da criança'),
+        tabRoutes: _tabRoutesWithDetail(),
+      );
+      const navigationKey = Key('child-bottom-nav');
 
-    await tester.tap(find.text('Abrir detalhe'));
-    await tester.pumpAndSettle();
-    expect(find.text('Detalhe em construção.'), findsOneWidget);
+      await tester.tap(find.text('Abrir detalhe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detalhe em construção.'), findsOneWidget);
 
-    await _tapTab(tester, navigationKey, 'Atividades');
-    expect(find.text('Atividades em construção.'), findsOneWidget);
-    expect(find.text('Detalhe em construção.'), findsNothing);
+      await _tapTab(tester, navigationKey, 'Atividades');
+      expect(find.text('Atividades em construção.'), findsOneWidget);
+      expect(find.text('Detalhe em construção.'), findsNothing);
 
-    await _tapTab(tester, navigationKey, 'Início');
-    expect(find.text('Detalhe em construção.'), findsOneWidget);
+      await _tapTab(tester, navigationKey, 'Início');
+      expect(find.text('Detalhe em construção.'), findsOneWidget);
 
-    await _tapTab(tester, navigationKey, 'Início');
-    expect(find.text('Detalhe em construção.'), findsNothing);
-    expect(find.text('Abrir detalhe'), findsOneWidget);
-  });
+      await _tapTab(tester, navigationKey, 'Início');
+      expect(find.text('Detalhe em construção.'), findsNothing);
+      expect(find.text('Abrir detalhe'), findsOneWidget);
+    },
+  );
 
-  testWidgets('o botão de voltar fecha primeiro a pilha da aba ativa',
-      (tester) async {
+  testWidgets('o botão de voltar fecha primeiro a pilha da aba ativa', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -354,10 +383,10 @@ void main() {
         routes: <String, WidgetBuilder>{
           '/entrada': (_) => const _EntryScreen(),
           '/home': (_) => NinhoAppShell(
-                profile: ShellProfile.child,
-                home: const _HomeWithDetail(title: 'Casa da criança'),
-                tabRoutes: _tabRoutesWithDetail(),
-              ),
+            profile: ShellProfile.child,
+            home: const _HomeWithDetail(title: 'Casa da criança'),
+            tabRoutes: _tabRoutesWithDetail(),
+          ),
         },
       ),
     );
@@ -389,13 +418,12 @@ void main() {
     expect(find.text('Entrada'), findsOneWidget);
     expect(find.byKey(const Key('child-bottom-nav')), findsNothing);
   });
-
 }
 
 Key _navigationKey(ShellProfile profile) => switch (profile) {
-      ShellProfile.child => const Key('child-bottom-nav'),
-      ShellProfile.guardian => const Key('guardian-bottom-nav'),
-    };
+  ShellProfile.child => const Key('child-bottom-nav'),
+  ShellProfile.guardian => const Key('guardian-bottom-nav'),
+};
 
 Future<void> _pumpShell(
   WidgetTester tester, {
@@ -413,7 +441,8 @@ Future<void> _pumpShell(
       theme: AppTheme.light().copyWith(platform: platform),
       home: NinhoAppShell(
         profile: profile,
-        home: home ??
+        home:
+            home ??
             PlaceholderScreen(
               title: switch (profile) {
                 ShellProfile.child => 'Casa da criança',
@@ -430,7 +459,11 @@ Future<void> _pumpShell(
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapTab(WidgetTester tester, Key navigationKey, String label) async {
+Future<void> _tapTab(
+  WidgetTester tester,
+  Key navigationKey,
+  String label,
+) async {
   final finder = find.descendant(
     of: find.byKey(navigationKey),
     matching: find.text(label),
@@ -442,7 +475,12 @@ Future<void> _tapTab(WidgetTester tester, Key navigationKey, String label) async
 
 SemanticsNode _navSemantics(WidgetTester tester, String label) {
   final candidates = find.semantics
-      .byLabel(RegExp('^${RegExp.escape(label)}' r'(\n|$)'))
+      .byLabel(
+        RegExp(
+          '^${RegExp.escape(label)}'
+          r'(\n|$)',
+        ),
+      )
       .evaluate()
       .where((node) {
         final data = node.getSemanticsData();
@@ -455,19 +493,14 @@ SemanticsNode _navSemantics(WidgetTester tester, String label) {
 }
 
 Map<String, WidgetBuilder> _tabRoutes() => <String, WidgetBuilder>{
-      for (final label in <String>[
-        'Atividades',
-        'Rotina',
-        'Progresso',
-        'Perfil',
-      ])
-        '/${label.toLowerCase()}': (_) => PlaceholderScreen(title: label),
-    };
+  for (final label in <String>['Atividades', 'Rotina', 'Progresso', 'Perfil'])
+    '/${label.toLowerCase()}': (_) => PlaceholderScreen(title: label),
+};
 
 Map<String, WidgetBuilder> _tabRoutesWithDetail() => <String, WidgetBuilder>{
-      ..._tabRoutes(),
-      '/detalhe': (_) => const PlaceholderScreen(title: 'Detalhe'),
-    };
+  ..._tabRoutes(),
+  '/detalhe': (_) => const PlaceholderScreen(title: 'Detalhe'),
+};
 
 class _EntryScreen extends StatelessWidget {
   const _EntryScreen();

@@ -121,11 +121,21 @@ void main() {
       _navSemantics(tester, 'Início').flagsCollection.isSelected,
       Tristate.isTrue,
     );
-    expect(find.byIcon(Icons.home), findsOneWidget);
-    expect(find.byIcon(Icons.grid_view_outlined), findsWidgets);
-    expect(find.byIcon(Icons.calendar_month_outlined), findsWidgets);
-    expect(find.byIcon(Icons.trending_up_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    for (final icon in [
+      Icons.home_rounded,
+      Icons.grid_view_rounded,
+      Icons.calendar_today_outlined,
+      Icons.trending_up_rounded,
+      Icons.person_outline_rounded,
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('guardian-bottom-nav')),
+          matching: find.byIcon(icon),
+        ),
+        findsOneWidget,
+      );
+    }
 
     expect(find.textContaining('melhorou'), findsNothing);
     expect(find.textContaining('diagnóstico'), findsNothing);

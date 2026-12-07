@@ -503,29 +503,29 @@ abstract final class AppTheme {
     ColorScheme colors,
     TextTheme textTheme,
   ) {
-    final labelStyle = textTheme.labelSmall ?? const TextStyle(fontSize: 12);
+    final labelStyle = (textTheme.labelSmall ?? const TextStyle()).copyWith(
+      fontSize: 10,
+      height: 1.35,
+      letterSpacing: 0,
+    );
 
     return NavigationBarThemeData(
-      backgroundColor: colors.surfaceContainer,
-      indicatorColor: colors.secondaryContainer,
+      backgroundColor: colors.surfaceContainerLowest,
+      indicatorColor: Colors.transparent,
       indicatorShape: const StadiumBorder(),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-      labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-        final selected = states.contains(WidgetState.selected);
-        return labelStyle.copyWith(
-          color: selected
-              ? colors.onSecondaryContainer
-              : colors.onSurfaceVariant,
-        );
-      }),
+      labelTextStyle: WidgetStatePropertyAll(
+        labelStyle.copyWith(color: colors.onSurfaceVariant),
+      ),
       iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
+          size: 20,
           color: selected
-              ? colors.onSecondaryContainer
+              ? colors.primary
               : colors.onSurfaceVariant,
         );
       }),

@@ -161,19 +161,19 @@ void main() {
 
     await tester.pumpWidget(_app(auth, tester));
     await _settleStartup(tester);
-    expect(find.textContaining(', Luna A 👋'), findsOneWidget);
+    expect(find.textContaining(', Luna A!'), findsOneWidget);
     expect(find.textContaining('Bia B'), findsNothing);
 
     auth.setAccount('email');
     await tester.pump();
     await _settleStartup(tester);
-    expect(find.textContaining(', Bia B 👋'), findsOneWidget);
+    expect(find.textContaining(', Bia B!'), findsOneWidget);
     expect(find.textContaining('Luna A'), findsNothing);
 
     auth.setAccount('google');
     await tester.pump();
     await _settleStartup(tester);
-    expect(find.textContaining(', Luna A 👋'), findsOneWidget);
+    expect(find.textContaining(', Luna A!'), findsOneWidget);
     expect(find.textContaining('Bia B'), findsNothing);
     expect(tester.takeException(), isNull);
   });

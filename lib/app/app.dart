@@ -4,6 +4,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import '../models/entities/activity.dart';
 import '../models/entities/child_profile.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/legal_documents.dart';
@@ -47,6 +48,7 @@ import '../views/screens/activities/activity_detail_screen.dart';
 import '../views/screens/activities/activity_execution_screen.dart';
 import '../views/screens/legal/legal_document_screen.dart';
 import '../views/screens/child_profile_setup/child_profile_setup_screen.dart';
+import '../views/screens/discovery/discovery_layout.dart';
 import '../views/screens/guardian_home/guardian_home_screen.dart';
 import '../views/screens/history/history_screen.dart';
 import '../views/screens/home/home_screen.dart';
@@ -207,8 +209,14 @@ class NinhoApp extends StatelessWidget {
               ),
             );
           },
-          '/atividades': (_) =>
-              _ActivitiesRoute(repository: _activityRepository),
+          '/atividades': (context) {
+            final arguments = ModalRoute.of(context)?.settings.arguments;
+            return _ActivitiesRoute(
+              repository: _activityRepository,
+              initialCategory: arguments is ActivityCategory ? arguments : null,
+              openCategories: arguments == DiscoveryEntry.categories,
+            );
+          },
           '/rotina': (_) => _RoutineRoute(repository: _routineRepository),
           '/criar-rotina': (_) =>
               _RoutineEditorRoute(repository: _routineRepository),
@@ -380,7 +388,14 @@ class NinhoApp extends StatelessWidget {
 /// Keeps the catalog ViewModel alive when the route page is rebuilt by a
 /// theme or MediaQuery change; route builders must not recreate state.
 class _ActivitiesRoute extends StatefulWidget {
-  const _ActivitiesRoute({required this.repository});
+  const _ActivitiesRoute({
+    required this.repository,
+    this.initialCategory,
+    this.openCategories = false,
+  });
+
+  final ActivityCategory? initialCategory;
+  final bool openCategories;
 
   final ActivityRepository repository;
 
@@ -393,7 +408,11 @@ class _ActivitiesRouteState extends State<_ActivitiesRoute> {
       ActivitiesViewModel(repository: widget.repository);
 
   @override
-  Widget build(BuildContext context) => ActivitiesScreen(viewModel: _viewModel);
+  Widget build(BuildContext context) => ActivitiesScreen(
+    viewModel: _viewModel,
+    initialCategory: widget.initialCategory,
+    openCategories: widget.openCategories,
+  );
 }
 
 class _AccountConsentRoute extends StatefulWidget {

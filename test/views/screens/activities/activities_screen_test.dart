@@ -8,20 +8,20 @@ import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/repositories/activity_repository.dart';
 import 'package:ninho/viewmodels/activities_view_model.dart';
 import 'package:ninho/views/screens/activities/activities_screen.dart';
+import 'package:ninho/views/screens/discovery/discovery_layout.dart';
 
 void main() {
-  testWidgets('Catálogo exibe busca, filtros, cards e navegação acessível',
-      (tester) async {
+  testWidgets('Catálogo exibe busca, filtros, cards e navegação acessível', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
     final semantics = tester.ensureSemantics();
 
     expect(find.text('Atividades'), findsOneWidget);
-    expect(
-      find.text('Escolha algo tranquilo e divertido para fazer hoje.'),
-      findsOneWidget,
-    );
+    final search = tester.widget<TextField>(find.byType(TextField));
+    expect(search.decoration?.fillColor, const Color(0xFFEDF3FF));
+    expect(find.text('Explore no seu tempo'), findsOneWidget);
     for (final label in <String>[
-      'Todas',
       'Atenção',
       'Memória',
       'Emoções',
@@ -29,8 +29,11 @@ void main() {
       'Social',
       'Autonomia',
     ]) {
-      expect(find.widgetWithText(FilterChip, label), findsOneWidget,
-          reason: label);
+      expect(
+        find.widgetWithText(DiscoveryCategory, label),
+        findsOneWidget,
+        reason: label,
+      );
     }
     for (final title in <String>[
       'Encontre os Pares',
@@ -41,8 +44,15 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.text('Memória · 5 min · Fácil'), findsOneWidget);
-    expect(find.text('Começar'), findsNWidgets(5));
+    final firstCard = tester.widget<Card>(
+      find.ancestor(
+        of: find.text('Encontre os Pares'),
+        matching: find.byType(Card),
+      ),
+    );
+    expect((firstCard.shape! as RoundedRectangleBorder).side, BorderSide.none);
+    expect(find.text('Memória · Fácil'), findsNothing);
+    expect(find.text('Escolha uma atividade'), findsOneWidget);
 
     expect(
       find.bySemanticsLabel(
@@ -57,8 +67,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Toque no card abre o detalhe da atividade escolhida',
-      (tester) async {
+  testWidgets('Toque no card abre o detalhe da atividade escolhida', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
 
     await tester.tap(find.text('Encontre os Pares'));
@@ -83,19 +94,17 @@ void main() {
     expect(find.text('Como ele está se sentindo?'), findsOneWidget);
   });
 
-  testWidgets('Filtro por categoria mostra o estado vazio e permite limpar',
-      (tester) async {
+  testWidgets('Filtro por categoria mostra o estado vazio e permite limpar', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
 
-    final socialChip = find.widgetWithText(FilterChip, 'Social');
+    final socialChip = find.widgetWithText(DiscoveryCategory, 'Social');
     await tester.ensureVisible(socialChip);
     await tester.tap(socialChip);
     await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<FilterChip>(socialChip).selected,
-      isTrue,
-    );
+    expect(tester.widget<DiscoveryCategory>(socialChip).selected, isTrue);
     expect(find.text('Tudo bem por aqui'), findsOneWidget);
     expect(
       find.text(
@@ -111,16 +120,76 @@ void main() {
     expect(find.text('Encontre os Pares'), findsOneWidget);
   });
 
-  testWidgets('Filtro por memória mantém apenas a atividade correspondente',
-      (tester) async {
+  testWidgets('Filtro por memória mantém apenas a atividade correspondente', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Memória'));
+    await tester.tap(find.widgetWithText(DiscoveryCategory, 'Memória'));
     await tester.pumpAndSettle();
 
     expect(find.text('Encontre os Pares'), findsOneWidget);
     expect(find.text('Encontre o Objeto'), findsNothing);
   });
+
+  for (final (width, fontScale, columns) in [
+    (390.0, 1.0, 2),
+    (320.0, 1.0, 1),
+    (390.0, 1.6, 1),
+  ]) {
+    testWidgets(
+      'Catálogo usa $columns colunas em ${width.toInt()} com texto $fontScale',
+      (tester) async {
+        await _pumpScreen(
+          tester,
+          _makeViewModel(),
+          size: Size(width, 844),
+          textScaler: TextScaler.linear(fontScale),
+        );
+
+        final memory = tester.getTopLeft(find.text('Encontre os Pares'));
+        final attention = tester.getTopLeft(find.text('Encontre o Objeto'));
+        if (columns == 2) {
+          expect(attention.dx, greaterThan(memory.dx));
+          expect(attention.dy, memory.dy);
+        } else {
+          expect(attention.dx, memory.dx);
+          expect(attention.dy, greaterThan(memory.dy));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'Categorias começam na ordem da referência e filtro é reversível',
+    (tester) async {
+      await _pumpScreen(tester, _makeViewModel(), size: const Size(390, 844));
+
+      final categories = find.byType(DiscoveryCategory);
+      expect(
+        tester
+            .widgetList<DiscoveryCategory>(categories)
+            .take(4)
+            .map((item) => item.category),
+        [
+          ActivityCategory.memory,
+          ActivityCategory.attention,
+          ActivityCategory.emotions,
+          ActivityCategory.autonomy,
+        ],
+      );
+      final autonomy = find.widgetWithText(DiscoveryCategory, 'Autonomia');
+      expect(autonomy.hitTestable(), findsOneWidget);
+      await tester.tap(autonomy);
+      await tester.pumpAndSettle();
+      expect(find.text('Minha rotina da manhã'), findsOneWidget);
+      expect(find.text('Encontre os Pares'), findsNothing);
+      await tester.tap(autonomy);
+      await tester.pumpAndSettle();
+      expect(find.text('Encontre os Pares'), findsOneWidget);
+    },
+  );
 
   testWidgets('Catálogo vazio tem mensagem acolhedora', (tester) async {
     await _pumpScreen(
@@ -137,8 +206,9 @@ void main() {
     );
   });
 
-  testWidgets('Falha mostra mensagem humana e permite tentar de novo',
-      (tester) async {
+  testWidgets('Falha mostra mensagem humana e permite tentar de novo', (
+    tester,
+  ) async {
     final repository = _FakeActivityRepository(shouldFail: true);
     await _pumpScreen(tester, _makeViewModel(repository: repository));
 
@@ -205,6 +275,7 @@ Future<void> _pumpScreen(
   ActivitiesViewModel viewModel, {
   Size? size,
   bool settle = true,
+  TextScaler? textScaler,
 }) async {
   if (size != null) {
     tester.view.physicalSize = size;
@@ -215,6 +286,10 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+        child: child!,
+      ),
       initialRoute: '/atividades',
       routes: <String, WidgetBuilder>{
         '/atividades': (_) => ActivitiesScreen(viewModel: viewModel),
@@ -222,9 +297,8 @@ Future<void> _pumpScreen(
       onGenerateRoute: (settings) {
         if (settings.name != '/atividade') return null;
         return MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            body: Text('Destino: ${settings.arguments}'),
-          ),
+          builder: (_) =>
+              Scaffold(body: Text('Destino: ${settings.arguments}')),
         );
       },
     ),
