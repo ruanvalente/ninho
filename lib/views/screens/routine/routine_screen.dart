@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
+import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/routine.dart';
 import '../../../viewmodels/routine_view_model.dart';
-import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/ninho_app_shell.dart';
-import '../../widgets/progress_card.dart';
+import '../../widgets/v2_journey_layout.dart';
 
 const double _contentMaxWidth = 640;
 
@@ -75,7 +76,11 @@ class _RoutineScreenState extends State<RoutineScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        titleTextStyle: theme.textTheme.titleMedium,
+        leading: Navigator.of(context).canPop()
+            ? null
+            : const ExcludeSemantics(child: Icon(Icons.calendar_month_outlined)),
         title: Semantics(header: true, child: const Text('Minha rotina')),
       ),
       body: SafeArea(child: _buildBody(theme)),
@@ -101,15 +106,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
       case RoutineStatus.success:
         final snapshot = viewModel.snapshot;
         if (snapshot == null || snapshot.routine == null) {
-          return _buildCenteredState(
-            EmptyState(
-              icon: Icons.event_note_outlined,
-              title: 'Crie uma rotina para organizar seu dia.',
-              message: 'Você pode acrescentar etapas no seu próprio ritmo.',
-              actionLabel: 'Criar rotina',
-              onAction: _openEditor,
-            ),
-          );
+          return _buildEmpty(theme);
         }
         return _buildRoutine(snapshot.routine!, snapshot.dayProgress.completedIds, theme);
     }
@@ -121,153 +118,149 @@ class _RoutineScreenState extends State<RoutineScreen> {
     ThemeData theme,
   ) {
     final viewModel = widget.viewModel;
-    final progress = viewModel.progress;
+    final error = viewModel.actionErrorMessage;
+    return V2JourneyLayout(
+      maxWidth: _contentMaxWidth,
+      children: [
+        _buildProgress(theme, routine.name, viewModel.progress),
+        const SizedBox(height: AppSpacing.lg),
+        Semantics(
+          header: true,
+          child: Text('Etapas do dia', style: theme.textTheme.titleLarge),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final step in routine.steps) ...[
+          _RoutineStepTile(
+            key: ValueKey(step.id),
+            step: step,
+            isCompleted: completedIds.contains(step.id),
+            onToggle: () => viewModel.toggleStep(step.id),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        if (error != null) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        V2JourneyActions(
+          children: [
+            NinhoButton(
+              label: 'Editar rotina',
+              variant: NinhoButtonVariant.secondary,
+              icon: Icons.edit_outlined,
+              onPressed: _openEditor,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+  Widget _buildProgress(ThemeData theme, String name, RoutineProgress progress) {
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+    final nextStep = progress.nextStep;
+    return V2JourneyPanel(
+      emphasis: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.viewModel.todayLabel, style: text.labelMedium),
+                    const SizedBox(height: 4),
+                    Semantics(header: true, child: Text(name, style: text.headlineSmall)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              _RoutineGlyph(icon: Icons.calendar_month_outlined, color: colors.primary, fill: colors.surfaceContainerLowest),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: AppSpacing.xs,
+            runSpacing: 4,
+            children: [
+              Text(progress.summaryLabel, style: text.labelLarge),
+              Text(progress.percentLabel, style: text.labelLarge?.copyWith(color: colors.primary)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          NinhoProgress(value: progress.value, semanticLabel: progress.summaryLabel),
+          if (nextStep != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(child: Icon(Icons.arrow_forward_rounded, size: 18, color: colors.primary)),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text('A seguir: $nextStep', style: text.labelMedium?.copyWith(color: colors.primary)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmpty(ThemeData theme) {
+    final colors = theme.colorScheme;
+    return V2JourneyLayout(
+      maxWidth: _contentMaxWidth,
+      children: [
+        V2JourneyPanel(
+          emphasis: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(
+                child: _RoutineGlyph(
+                  icon: Icons.event_note_outlined,
+                  color: colors.primary,
+                  fill: colors.surfaceContainerLowest,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Semantics(
                 header: true,
                 child: Text(
-                  viewModel.todayLabel,
-                  style: theme.textTheme.titleMedium,
+                  'Vamos montar sua rotina?',
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${routine.name} · no seu ritmo',
+                'Organize seu dia em etapas simples, no seu ritmo.',
                 style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppSpacing.lg),
-              _buildProgress(progress, theme),
-              const SizedBox(height: AppSpacing.lg),
-              Semantics(
-                header: true,
-                child: Text('Etapas do dia', style: theme.textTheme.titleMedium),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              NinhoCard(
-                padding: const EdgeInsets.all(AppSpacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var index = 0; index < routine.steps.length; index++) ...[
-                      _buildStep(
-                        step: routine.steps[index],
-                        isCompleted: completedIds.contains(routine.steps[index].id),
-                        theme: theme,
-                      ),
-                      if (index < routine.steps.length - 1)
-                        const Divider(height: 1),
-                    ],
-                  ],
-                ),
-              ),
-              if (viewModel.actionErrorMessage case final message?) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  message,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: NinhoButton(
-                  label: 'Editar rotina',
-                  variant: NinhoButtonVariant.secondary,
-                  icon: Icons.edit_outlined,
-                  onPressed: _openEditor,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.md),
+              NinhoButton(label: 'Criar rotina', icon: Icons.add_rounded, onPressed: _openEditor),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildProgress(RoutineProgress progress, ThemeData theme) {
-    return ProgressCard(
-      title: '${progress.summaryLabel} no seu ritmo',
-      titleStyle: theme.textTheme.bodyMedium,
-      icon: null,
-      progressValue: progress.value,
-      progressSemanticLabel: progress.summaryLabel,
-      percentLabel: progress.percentLabel,
-    );
-  }
-
-  Widget _buildStep({
-    required RoutineStep step,
-    required bool isCompleted,
-    required ThemeData theme,
-  }) {
-    final colors = theme.colorScheme;
-    final stateLabel = isCompleted ? 'Concluída' : 'Não concluída';
-
-    return Semantics(
-      container: true,
-      checked: isCompleted,
-      label: '${step.title}. $stateLabel. Toque para '
-          '${isCompleted ? 'desmarcar' : 'concluir'}.',
-      child: MergeSemantics(
-        child: InkWell(
-          onTap: () => widget.viewModel.toggleStep(step.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(
-                    _stepIcon(step.icon),
-                    color: colors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(step.title, style: theme.textTheme.bodyLarge),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Icon(
-                  isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-                  color: isCompleted ? colors.primary : colors.outline,
-                  size: 22,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    stateLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color:
-                          isCompleted ? colors.primary : colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -314,4 +307,95 @@ class _RoutineScreenState extends State<RoutineScreen> {
       ),
     );
   }
+}
+
+
+
+class _RoutineStepTile extends StatelessWidget {
+  const _RoutineStepTile({
+    super.key,
+    required this.step,
+    required this.isCompleted,
+    required this.onToggle,
+  });
+
+  final RoutineStep step;
+  final bool isCompleted;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final color = isCompleted && !highContrast ? AppColors.onSuccessContainer : colors.primary;
+    final fill = isCompleted && !highContrast ? AppColors.successContainer : colors.surfaceContainer;
+    final state = isCompleted ? 'Concluída' : 'Não concluída';
+
+    return Semantics(
+      container: true,
+      checked: isCompleted,
+      label: '${step.title}. $state. Toque para ${isCompleted ? 'desmarcar' : 'concluir'}.',
+      onTap: onToggle,
+      excludeSemantics: true,
+      child: NinhoCard(
+        onTap: onToggle,
+        shape: highContrast
+            ? null
+            : const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Row(
+          children: [
+            _RoutineGlyph(icon: _stepIcon(step.icon), color: color, fill: fill),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(step.title, style: theme.textTheme.labelLarge),
+                  Text(
+                    state,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: isCompleted ? color : colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(
+              isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              color: color,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoutineGlyph extends StatelessWidget {
+  const _RoutineGlyph({
+    required this.icon,
+    required this.color,
+    required this.fill,
+    this.size = 22,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color fill;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        child: Icon(icon, color: color, size: size),
+      ),
+    ),
+  );
 }

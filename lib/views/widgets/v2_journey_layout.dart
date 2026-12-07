@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/ninho_card.dart';
-import '../../../core/design_system/tokens.dart';
+import '../../core/design_system/ninho_card.dart';
+import '../../core/design_system/tokens.dart';
 
-class ActivityJourneyLayout extends StatefulWidget {
-  const ActivityJourneyLayout({
+class V2JourneyLayout extends StatefulWidget {
+  const V2JourneyLayout({
     super.key,
     required this.children,
     required this.maxWidth,
@@ -18,14 +18,14 @@ class ActivityJourneyLayout extends StatefulWidget {
   final Object? stage;
 
   @override
-  State<ActivityJourneyLayout> createState() => _ActivityJourneyLayoutState();
+  State<V2JourneyLayout> createState() => _V2JourneyLayoutState();
 }
 
-class _ActivityJourneyLayoutState extends State<ActivityJourneyLayout> {
+class _V2JourneyLayoutState extends State<V2JourneyLayout> {
   final _scroll = ScrollController();
 
   @override
-  void didUpdateWidget(ActivityJourneyLayout oldWidget) {
+  void didUpdateWidget(V2JourneyLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.stage == widget.stage) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,8 +89,8 @@ class _ActivityJourneyLayoutState extends State<ActivityJourneyLayout> {
   );
 }
 
-class ActivityJourneyPanel extends StatelessWidget {
-  const ActivityJourneyPanel({
+class V2JourneyPanel extends StatelessWidget {
+  const V2JourneyPanel({
     super.key,
     required this.child,
     this.emphasis = false,
@@ -117,8 +117,8 @@ class ActivityJourneyPanel extends StatelessWidget {
   }
 }
 
-class ActivityJourneyActions extends StatelessWidget {
-  const ActivityJourneyActions({super.key, required this.children});
+class V2JourneyActions extends StatelessWidget {
+  const V2JourneyActions({super.key, required this.children});
 
   final List<Widget> children;
 

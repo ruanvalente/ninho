@@ -7,7 +7,7 @@ import '../../../viewmodels/activity_detail_view_model.dart';
 import '../../widgets/activity_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
-import 'activity_journey_layout.dart';
+import '../../widgets/v2_journey_layout.dart';
 
 const double _detailMaxWidth = 560;
 
@@ -112,13 +112,13 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   }
 
   Widget _buildScrollableContent(Activity activity, ThemeData theme) {
-    return ActivityJourneyLayout(
+    return V2JourneyLayout(
       maxWidth: _detailMaxWidth,
       actions: _buildActions(activity, theme),
       children: [
         _buildHero(activity, theme),
         const SizedBox(height: AppSpacing.sm),
-        ActivityJourneyPanel(
+        V2JourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -142,7 +142,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final icon = isMemory
         ? Icons.extension_rounded
         : activityCategoryIcon(activity.category);
-    return ActivityJourneyPanel(
+    return V2JourneyPanel(
       emphasis: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -288,7 +288,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final isSaved = viewModel.isInRoutine;
     final isSaving = viewModel.routineStatus == RoutineAdditionStatus.saving;
 
-    return ActivityJourneyActions(
+    return V2JourneyActions(
       children: [
         NinhoButton(
           label: 'Começar atividade',

@@ -52,10 +52,10 @@ void main() {
     navigator.pushNamed('/rotina');
     await tester.pumpAndSettle();
 
-    expect(find.text('Minha rotina · no seu ritmo'), findsOneWidget);
+    expect(find.text('Minha rotina'), findsNWidgets(2));
     expect(find.text('Encontre os Pares'), findsOneWidget);
     expect(
-      find.text('0 de 1 etapas concluídas no seu ritmo'),
+      find.text('0 de 1 etapas concluídas'),
       findsOneWidget,
     );
 
@@ -66,7 +66,7 @@ void main() {
     );
 
     expect(
-      find.text('1 de 1 etapas concluídas no seu ritmo'),
+      find.text('1 de 1 etapas concluídas'),
       findsOneWidget,
     );
 

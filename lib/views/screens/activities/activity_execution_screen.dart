@@ -17,7 +17,7 @@ import '../../../viewmodels/activity_session_view_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/memory_card.dart';
-import 'activity_journey_layout.dart';
+import '../../widgets/v2_journey_layout.dart';
 
 const double _executionMaxWidth = 560;
 const String _completionBadgeLabel = 'Brincadeira concluída com serenidade';
@@ -287,10 +287,10 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final currentStep = viewModel.completedSteps + 1;
     final totalSteps = viewModel.totalSteps;
 
-    return ActivityJourneyLayout(
+    return V2JourneyLayout(
       maxWidth: _executionMaxWidth,
       stage: widget.viewModel.status,
-      actions: ActivityJourneyActions(children: [
+      actions: V2JourneyActions(children: [
         NinhoButton(
           label: viewModel.isLastStep ? 'Concluir atividade' : 'Entendi, continuar',
           icon: viewModel.isLastStep ? Icons.check_rounded : Icons.arrow_forward_rounded,
@@ -298,7 +298,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
         ),
       ]),
       children: [
-        ActivityJourneyPanel(
+        V2JourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -354,12 +354,12 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final preview = viewModel.status == ActivitySessionStatus.preview;
     final countingDown = viewModel.isPreviewCountingDown;
 
-    return ActivityJourneyLayout(
+    return V2JourneyLayout(
       maxWidth: _executionMaxWidth,
       stage: widget.viewModel.status,
       actions: preview ? _buildPreviewActions(countingDown) : null,
       children: [
-        ActivityJourneyPanel(
+        V2JourneyPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -416,7 +416,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     );
   }
 
-  Widget _buildPreviewActions(bool countingDown) => ActivityJourneyActions(
+  Widget _buildPreviewActions(bool countingDown) => V2JourneyActions(
     children: [
       NinhoButton(
         label: 'Começar partida',
@@ -478,7 +478,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
       liveRegion: true,
       label: message,
       child: ExcludeSemantics(
-        child: ActivityJourneyPanel(
+        child: V2JourneyPanel(
           color: AppColors.successContainer,
           child: Row(
             children: [
@@ -499,7 +499,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     required int step,
     required String instruction,
   }) {
-    return ActivityJourneyPanel(
+    return V2JourneyPanel(
       emphasis: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 160),
@@ -530,10 +530,10 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     final session = widget.viewModel.session;
     if (session == null) return _buildLoading(theme);
 
-    return ActivityJourneyLayout(
+    return V2JourneyLayout(
       maxWidth: _executionMaxWidth,
       stage: widget.viewModel.status,
-      actions: ActivityJourneyActions(children: [
+      actions: V2JourneyActions(children: [
         NinhoButton(
           label: 'Fazer novamente',
           icon: Icons.replay_rounded,
@@ -548,7 +548,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
         ),
       ]),
       children: [
-        ActivityJourneyPanel(
+        V2JourneyPanel(
           emphasis: true,
           child: Column(children: [
             Semantics(
@@ -601,7 +601,7 @@ class _ActivityExecutionScreenState extends State<ActivityExecutionScreen> {
     required ActivitySession session,
   }) {
     final isMemoryGame = widget.viewModel.isMemoryGame;
-    return ActivityJourneyPanel(
+    return V2JourneyPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
