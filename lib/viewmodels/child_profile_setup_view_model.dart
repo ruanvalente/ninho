@@ -10,11 +10,21 @@ enum ChildProfileSetupAction { save, configureLater }
 
 /// Estado e ações do setup do perfil da criança.
 class ChildProfileSetupViewModel extends ChangeNotifier {
-  ChildProfileSetupViewModel({required this.repository}) {
+  ChildProfileSetupViewModel({
+    required this.repository,
+    ChildProfile? editingProfile,
+  }) : _editingProfile = editingProfile {
+    if (editingProfile != null) {
+      nameController.text = editingProfile.name;
+      _ageRange = editingProfile.ageRange;
+      _avatar = editingProfile.avatar;
+      _favoriteActivities.addAll(editingProfile.favoriteActivities);
+    }
     nameController.addListener(_onInputChanged);
   }
 
   final ChildProfileRepository repository;
+  final ChildProfile? _editingProfile;
 
   final TextEditingController nameController = TextEditingController();
 
@@ -36,6 +46,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
   Set<FavoriteActivity> get favoriteActivities =>
       Set<FavoriteActivity>.unmodifiable(_favoriteActivities);
 
+  bool get isEditing => _editingProfile != null;
   bool get isLoading => _status == ChildProfileSetupStatus.loading;
   bool get isSuccess => _status == ChildProfileSetupStatus.success;
   bool get canSubmit => !isLoading && !isSuccess;
@@ -85,7 +96,25 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
     _pendingAction = ChildProfileSetupAction.save;
     notifyListeners();
 
-    final existing = await _readExistingProfile();
+    final editingProfile = _editingProfile;
+    final ChildProfile? existing;
+    if (editingProfile == null) {
+      existing = await _readExistingProfile();
+    } else {
+      try {
+        existing = await repository.getProfile();
+      } catch (_) {
+        _failSave('Não foi possível conferir o perfil agora. Tente novamente.');
+        return;
+      }
+      if (existing == null ||
+          existing.id != editingProfile.id ||
+          existing.updatedAt != editingProfile.updatedAt ||
+          !existing.isConfigured) {
+        _failSave('O perfil mudou ou não está mais disponível. Volte e abra a edição novamente.');
+        return;
+      }
+    }
     if (_disposed) return;
     final now = DateTime.now().toUtc();
     await _persist(
@@ -105,7 +134,7 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
   ///
   /// Um perfil já preenchido é preservado se a etapa for repetida.
   Future<void> configureLater() async {
-    if (!canSubmit) return;
+    if (!canSubmit || isEditing) return;
 
     _nameError = null;
     _errorMessage = null;
@@ -131,6 +160,14 @@ class ChildProfileSetupViewModel extends ChangeNotifier {
         updatedAt: now,
       ),
     );
+  }
+
+  void _failSave(String message) {
+    if (_disposed) return;
+    _status = ChildProfileSetupStatus.failure;
+    _pendingAction = null;
+    _errorMessage = message;
+    notifyListeners();
   }
 
   Future<ChildProfile?> _readExistingProfile() async {

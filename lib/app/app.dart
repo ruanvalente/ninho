@@ -4,6 +4,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import '../models/entities/child_profile.dart';
 import '../models/entities/sensory_preferences.dart';
 import '../models/legal_documents.dart';
 import '../models/repositories/activity_repository.dart';
@@ -228,6 +229,16 @@ class NinhoApp extends StatelessWidget {
               _ChildProfileRoute(repository: childProfileRepository),
           '/child-profile-setup': (_) =>
               _ChildProfileSetupRoute(repository: childProfileRepository),
+          '/editar-perfil-crianca': (context) {
+            final profile = ModalRoute.of(context)?.settings.arguments;
+            if (profile is! ChildProfile || !profile.isConfigured) {
+              return _ChildProfileRoute(repository: childProfileRepository);
+            }
+            return _ChildProfileSetupRoute(
+              repository: childProfileRepository,
+              editingProfile: profile,
+            );
+          },
           '/preferencias-sensoriais': (_) =>
               SensoryPreferencesScreen(viewModel: sensoryPreferencesViewModel),
         };
@@ -448,17 +459,20 @@ class _ChildProfileRouteState extends State<_ChildProfileRoute> {
 }
 
 class _ChildProfileSetupRoute extends StatefulWidget {
-  const _ChildProfileSetupRoute({required this.repository});
+  const _ChildProfileSetupRoute({required this.repository, this.editingProfile});
 
   final ChildProfileRepository repository;
+  final ChildProfile? editingProfile;
 
   @override
   State<_ChildProfileSetupRoute> createState() => _ChildProfileSetupRouteState();
 }
 
 class _ChildProfileSetupRouteState extends State<_ChildProfileSetupRoute> {
-  late final ChildProfileSetupViewModel _viewModel =
-      ChildProfileSetupViewModel(repository: widget.repository);
+  late final ChildProfileSetupViewModel _viewModel = ChildProfileSetupViewModel(
+    repository: widget.repository,
+    editingProfile: widget.editingProfile,
+  );
 
   @override
   Widget build(BuildContext context) =>

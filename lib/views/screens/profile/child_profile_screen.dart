@@ -12,12 +12,12 @@ class ChildProfileScreen extends StatelessWidget {
 
   final ChildProfileViewModel viewModel;
 
-  Future<void> _completeProfile(BuildContext context) async {
-    final saved = await Navigator.of(context).pushNamed<bool>(
-      '/child-profile-setup',
-      arguments: ChildProfileSetupOrigin.profile,
+  Future<void> _openForm(BuildContext context, {ChildProfile? profile}) async {
+    await Navigator.of(context).pushNamed<bool>(
+      profile == null ? '/child-profile-setup' : '/editar-perfil-crianca',
+      arguments: profile ?? ChildProfileSetupOrigin.profile,
     );
-    if (context.mounted && saved == true) await viewModel.load();
+    if (context.mounted) await viewModel.load();
   }
 
   @override
@@ -52,7 +52,7 @@ class ChildProfileScreen extends StatelessWidget {
         'O perfil da criança ainda não está configurado.',
         NinhoButton(
           label: 'Completar perfil',
-          onPressed: () => _completeProfile(context),
+          onPressed: () => _openForm(context),
         ),
       ),
       ChildProfileStatus.ready => _buildDetails(context, viewModel.profile!),
@@ -84,6 +84,12 @@ class ChildProfileScreen extends StatelessWidget {
           for (final activity in profile.favoriteActivities)
             Text(activity.label),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        NinhoButton(
+          label: 'Editar perfil',
+          variant: NinhoButtonVariant.secondary,
+          onPressed: () => _openForm(context, profile: profile),
+        ),
       ],
     );
   }
