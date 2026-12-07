@@ -4,46 +4,38 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
-import '../../../core/design_system/ninho_progress.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../viewmodels/onboarding_view_model.dart';
-
-const double _contentMaxWidth = 480;
+import '../../widgets/entry_illustration_panel.dart';
 
 class _OnboardingContent {
   const _OnboardingContent({
     required this.title,
     required this.body,
-    required this.icon,
-    required this.semanticLabel,
+    this.icon,
   });
 
   final String title;
   final String body;
-  final IconData icon;
-  final String semanticLabel;
+  final IconData? icon;
 }
 
 const List<_OnboardingContent> _steps = <_OnboardingContent>[
   _OnboardingContent(
     title: 'Um espaço para aprender no seu ritmo',
-    body: 'Atividades simples e divertidas para explorar novas habilidades.',
-    icon: Icons.auto_stories_outlined,
-    semanticLabel: 'Ilustração de atividades',
+    body: 'Brinque, organize sua rotina e descubra novas atividades com calma.',
   ),
   _OnboardingContent(
     title: 'Organize seu dia de forma visual',
     body:
         'Monte uma rotina com pequenas etapas e acompanhe o que já foi feito.',
     icon: Icons.view_week_outlined,
-    semanticLabel: 'Ilustração de rotina',
   ),
   _OnboardingContent(
     title: 'Cada pequena conquista importa',
     body:
         'Acompanhe suas atividades e descubra o que funciona melhor para você.',
     icon: Icons.emoji_events_outlined,
-    semanticLabel: 'Ilustração de progresso',
   ),
 ];
 
@@ -97,34 +89,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
     final textTheme = Theme.of(context).textTheme;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    final reduceMotion =
-        mediaQuery?.reduceMotion == true || mediaQuery?.disableAnimations == true;
+    final height = MediaQuery.sizeOf(context).height;
+    final panelHeight = (height * (height < 700 ? 0.34 : 0.50)).clamp(
+      140.0,
+      430.0,
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final availableHeight = constraints.maxHeight > 2 * AppSpacing.lg
-                ? constraints.maxHeight - 2 * AppSpacing.lg
-                : 0.0;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: availableHeight),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-                    child: viewModel.isInitializing
-                        ? _buildLoading(textTheme)
-                        : _buildStep(viewModel, textTheme, reduceMotion),
+        child: viewModel.isInitializing
+            ? Center(child: _buildLoading(textTheme))
+            : LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: 560,
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          EntryIllustrationPanel(
+                            height: panelHeight,
+                            showWordmark: true,
+                            icon: _steps[viewModel.currentStep].icon,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                            child: _buildStep(viewModel, textTheme),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            );
-          },
-        ),
       ),
     );
   }
@@ -146,47 +146,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _buildStep(
-    OnboardingViewModel viewModel,
-    TextTheme textTheme,
-    bool reduceMotion,
-  ) {
+  Widget _buildStep(OnboardingViewModel viewModel, TextTheme textTheme) {
     final step = _steps[viewModel.currentStep];
-
+    final colors = Theme.of(context).colorScheme;
     return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NinhoProgress(
-          semanticLabel:
-              'Etapa ${viewModel.currentStep + 1} de ${OnboardingViewModel.totalSteps}',
-          value: (viewModel.currentStep + 1) / OnboardingViewModel.totalSteps,
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        AnimatedSwitcher(
-          duration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
-          child: _buildIllustration(step, viewModel.currentStep),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         Semantics(
           header: true,
           child: Text(
             step.title,
-            style: textTheme.headlineSmall,
+            style: textTheme.headlineMedium,
             textAlign: TextAlign.center,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
+        Center(
+          child: Container(
+            width: 46,
+            height: 3,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              borderRadius: BorderRadius.circular(AppRadius.full),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           step.body,
-          style: textTheme.bodyLarge?.copyWith(
-            color: AppColors.onSurfaceVariant,
-          ),
+          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
         _buildError(viewModel.errorMessage, textTheme),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.lg),
+        _StepIndicator(current: viewModel.currentStep),
+        const SizedBox(height: AppSpacing.lg),
         _buildActions(viewModel),
       ],
     );
@@ -227,19 +221,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NinhoButton(
           label: viewModel.isLastStep ? 'Começar' : 'Continuar',
+          icon: Icons.arrow_forward_rounded,
           onPressed: canAct ? viewModel.continueOnboarding : null,
           isLoading: viewModel.status == OnboardingStatus.saving,
         ),
-        if (viewModel.isLastStep) ...[
+        if (!widget.signedIn || viewModel.isLastStep) ...[
           const SizedBox(height: AppSpacing.sm),
           NinhoButton(
             label: widget.signedIn ? 'Pular introdução' : 'Já tenho uma conta',
             variant: NinhoButtonVariant.ghost,
             onPressed: canAct
-                ? (widget.signedIn ? viewModel.skipIntroduction : viewModel.skipToLogin)
+                ? (widget.signedIn
+                      ? viewModel.skipIntroduction
+                      : viewModel.skipToLogin)
                 : null,
           ),
         ],
@@ -254,29 +252,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ],
     );
   }
+}
 
-  Widget _buildIllustration(_OnboardingContent step, int index) {
+class _StepIndicator extends StatelessWidget {
+  const _StepIndicator({required this.current});
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    const total = OnboardingViewModel.totalSteps;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
-      key: ValueKey<int>(index),
-      label: step.semanticLabel,
-      image: true,
-      child: Container(
-        width: 132,
-        height: 132,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surfaceContainerLow,
-          border: Border.all(color: AppColors.outlineVariant),
-        ),
-        child: Center(
-          child: ExcludeSemantics(
-            child: Icon(
-              step.icon,
-              size: 64,
-              color: AppColors.primaryContainer,
+      label: 'Etapa ${current + 1} de $total',
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var index = 0; index < total; index++)
+            Container(
+              width: index == current ? 23 : 8,
+              height: 8,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: index == current
+                    ? colors.primary
+                    : colors.outlineVariant,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

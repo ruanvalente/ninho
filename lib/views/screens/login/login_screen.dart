@@ -1,19 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_text_field.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../viewmodels/login_view_model.dart';
+import '../../widgets/entry_illustration_panel.dart';
 
 const double _formMaxWidth = 480;
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-    required this.viewModel,
-    this.onAuthenticated,
-  });
+  const LoginScreen({super.key, required this.viewModel, this.onAuthenticated});
 
   final LoginViewModel viewModel;
   final VoidCallback? onAuthenticated;
@@ -55,136 +51,156 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = widget.viewModel;
-    final textTheme = Theme.of(context).textTheme;
+    final panelColor = EntryIllustrationPanel.backgroundOf(
+      context,
+      compact: true,
+    );
+    final height = MediaQuery.sizeOf(context).height;
+    final heroHeight = ((height - 470) * 0.56).clamp(80.0, 232.0);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: panelColor,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         centerTitle: true,
-        title: const Text('Entrar'),
+        actions: [
+          if (ModalRoute.of(context)?.canPop ?? false)
+            const SizedBox(width: kToolbarHeight),
+        ],
+        title: const Text(
+          'Entrar',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _formMaxWidth),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Que bom ter você de volta.',
-                      style: textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    NinhoTextField(
-                      label: 'E-mail',
-                      controller: viewModel.emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      errorText: viewModel.emailError,
-                      onSubmitted: (_) =>
-                          FocusScope.of(context).requestFocus(_passwordFocusNode),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    NinhoTextField(
-                      label: 'Senha',
-                      controller: viewModel.passwordController,
-                      focusNode: _passwordFocusNode,
-                      obscureText: viewModel.obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      errorText: viewModel.passwordError,
-                      onSubmitted: (_) {
-                        if (viewModel.canSubmit) viewModel.signIn();
-                      },
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          viewModel.obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        tooltip: viewModel.obscurePassword
-                            ? 'Mostrar senha'
-                            : 'Ocultar senha',
-                        onPressed: viewModel.togglePasswordVisibility,
-                      ),
-                    ),
-                    Semantics(
-                      liveRegion: true,
-                      child: viewModel.errorMessage == null
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.md),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    size: 20,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs + 2),
-                                  Expanded(
-                                    child: Text(
-                                      viewModel.errorMessage!,
-                                      style: textTheme.bodySmall?.copyWith(
-                                        color: Theme.of(context).colorScheme.error,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    NinhoButton(
-                      label: 'Entrar',
-                      onPressed: viewModel.canSubmit ? viewModel.signIn : null,
-                      isLoading: viewModel.isLoading && !viewModel.isGoogleLoading,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'ou',
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    NinhoButton(
-                      label: 'Entrar com Google',
-                      variant: NinhoButtonVariant.secondary,
-                      onPressed: viewModel.isLoading
-                          ? null
-                          : viewModel.signInWithGoogle,
-                      isLoading: viewModel.isGoogleLoading,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    NinhoButton(
-                      label: 'Esqueci minha senha',
-                      variant: NinhoButtonVariant.ghost,
-                      onPressed: viewModel.isLoading
-                          ? null
-                          : () =>
-                              Navigator.of(context).pushNamed('/forgot-password'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    NinhoButton(
-                      label: 'Criar conta',
-                      variant: NinhoButtonVariant.ghost,
-                      onPressed: viewModel.isLoading
-                          ? null
-                          : () => Navigator.of(context).pushNamed('/signup'),
-                    ),
-                  ],
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              EntryIllustrationPanel(height: heroHeight, compact: true),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+                    child: _buildForm(context),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    final viewModel = widget.viewModel;
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Que bom ter você de volta.',
+          style: textTheme.headlineMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Entre para continuar no Ninho.',
+          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        NinhoTextField(
+          label: 'E-mail',
+          prefixIcon: const Icon(Icons.mail_outline_rounded),
+          controller: viewModel.emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          errorText: viewModel.emailError,
+          onSubmitted: (_) => _passwordFocusNode.requestFocus(),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        NinhoTextField(
+          label: 'Senha',
+          prefixIcon: const Icon(Icons.lock_outline_rounded),
+          controller: viewModel.passwordController,
+          focusNode: _passwordFocusNode,
+          obscureText: viewModel.obscurePassword,
+          textInputAction: TextInputAction.done,
+          errorText: viewModel.passwordError,
+          onSubmitted: (_) {
+            if (viewModel.canSubmit) viewModel.signIn();
+          },
+          suffixIcon: IconButton(
+            icon: Icon(
+              viewModel.obscurePassword
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+            tooltip: viewModel.obscurePassword
+                ? 'Mostrar senha'
+                : 'Ocultar senha',
+            onPressed: viewModel.togglePasswordVisibility,
+          ),
+        ),
+        if (viewModel.errorMessage case final message?)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.error_outline, size: 20, color: colors.error),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: textTheme.bodySmall?.copyWith(color: colors.error),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: NinhoButton(
+            label: 'Esqueci minha senha',
+            variant: NinhoButtonVariant.ghost,
+            onPressed: viewModel.isLoading
+                ? null
+                : () => Navigator.of(context).pushNamed('/forgot-password'),
+          ),
+        ),
+        NinhoButton(
+          label: 'Entrar',
+          onPressed: viewModel.canSubmit ? viewModel.signIn : null,
+          isLoading: viewModel.isLoading && !viewModel.isGoogleLoading,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        NinhoButton(
+          label: 'Entrar com Google',
+          variant: NinhoButtonVariant.secondary,
+          onPressed: viewModel.isLoading ? null : viewModel.signInWithGoogle,
+          isLoading: viewModel.isGoogleLoading,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        NinhoButton(
+          label: 'Criar conta',
+          variant: NinhoButtonVariant.ghost,
+          onPressed: viewModel.isLoading
+              ? null
+              : () => Navigator.of(context).pushNamed('/signup'),
+        ),
+      ],
     );
   }
 }

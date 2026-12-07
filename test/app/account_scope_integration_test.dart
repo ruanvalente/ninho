@@ -123,7 +123,9 @@ void main() {
     addTearDown(auth.changes.close);
     await tester.pumpWidget(_app(auth, tester));
     await _settleStartup(tester);
-    await tester.tap(find.text('Criar conta'));
+    final signup = find.text('Criar conta');
+    await tester.ensureVisible(signup);
+    await tester.tap(signup);
     await tester.pumpAndSettle();
     expect(find.text('Vamos começar com o básico.'), findsOneWidget);
 

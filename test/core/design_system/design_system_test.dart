@@ -404,7 +404,7 @@ void main() {
       expect(dialog.elevation, 0);
       final shape = dialog.shape! as RoundedRectangleBorder;
       expect(shape.borderRadius, BorderRadius.circular(AppRadius.lg));
-      expect(dialog.titleTextStyle?.fontWeight, FontWeight.w700);
+      expect(dialog.titleTextStyle?.fontWeight, FontWeight.w600);
     }
   });
 }

@@ -3,10 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/design_system/tokens.dart';
 import 'app_colors.dart';
 
-/// Serene Nest base theme. Typography uses Plus Jakarta Sans when the font is
-/// bundled, falling back to the platform font otherwise.
 abstract final class AppTheme {
-  static const String fontFamily = 'Plus Jakarta Sans';
+  static const String fontFamily = 'Poppins';
 
   static ThemeData light() {
     final colorScheme = const ColorScheme.light(
@@ -54,7 +52,7 @@ abstract final class AppTheme {
       headlineLarge: const TextStyle(
         fontSize: 36,
         height: 48 / 36,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.72,
         color: AppColors.onSurface,
       ),
@@ -101,7 +99,7 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
         color: AppColors.onSurface,
       ),
-    );
+    ).apply(fontFamily: fontFamily);
 
     return base.copyWith(
       textTheme: textTheme,
@@ -116,7 +114,7 @@ abstract final class AppTheme {
               minimumSize: const Size.fromHeight(AppSizes.actionHeight),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.full)),
               ),
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -138,7 +136,7 @@ abstract final class AppTheme {
               minimumSize: const Size.fromHeight(AppSizes.actionHeight),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.full)),
               ),
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -171,7 +169,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: AppColors.surfaceContainerLowest,
+        fillColor: AppColors.surfaceContainerLow,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
@@ -482,7 +480,7 @@ abstract final class AppTheme {
         side: BorderSide(color: colors.outlineVariant),
       ),
       titleTextStyle: textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: colors.onSurface,
       ),
       contentTextStyle: textTheme.bodyMedium?.copyWith(
@@ -568,7 +566,7 @@ abstract final class AppTheme {
 
   static OutlineInputBorder _inputBorder(Color color, {double width = 1.5}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       borderSide: BorderSide(color: color, width: width),
     );
   }
