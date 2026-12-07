@@ -238,7 +238,7 @@ void main() {
       expect(find.text('Olá!'), findsOneWidget);
       expect(find.text('Luna'), findsOneWidget);
       expect(find.text('Configurar perfil'), findsNothing);
-      expect(find.textContaining(', Luna 👋'), findsNothing);
+      expect(find.textContaining(', Luna!'), findsNothing);
       expect(find.text('Minha rotina de hoje'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -295,7 +295,7 @@ void main() {
 
       await _completeProfileSetup(tester, fromGuardianHome: false);
 
-      expect(find.textContaining(', Luna 👋'), findsOneWidget);
+      expect(find.textContaining(', Luna!'), findsOneWidget);
       expect(find.text('Minha rotina de hoje'), findsOneWidget);
       expect(find.text('Olá!'), findsNothing);
       expect(tester.takeException(), isNull);

@@ -53,6 +53,7 @@ class DefaultHomeRepository implements HomeRepository {
             ),
       categories: _distinctCategories(activities),
       achievement: _achievement(todayCount),
+      activities: List<Activity>.unmodifiable(activities.take(2)),
     );
   }
 

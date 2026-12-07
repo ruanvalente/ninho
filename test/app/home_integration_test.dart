@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(homeRepository.calls, 1);
-    expect(find.textContaining(', Luna 👋'), findsOneWidget);
+    expect(find.textContaining(', Luna!'), findsOneWidget);
     expect(find.text('Minha rotina de hoje'), findsOneWidget);
     expect(find.text('1 de 2 etapas concluídas'), findsOneWidget);
     expect(tester.takeException(), isNull);

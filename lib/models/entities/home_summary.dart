@@ -11,8 +11,8 @@ class HomeRoutineProgress {
     required this.total,
     this.nextStep,
   }) : assert(completed >= 0),
-        assert(total >= 0),
-        assert(completed <= total);
+       assert(total >= 0),
+       assert(completed <= total);
 
   final int completed;
   final int total;
@@ -37,6 +37,7 @@ class HomeSummary {
     this.routine,
     this.categories = const <ActivityCategory>[],
     this.achievement,
+    this.activities = const <Activity>[],
   });
 
   factory HomeSummary.empty() => const HomeSummary();
@@ -46,7 +47,11 @@ class HomeSummary {
   /// Distinct catalog categories, in order of first appearance.
   final List<ActivityCategory> categories;
   final HomeAchievement? achievement;
+  final List<Activity> activities;
 
   bool get isEmpty =>
-      routine == null && categories.isEmpty && achievement == null;
+      routine == null &&
+      categories.isEmpty &&
+      achievement == null &&
+      activities.isEmpty;
 }

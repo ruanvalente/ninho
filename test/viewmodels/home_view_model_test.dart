@@ -32,7 +32,6 @@ void main() {
 
   test('Carrega resumo e saudação com o nome do perfil', () async {
     final viewModel = _makeViewModel(
-      now: () => DateTime(2026, 11, 25, 9),
       childProfile: _profile('Luna'),
     );
     addTearDown(viewModel.dispose);
@@ -41,27 +40,9 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, same(_summary));
-    expect(viewModel.headline, 'Bom dia, Luna 👋');
+    expect(viewModel.headline, 'Olá, Luna!');
     expect(viewModel.achievementMessage, contains('dedicação, Luna!'));
     expect(viewModel.errorMessage, isNull);
-  });
-
-  test('Saudação acompanha o período do dia', () async {
-    for (final entry in <(int, String)>[
-      (8, 'Bom dia'),
-      (15, 'Boa tarde'),
-      (20, 'Boa noite'),
-    ]) {
-      final viewModel = _makeViewModel(
-        now: () => DateTime(2026, 11, 25, entry.$1),
-        childProfile: _profile('Luna'),
-      );
-      addTearDown(viewModel.dispose);
-
-      await viewModel.load();
-
-      expect(viewModel.headline, startsWith(entry.$2));
-    }
   });
 
   test('Falha ao ler o perfil não impede mostrar a Home', () async {
@@ -74,7 +55,7 @@ void main() {
 
     expect(viewModel.status, HomeStatus.success);
     expect(viewModel.summary, isNotNull);
-    expect(viewModel.headline, 'Bom dia!');
+    expect(viewModel.headline, 'Olá!');
     expect(
       viewModel.achievementMessage,
       'Parabéns pelo seu tempo e dedicação! Cada passo conta muito no seu próprio ritmo.',
@@ -243,14 +224,12 @@ HomeViewModel _makeViewModel({
   HomeRepository? homeRepository,
   ChildProfileRepository? childProfileRepository,
   ChildProfile? childProfile,
-  DateTime Function()? now,
 }) {
   return HomeViewModel(
     homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository:
         childProfileRepository ??
             _FakeChildProfileRepository(profile: childProfile),
-    now: now ?? () => DateTime(2026, 11, 25, 9),
   );
 }
 

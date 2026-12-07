@@ -8,11 +8,13 @@ class NinhoCard extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.shape,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
   });
 
   final Widget child;
   final VoidCallback? onTap;
+  final RoundedRectangleBorder? shape;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -35,13 +37,12 @@ class _NinhoCardState extends State<NinhoCard> {
       borderRadius: AppRadius.xl,
       child: Card(
         margin: EdgeInsets.zero,
+        shape: widget.shape,
+        clipBehavior: widget.shape == null ? Clip.none : Clip.antiAlias,
         child: InkWell(
           focusNode: _focusNode,
           onTap: widget.onTap,
-          child: Padding(
-            padding: widget.padding,
-            child: widget.child,
-          ),
+          child: Padding(padding: widget.padding, child: widget.child),
         ),
       ),
     );
