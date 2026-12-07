@@ -14,11 +14,13 @@ class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this.homeRepository,
     required this.childProfileRepository,
+    this.accountDisplayName,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final HomeRepository homeRepository;
   final ChildProfileRepository childProfileRepository;
+  final String? accountDisplayName;
   final DateTime Function() _now;
 
   HomeStatus _status = HomeStatus.idle;
@@ -33,7 +35,13 @@ class HomeViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == HomeStatus.loading;
 
-  String get headline => homeGreeting(_now().toLocal(), name: _childName);
+  String get greeting => homeGreeting(_now().toLocal());
+
+  String? get welcome {
+    final name = firstGreetingName(_childName) ??
+        firstGreetingName(accountDisplayName);
+    return name == null ? null : 'Olá, $name!';
+  }
 
   /// Personalizes the sample achievement without storing child data in the
   /// read model. The fallback keeps the message natural for an empty profile.

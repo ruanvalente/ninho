@@ -41,7 +41,8 @@ void main() {
     await _pumpScreen(tester, _makeViewModel(childName: 'Luna'));
     final semantics = tester.ensureSemantics();
 
-    expect(find.text('Bom dia, Luna!'), findsOneWidget);
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     expect(find.text('Minha rotina de hoje'), findsOneWidget);
     expect(find.text('3 de 5 etapas concluídas'), findsOneWidget);
     expect(find.text('Continue de onde parou'), findsNothing);
@@ -105,7 +106,8 @@ void main() {
       tester,
       _makeViewModel(childName: 'Luna Costa', clock: () => now),
     );
-    expect(find.text('Bom dia, Luna!'), findsOneWidget);
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
@@ -113,8 +115,9 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(find.text('Boa tarde, Luna!'), findsOneWidget);
-    expect(find.text('Bom dia, Luna!'), findsNothing);
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Boa tarde!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsNothing);
   });
 
   testWidgets('Botões e cards levam às telas seguintes', (tester) async {
@@ -468,18 +471,26 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          initialRoute: '/home',
-          routes: _routes(_makeViewModel(childName: 'Valentina Maria')),
+      MaterialApp(
+        theme: AppTheme.light(),
+        initialRoute: '/home',
+        routes: _routes(_makeViewModel(childName: 'Valentina Maria')),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.4),
+          ),
+          child: child!,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Bom dia, Valentina!'), findsOneWidget);
+    final welcome = find.text('Olá, Valentina!');
+    final greeting = find.text('Bom dia!');
+    expect(welcome, findsOneWidget);
+    expect(greeting, findsOneWidget);
+    expect(tester.getTopLeft(greeting).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(welcome).dy));
     for (final label in <String>['Atividades', 'Progresso']) {
       expect(
         find.descendant(

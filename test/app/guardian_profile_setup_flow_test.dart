@@ -298,7 +298,7 @@ void main() {
 
       expect(find.textContaining(', Luna!'), findsOneWidget);
       expect(find.text('Minha rotina de hoje'), findsOneWidget);
-      expect(find.text(homeGreeting(DateTime.now())), findsNothing);
+      expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

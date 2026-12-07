@@ -67,7 +67,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'consent_record': '{"termsVersion":"1.0","privacyVersion":"1.0","acceptedAt":"2026-12-01T00:00:00Z"}',
       });
-      final auth = _Accounts();
+      final auth = _Accounts()..names['google'] = 'Íris Oliveira';
       addTearDown(auth.changes.close);
       final app = _app(auth, tester);
       await tester.pumpWidget(app);
@@ -95,6 +95,9 @@ void main() {
       await tester.pumpWidget(app);
       await _settleStartup(tester);
       expect(find.text('Antes de continuar'), findsNothing);
+      await _completeWithoutChildName(tester);
+      expect(find.text('Olá, Íris!'), findsOneWidget);
+      expect(find.text('Olá, Íris Oliveira!'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -192,6 +195,24 @@ void main() {
     expect(await _data('other').consent.getConsent(), isNull);
     expect(find.text('Antes de continuar'), findsNothing);
     expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
+    await _completeWithoutChildName(tester);
+    expect(find.text('Olá, Ana!'), findsOneWidget);
+
+    auth.setAccount(null);
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(find.text('Olá, Ana!'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'ana@example.com');
+    await tester.enterText(find.byType(TextField).last, 'senhaSegura123');
+    await tester.pumpAndSettle();
+    final login = find.widgetWithText(FilledButton, 'Entrar');
+    await tester.ensureVisible(login);
+    await tester.tap(login);
+    await tester.pump();
+    await _settleStartup(tester);
+    expect(auth.id, 'email');
+    await _completeWithoutChildName(tester);
+    expect(find.text('Olá, Ana!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -220,6 +241,31 @@ void main() {
     await _settleStartup(tester);
     expect(find.textContaining(', Luna!'), findsOneWidget);
     expect(find.textContaining('Bia B'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('alternar contas sem perfil não reaproveita o nome antigo', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final auth = _Accounts()
+      ..id = 'google'
+      ..names['google'] = 'Íris Oliveira'
+      ..names['email'] = 'Ana Costa';
+    addTearDown(auth.changes.close);
+    await _seedHome('google', '');
+    await _seedHome('email', '');
+
+    await tester.pumpWidget(_app(auth, tester));
+    await _settleStartup(tester);
+    expect(find.text('Olá, Íris!'), findsOneWidget);
+    auth.setAccount('email');
+    await tester.idle();
+    await tester.pump();
+    expect(find.text('Olá, Íris!'), findsNothing);
+    await _settleStartup(tester);
+    expect(find.text('Olá, Ana!'), findsOneWidget);
+    expect(find.text('Olá, Íris!'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -318,6 +364,24 @@ Future<void> _seedHome(String id, String name) async {
 Future<void> _settleStartup(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
+}
+
+Future<void> _completeWithoutChildName(WidgetTester tester) async {
+  Future<void> tap(String label) async {
+    final action = find.text(label);
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+  }
+
+  if (find.text('Um espaço para aprender no seu ritmo').evaluate().isNotEmpty) {
+    await tap('Continuar');
+    await tap('Continuar');
+    await tap('Pular introdução');
+  }
+  await tap('Criança/adolescente');
+  await tap('Configurar isso mais tarde');
+  await tap('Configurar isso mais tarde');
 }
 
 class _Accounts extends AuthRepository {

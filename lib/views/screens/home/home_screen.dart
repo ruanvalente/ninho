@@ -151,6 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ThemeData theme,
   ) {
     final textTheme = theme.textTheme;
+    final welcome = viewModel.welcome;
+    final greeting = viewModel.greeting;
 
     return DiscoveryLayout(
       header: Column(
@@ -158,7 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           DiscoveryHeading(
             eyebrow: 'Seu espaço no Ninho',
-            title: viewModel.headline,
+            title: welcome ?? greeting,
+            subtitle: welcome == null ? null : greeting,
           ),
           const SizedBox(height: AppSpacing.md),
           Row(

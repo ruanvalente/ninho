@@ -360,6 +360,7 @@ class NinhoApp extends StatelessWidget {
                   final viewModel = HomeViewModel(
                     homeRepository: _homeRepository,
                     childProfileRepository: childProfileRepository,
+                    accountDisplayName: _accountDisplayName,
                   );
                   return (
                     screen: HomeScreen(viewModel: viewModel),
