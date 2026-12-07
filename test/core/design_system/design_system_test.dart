@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,41 @@ void main() {
     await tester.tap(find.text('Continuar'));
     expect(taps, 1);
   });
+
+  for (final highContrast in [false, true]) {
+    testWidgets('Botão primário tem foco de teclado visível (alto contraste: $highContrast)', (tester) async {
+      final theme = AppTheme.forContrast(enabled: highContrast);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: NinhoButton(
+              label: 'Continuar',
+              focusNode: focus,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+
+      final style = theme.filledButtonTheme.style!;
+      expect(style.side!.resolve({}), BorderSide.none);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+
+      const states = {WidgetState.focused};
+      final side = style.side!.resolve(states)!;
+      final fill = style.backgroundColor!.resolve(states)!;
+      final overlay = style.overlayColor!.resolve(states)!;
+      final focusedSurface = Color.alphaBlend(overlay, fill);
+      final luminance = [side.color.computeLuminance(), focusedSurface.computeLuminance()]..sort();
+      expect(side.width, greaterThanOrEqualTo(2));
+      expect((luminance.last + 0.05) / (luminance.first + 0.05), greaterThanOrEqualTo(3));
+    });
+  }
 
   testWidgets('NinhoButton desabilitado não executa a ação', (tester) async {
     var taps = 0;
@@ -388,7 +424,7 @@ void main() {
     final focusedSide = style.side!.resolve(const {WidgetState.focused});
     expect(focusedSide, isNotNull);
     expect(focusedSide!.width, 2);
-    expect(focusedSide.color, AppColors.primary);
+    expect(focusedSide.color, AppColors.onPrimary);
 
     final pressedOverlay = style.overlayColor!.resolve(const {
       WidgetState.pressed,

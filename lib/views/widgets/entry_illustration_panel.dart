@@ -27,12 +27,21 @@ class EntryIllustrationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const padding = EdgeInsets.fromLTRB(16, 8, 16, 12);
     final symbol = icon;
+    final wordmark = Theme.of(context).textTheme.headlineMedium;
+    final baseWordmarkHeight =
+        (wordmark?.fontSize ?? 28) * (wordmark?.height ?? 1);
+    final illustrationHeight =
+        height -
+        padding.vertical -
+        AppSpacing.xs -
+        (showWordmark ? baseWordmarkHeight : 0);
     return ExcludeSemantics(
       child: Container(
         width: double.infinity,
-        height: height,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        constraints: BoxConstraints(minHeight: height),
+        padding: padding,
         decoration: BoxDecoration(
           color: backgroundOf(context, compact: compact),
           borderRadius: const BorderRadius.vertical(
@@ -40,15 +49,17 @@ class EntryIllustrationPanel extends StatelessWidget {
           ),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (showWordmark)
               Text(
                 'ninho',
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(color: Colors.white),
+                style: wordmark?.copyWith(color: Colors.white),
               ),
             const SizedBox(height: AppSpacing.xs),
-            Expanded(
+            SizedBox(
+              height: illustrationHeight.clamp(0.0, height),
+              width: double.infinity,
               child: symbol == null
                   ? Image.asset(_art, fit: BoxFit.contain)
                   : Icon(symbol, color: Colors.white, size: 76),

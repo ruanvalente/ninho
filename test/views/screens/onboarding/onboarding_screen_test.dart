@@ -154,6 +154,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Marca e navegação cabem em paisagem com fonte ampliada', (tester) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await _pumpOnboarding(
+      tester,
+      FakeOnboardingRepository(),
+      textScale: 3.2,
+    );
+
+    final panel = find.byType(EntryIllustrationPanel);
+    final wordmark = find.text('ninho');
+    final art = find.descendant(of: panel, matching: find.byType(Image));
+    expect(tester.getRect(wordmark).bottom, lessThan(tester.getRect(art).top));
+    expect(tester.getSize(art).height, greaterThan(0));
+    expect(tester.takeException(), isNull);
+
+    final next = find.widgetWithText(FilledButton, 'Continuar');
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Organize seu dia de forma visual'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Redução de movimento não gera exceção nas transições',
       (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -171,11 +198,18 @@ void main() {
 
 Future<void> _pumpOnboarding(
   WidgetTester tester,
-  FakeOnboardingRepository repository,
-) async {
+  FakeOnboardingRepository repository, {
+  double textScale = 1,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: child!,
+      ),
       home: OnboardingScreen(
         viewModel: OnboardingViewModel(repository: repository),
       ),

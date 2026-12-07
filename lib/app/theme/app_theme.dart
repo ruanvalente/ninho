@@ -119,7 +119,7 @@ abstract final class AppTheme {
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
             ).copyWith(
-              side: _focusOutline(focusColor: AppColors.primary),
+              side: _focusOutline(focusColor: AppColors.onPrimary),
               overlayColor: _buttonOverlay(
                 AppColors.onPrimary,
                 focusAlpha: 0.06,

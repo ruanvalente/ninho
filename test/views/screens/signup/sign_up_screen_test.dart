@@ -71,7 +71,7 @@ void main() {
     expect(checkboxSide?.width, 2);
 
     final buttonSide = theme.filledButtonTheme.style?.side?.resolve(states);
-    expect(buttonSide?.color, AppColors.primary);
+    expect(buttonSide?.color, AppColors.onPrimary);
 
     final textButtonSide = theme.textButtonTheme.style?.side?.resolve(states);
     expect(textButtonSide?.color, AppColors.primary);
