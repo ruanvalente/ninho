@@ -196,8 +196,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Preferências sensoriais'), findsOneWidget);
     expect(find.text('Configurar isso mais tarde'), findsNothing);
-    await tester.ensureVisible(find.text('Alto Contraste'));
-    await tester.tap(find.text('Alto Contraste'));
+    await tester.ensureVisible(find.text('Alto contraste'));
+    await tester.tap(find.text('Alto contraste'));
     await tester.pumpAndSettle();
     expect(preferences.saved?.contrastMode, ContrastMode.high);
     expect(
