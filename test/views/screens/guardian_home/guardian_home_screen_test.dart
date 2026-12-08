@@ -72,20 +72,19 @@ void main() {
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('Segunda-feira'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
-    expect(find.text('atividades no ritmo da criança'), findsOneWidget);
+    expect(find.text('Atividades realizadas'), findsOneWidget);
     expect(find.text('32 min'), findsOneWidget);
-    expect(find.text('tempo leve e guiado'), findsOneWidget);
-    expect(find.text('80%'), findsOneWidget);
-    expect(find.text('4 de 5 etapas concluídas, rotina concluída'), findsOneWidget);
+    expect(find.text('Tempo em atividades'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, .8);
+    expect(find.text('4 de 5 etapas'), findsOneWidget);
     expect(find.text('Atividades recentes'), findsOneWidget);
     expect(find.text('Momentos vivenciados hoje'), findsNothing);
     for (final label in <String>[
-      'Memória',
-      '6 de 6 passos · 8 min',
+      'Memória · 6 de 6 passos · 8 min',
       'Jogo da Memória: Bichinhos',
-      'Emoções',
+      'Emoções · 4 de 4 passos · 5 min',
       'Como Estou Me Sentindo?',
-      'Atenção',
+      'Atenção · 2 de 5 passos · 3 min',
       'Labirinto da Calma',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -148,14 +147,15 @@ void main() {
   testWidgets('Ver perfil leva ao resumo da criança', (tester) async {
     await _pumpScreen(tester, _makeViewModel());
 
-    final action = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics &&
-          widget.properties.label == 'Ver perfil da criança' &&
-          widget.properties.onTap != null,
-    );
+    final semantics = tester.ensureSemantics();
+    final action = find.semantics.byLabel(RegExp('Ver perfil da criança'));
     expect(action, findsOneWidget);
-    await _tapText(tester, 'Ver perfil da criança');
+    final node = action.evaluate().single;
+    expect(node.label, 'Ver perfil da criança. Perfil ativo: Lucas (7 anos)');
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    await _tapText(tester, 'Ver perfil');
+    semantics.dispose();
 
     expect(find.text('Destino: Perfil da criança'), findsOneWidget);
   });
@@ -190,7 +190,7 @@ void main() {
       find.text('Configure o perfil da criança para começar.'),
       findsOneWidget,
     );
-    expect(find.text('Ver perfil da criança'), findsNothing);
+    expect(find.text('Ver perfil'), findsNothing);
     expect(find.text('Resumo de hoje'), findsOneWidget);
 
     await _tapText(tester, 'Configurar perfil');
@@ -198,7 +198,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Sem sessões e sem rotina, o resumo mostra empty com CTA',
+  testWidgets('Sem sessões e sem rotina, a Home oferece acesso ao catálogo',
       (tester) async {
     await _pumpScreen(
       tester,
@@ -221,10 +221,9 @@ void main() {
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('Ainda não há atividades hoje.'), findsOneWidget);
     expect(find.text('Atividades recentes'), findsOneWidget);
-    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada'), findsOneWidget);
 
-    await tester.tap(find.text('Explorar atividades').first);
-    await tester.pumpAndSettle();
+    await _tapText(tester, 'Explorar atividades');
     expect(find.text('Destino: Atividades'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -257,8 +256,8 @@ void main() {
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
     expect(find.text('0 s'), findsOneWidget);
-    expect(find.text('0 de 3 etapas concluídas, rotina concluída'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('0 de 3 etapas'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0);
     expect(find.text('Ainda não há atividades hoje.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -303,7 +302,7 @@ void main() {
 
     expect(find.text('Resumo de hoje'), findsOneWidget);
     expect(
-      find.text('1 de 3 etapas concluídas, rotina concluída'),
+      find.text('1 de 3 etapas'),
       findsOneWidget,
     );
     expect(find.text('Ainda não há atividades hoje.'), findsNothing);
@@ -325,17 +324,16 @@ void main() {
     );
     await _pumpScreen(tester, _makeViewModel(repository: repository));
 
-    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada'), findsOneWidget);
 
-    await tester.tap(find.text('Explorar atividades').first);
-    await tester.pumpAndSettle();
+    await _tapText(tester, 'Explorar atividades');
     expect(find.text('Destino: Atividades'), findsOneWidget);
 
     repository.summary = _fullSummary;
     await _tapText(tester, 'Voltar');
 
     expect(find.text('Jogo da Memória: Bichinhos'), findsOneWidget);
-    expect(find.text('Nenhuma atividade registrada ainda.'), findsNothing);
+    expect(find.text('Nenhuma atividade registrada'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -353,7 +351,7 @@ void main() {
     );
     await _pumpScreen(tester, _makeViewModel(repository: repository));
 
-    expect(find.text('Nenhuma atividade registrada ainda.'), findsOneWidget);
+    expect(find.text('Nenhuma atividade registrada'), findsOneWidget);
 
     await _tapNav(tester, 'Rotina');
     expect(find.text('Destino: Rotina'), findsOneWidget);
@@ -362,7 +360,7 @@ void main() {
     await _tapNav(tester, 'Início');
 
     expect(find.text('Jogo da Memória: Bichinhos'), findsOneWidget);
-    expect(find.text('Nenhuma atividade registrada ainda.'), findsNothing);
+    expect(find.text('Nenhuma atividade registrada'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -606,6 +604,34 @@ void main() {
       },
     );
   }
+
+  testWidgets('Home de 320 dp mantém os blocos acessíveis com texto a 200%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.highContrast(),
+        initialRoute: '/home-responsavel',
+        routes: _routes(_makeViewModel()),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            highContrast: true,
+            textScaler: const TextScaler.linear(2),
+          ),
+          child: child!,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lucas (7 anos)'), findsOneWidget);
+    await _tapSemantics(tester, 'Preferências');
+    expect(find.text('Destino: Preferências sensoriais'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Carregamento estático respeita redução de movimento',
       (tester) async {
