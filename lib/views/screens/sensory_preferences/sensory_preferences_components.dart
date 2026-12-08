@@ -229,6 +229,9 @@ class _PreferenceChoice extends StatelessWidget {
                 showCheckmark: true,
                 checkmarkColor: scheme.primary,
                 selectedColor: scheme.surfaceContainer,
+                labelStyle: selected && onTap != null
+                    ? TextStyle(color: scheme.onSurface)
+                    : null,
                 backgroundColor: scheme.surfaceContainerLow,
                 shape: const StadiumBorder(),
                 materialTapTargetSize: MaterialTapTargetSize.padded,

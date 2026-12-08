@@ -131,6 +131,71 @@ void main() {
     },
   );
 
+  for (final systemContrast in [false, true]) {
+    final origin = systemContrast ? 'do sistema' : 'do app';
+    testWidgets('Opção selecionada tem texto legível no alto contraste $origin', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.25;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      if (systemContrast) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(highContrast: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+
+      final repository = _FakeSensoryPreferencesRepository();
+      final viewModel = SensoryPreferencesViewModel(repository: repository);
+      addTearDown(viewModel.dispose);
+      await viewModel.load();
+      await tester.pumpWidget(_buildApp(viewModel));
+      await tester.pump();
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed('/preferencias-sensoriais');
+      await tester.pumpAndSettle();
+
+      if (!systemContrast) {
+        final highContrast = find.text('Alto contraste');
+        await tester.ensureVisible(highContrast);
+        await tester.pumpAndSettle();
+        await tester.tap(highContrast);
+        await tester.pumpAndSettle();
+        expect(repository.preferences?.contrastMode, ContrastMode.high);
+      }
+
+      final label = find.text('Ativados');
+      await tester.ensureVisible(label);
+      await tester.pumpAndSettle();
+      final chip = find.ancestor(of: label, matching: find.byType(ChoiceChip));
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+      expect(MediaQuery.highContrastOf(tester.element(label)), isTrue);
+
+      final paragraph = tester.widget<RichText>(
+        find.descendant(of: label, matching: find.byType(RichText)),
+      );
+      final ink = tester.widget<Ink>(
+        find.descendant(of: chip, matching: find.byType(Ink)),
+      );
+      final foreground = paragraph.text.style!.color!;
+      final background = (ink.decoration! as ShapeDecoration).color!;
+      final luminance = [
+        foreground.computeLuminance(),
+        background.computeLuminance(),
+      ]..sort();
+      final ratio = (luminance.last + 0.05) / (luminance.first + 0.05);
+
+      expect(ratio, greaterThanOrEqualTo(4.5));
+    });
+  }
+
   testWidgets('movimento desativado no sistema chega à execução do jogo', (
     tester,
   ) async {
