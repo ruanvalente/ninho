@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,15 +8,16 @@ import 'package:ninho/viewmodels/profile_selection_view_model.dart';
 import 'package:ninho/views/screens/profile_selection/profile_selection_screen.dart';
 
 const String _title = 'Como você vai usar o Ninho?';
-const String _childLabel =
-    'Criança/adolescente. Jogar e ver minha rotina.';
+const String _childLabel = 'Criança/adolescente. Jogar e ver minha rotina.';
 const String _guardianLabel =
     'Responsável. Configurar e acompanhar as atividades da criança.';
 const String _professionalLabel =
     'Profissional. Ferramentas para profissionais. Em breve.';
 
 void main() {
-  testWidgets('Apresenta as três opções com semântica adequada', (tester) async {
+  testWidgets('Apresenta as três opções com semântica adequada', (
+    tester,
+  ) async {
     await _pumpScreen(tester);
 
     expect(find.text(_title), findsOneWidget);
@@ -97,20 +99,43 @@ void main() {
     await _pumpScreen(tester, size: const Size(1080, 1920));
 
     final contentRect = tester.getRect(
-      find.ancestor(
-        of: find.text(_title),
-        matching: find.byType(Column),
-      ),
+      find.byKey(const ValueKey('profile-selection-content')),
     );
     final safeAreaRect = tester.getRect(
-      find.ancestor(
-        of: find.text(_title),
-        matching: find.byType(SafeArea),
-      ),
+      find.ancestor(of: find.text(_title), matching: find.byType(SafeArea)),
     );
 
     expect(contentRect.center.dx, closeTo(safeAreaRect.center.dx, 1));
     expect(contentRect.center.dy, closeTo(safeAreaRect.center.dy, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Empilha as opções com texto a 200% em tela de 320 dp', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpScreen(tester, size: const Size(320, 640));
+
+    final role = find.bySemanticsLabel(_childLabel);
+    await tester.ensureVisible(role);
+    await tester.pumpAndSettle();
+    final title = find.text('Criança/\u200badolescente');
+    final icon = find.descendant(
+      of: role,
+      matching: find.byIcon(Icons.auto_stories_outlined),
+    );
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThan(tester.getBottomLeft(icon).dy),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+      isFalse,
+    );
+    await tester.tap(role);
+    await tester.pumpAndSettle();
+    expect(find.text('Perfil da criança'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -140,9 +165,7 @@ Future<void> _pumpScreen(
     MaterialApp(
       theme: AppTheme.light(),
       navigatorObservers: navigatorObservers ?? const <NavigatorObserver>[],
-      home: ProfileSelectionScreen(
-        viewModel: ProfileSelectionViewModel(),
-      ),
+      home: ProfileSelectionScreen(viewModel: ProfileSelectionViewModel()),
       routes: {
         '/child-profile-setup': (_) =>
             const Scaffold(body: Text('Perfil da criança')),

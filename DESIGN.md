@@ -137,6 +137,8 @@ The guardian Home groups the active child profile, participation today, recent a
 
 ### Profile and child-profile editor
 
+Profile selection presents the two available roles with equal visual weight and opens the existing setup directly when chosen. The professional option remains disabled with an explicit “Em breve” label. The setup begins with identity and groups avatar, approximate age and favorites in readable panels; choices show text, a check and a visible selected outline. Narrow layouts with enlarged text stack role details and keep finish and defer actions inside the scroll area. Preserve account boundaries, the saved profile and the existing destinations for each entry point.
+
 Profile settings group family and accessibility, privacy documents, informational items and account actions in borderless panels in the standard theme. High contrast keeps visible panel outlines. “Em breve” is text, not an action; account deletion stays visually distinct and keeps the existing confirmations. Child-profile consultation pairs the avatar and identity with a separate favorites panel. Editing shows identity first, then avatar and favorites with explicit selection marks. Keep the save action reachable above the navigation bar; move it into the scroll flow in short viewports or when enlarged text reduces space. Preserve the existing setup, routes, local storage and navigation on both platforms.
 
 ### Sensory preferences

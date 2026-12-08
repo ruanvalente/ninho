@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/child_profile_setup_origin.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/usage_profile.dart';
+import '../child_profile_setup/profile_journey_intro.dart';
 import '../../../viewmodels/profile_selection_view_model.dart';
 
 const double _contentMaxWidth = 480;
@@ -96,46 +96,47 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final availableHeight = constraints.maxHeight > 2 * AppSpacing.lg
-                ? constraints.maxHeight - 2 * AppSpacing.lg
-                : 0.0;
+            final minHeight = (constraints.maxHeight - 2 * AppSpacing.md).clamp(
+              0.0,
+              double.infinity,
+            );
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: AppSpacing.md,
+              ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: availableHeight),
-                child: Center(
+                constraints: BoxConstraints(minHeight: minHeight),
+                child: Align(
+                  alignment: constraints.maxHeight >= 1050
+                      ? Alignment.center
+                      : Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: _contentMaxWidth,
                     ),
                     child: Column(
+                      key: const ValueKey('profile-selection-content'),
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            _title,
-                            style: textTheme.headlineSmall,
-                            textAlign: TextAlign.center,
-                          ),
+                        const ProfileJourneyIntro(
+                          icon: Icons.groups_2_outlined,
+                          title: _title,
+                          description: 'Escolha a opção que combina com você.',
                         ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Escolha a opção que combina com você.',
-                          style: textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
                         for (final option in _options)
-                          _buildOption(option, textTheme),
+                          _ProfileOptionCard(
+                            option: option,
+                            onTap: option.profile.isAvailableInMvp
+                                ? () => widget.viewModel.select(option.profile)
+                                : null,
+                          ),
                       ],
                     ),
                   ),
@@ -147,60 +148,113 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
       ),
     );
   }
+}
 
-  Widget _buildOption(_ProfileOption option, TextTheme textTheme) {
-    final available = option.profile.isAvailableInMvp;
-    final VoidCallback? onTap = available
-        ? () => widget.viewModel.select(option.profile)
-        : null;
+class _ProfileOptionCard extends StatelessWidget {
+  const _ProfileOptionCard({required this.option, required this.onTap});
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Semantics(
-        button: available,
-        enabled: available,
-        label: option.semanticLabel(available),
-        onTap: onTap,
-        child: ExcludeSemantics(
+  final _ProfileOption option;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final available = onTap != null;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final tile = ProfileJourneyIcon(
+      icon: option.icon,
+      color: available ? colors.primary : colors.onSurfaceVariant,
+    );
+    final arrow = ExcludeSemantics(
+      child: Icon(Icons.arrow_forward_rounded, color: colors.primary, size: 20),
+    );
+
+    return Semantics(
+      button: available,
+      enabled: available,
+      label: option.semanticLabel(available),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: CardTheme(
+          data: CardTheme.of(context).copyWith(
+            color: available
+                ? colors.surfaceContainerLowest
+                : colors.surfaceContainerLow,
+          ),
           child: NinhoCard(
+            key: ValueKey(option.profile),
             onTap: onTap,
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    option.icon,
-                    size: 32,
-                    color: available
-                        ? AppColors.primaryContainer
-                        : AppColors.outline,
+            shape: highContrast
+                ? null
+                : const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadius.lg),
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(option.title, style: textTheme.labelLarge),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(option.description, style: textTheme.bodySmall),
-                      if (!available) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Em breve',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 90),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stacked =
+                      constraints.maxWidth < 235 ||
+                      MediaQuery.textScalerOf(context).scale(16) > 20;
+                  final copy = _ProfileOptionCopy(option, stacked: stacked);
+                  if (stacked) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.xs,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [tile, if (available) arrow],
                         ),
+                        copy,
                       ],
+                    );
+                  }
+                  return Row(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      tile,
+                      Expanded(child: copy),
+                      if (available) arrow,
                     ],
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProfileOptionCopy extends StatelessWidget {
+  const _ProfileOptionCopy(this.option, {required this.stacked});
+
+  final _ProfileOption option;
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final title = stacked
+        ? option.title.replaceFirst('/', '/\u200b')
+        : option.title;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(title, style: text.labelLarge),
+        Text(option.description, style: text.bodySmall),
+        if (!option.profile.isAvailableInMvp)
+          Text('Em breve', style: text.labelMedium),
+      ],
     );
   }
 }
