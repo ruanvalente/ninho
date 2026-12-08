@@ -251,3 +251,7 @@ All components are optimized for accessibility, predictable motor interactions, 
 
 - Continuous progress bars use a generous height of `12px` to `16px` with pill-shaped caps.
 - Background track is `#E2E8F0`, while active progress fills with `#285CDA`. Progress bars animate smoothly without sudden jumps or pulsing strobes.
+
+### Account consent and legal documents
+
+The v2 consent page separates document links, the unchecked consent control and the primary action from signing out. The terms and privacy documents use a quiet editorial panel with a scrollable body, clear breaks between sections, the existing version and date, and the existing draft notice. Standard panels have no outline; the high-contrast theme retains outlines. Text scales without hiding the checkbox, links or actions. The existing account guard, consent rules, legal text and document versions remain unchanged.
