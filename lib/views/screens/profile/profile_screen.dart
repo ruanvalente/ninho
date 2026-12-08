@@ -4,12 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/child_profile_setup_origin.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../core/design_system/ninho_button.dart';
 import '../../../core/design_system/ninho_card.dart';
 import '../../../core/design_system/ninho_focus_ring.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../viewmodels/profile_view_model.dart';
+import 'profile_components.dart';
 
 const double _contentMaxWidth = 560;
 
@@ -113,155 +113,241 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        title: const Text('Perfil'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-              child: NinhoCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.child_care_outlined),
-                      title: const Text('Perfil da criança'),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: profilePagePadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.md,
+              children: [
+                const ProfileBanner(
+                  icon: Icons.tune_rounded,
+                  title: 'Perfil e configurações',
+                  details: Text(
+                    'Ajuste a experiência da sua família no Ninho.',
+                  ),
+                ),
+                _SettingsGroup(
+                  title: 'Família e acessibilidade',
+                  rows: [
+                    _SettingsItem(
+                      label: 'Perfil da criança',
+                      icon: Icons.child_care_outlined,
                       onTap: () =>
                           Navigator.of(context).pushNamed('/perfil-crianca'),
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.accessibility_new_outlined),
-                      title: const Text('Preferências/Acessibilidade'),
+                    _SettingsItem(
+                      label: 'Preferências/Acessibilidade',
+                      icon: Icons.accessibility_new_outlined,
                       onTap: () => Navigator.of(context).pushNamed(
                         '/preferencias-sensoriais',
                         arguments: ChildProfileSetupOrigin.profile,
                       ),
                     ),
-                    const _UpcomingSetting(
+                    const _SettingsItem(
                       label: 'Notificações',
                       icon: Icons.notifications_none,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'PRIVACIDADE E DADOS',
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    NinhoButton(
+                  ],
+                ),
+                _SettingsGroup(
+                  title: 'Privacidade e dados',
+                  rows: [
+                    _SettingsItem(
                       label: 'Termos de uso',
                       icon: Icons.description_outlined,
-                      variant: NinhoButtonVariant.secondary,
-                      onPressed: () => Navigator.of(
+                      onTap: () => Navigator.of(
                         context,
                         rootNavigator: true,
                       ).pushNamed('/termos-de-uso'),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    NinhoButton(
+                    _SettingsItem(
                       label: 'Política de privacidade',
                       icon: Icons.privacy_tip_outlined,
-                      variant: NinhoButtonVariant.secondary,
-                      onPressed: () => Navigator.of(
+                      onTap: () => Navigator.of(
                         context,
                         rootNavigator: true,
                       ).pushNamed('/politica-de-privacidade'),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    NinhoFocusRing(
-                      focusNode: _deleteChildDataFocusNode,
-                      borderRadius: AppRadius.md,
-                      child: NinhoButton(
-                        label: 'Excluir dados da criança',
-                        icon: Icons.delete_outline,
-                        variant: NinhoButtonVariant.secondary,
-                        focusNode: _deleteChildDataFocusNode,
-                        onPressed: _openDeleteChildDataConfirmation,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    NinhoFocusRing(
-                      focusNode: _deleteAccountFocusNode,
-                      borderRadius: AppRadius.md,
-                      child: NinhoButton(
-                        label: 'Excluir conta',
-                        icon: Icons.person_remove_outlined,
-                        variant: NinhoButtonVariant.secondary,
-                        focusNode: _deleteAccountFocusNode,
-                        onPressed: _openDeleteAccountConfirmation,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const _UpcomingSetting(
+                    const _SettingsItem(
                       label: 'Segurança',
                       icon: Icons.lock_outline,
                     ),
-                    const _UpcomingSetting(
-                      label: 'Ajuda',
-                      icon: Icons.help_outline,
-                    ),
-                    const _UpcomingSetting(
-                      label: 'Sobre',
-                      icon: Icons.info_outline,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Semantics(
-                      header: true,
-                      child: Text('CONTA', style: theme.textTheme.labelMedium),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    NinhoFocusRing(
+                  ],
+                ),
+                const _SettingsGroup(
+                  title: 'Sobre o Ninho',
+                  rows: [
+                    _SettingsItem(label: 'Ajuda', icon: Icons.help_outline),
+                    _SettingsItem(label: 'Sobre', icon: Icons.info_outline),
+                  ],
+                ),
+                _SettingsGroup(
+                  title: 'Conta',
+                  rows: [
+                    _SettingsItem(
+                      label: 'Sair',
+                      icon: Icons.logout_outlined,
                       focusNode: _logoutFocusNode,
-                      borderRadius: AppRadius.md,
-                      child: NinhoButton(
-                        label: 'Sair',
-                        icon: Icons.logout_outlined,
-                        variant: NinhoButtonVariant.secondary,
-                        focusNode: _logoutFocusNode,
-                        onPressed: _openLogoutConfirmation,
-                      ),
+                      onTap: _openLogoutConfirmation,
+                    ),
+                    _SettingsItem(
+                      label: 'Excluir dados da criança',
+                      icon: Icons.delete_outline,
+                      destructive: true,
+                      focusNode: _deleteChildDataFocusNode,
+                      onTap: _openDeleteChildDataConfirmation,
+                    ),
+                    _SettingsItem(
+                      label: 'Excluir conta',
+                      icon: Icons.person_remove_outlined,
+                      destructive: true,
+                      focusNode: _deleteAccountFocusNode,
+                      onTap: _openDeleteAccountConfirmation,
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _UpcomingSetting extends StatelessWidget {
-  const _UpcomingSetting({required this.label, required this.icon});
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title, required this.rows});
+
+  final String title;
+  final List<_SettingsItem> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.sm,
+    children: [
+      ProfileHeading(title),
+      ProfilePanel(child: Column(children: rows)),
+    ],
+  );
+}
+
+class _SettingsItem extends StatelessWidget {
+  const _SettingsItem({
+    required this.label,
+    required this.icon,
+    this.focusNode,
+    this.onTap,
+    this.destructive = false,
+  });
 
   final String label;
   final IconData icon;
+  final FocusNode? focusNode;
+  final VoidCallback? onTap;
+  final bool destructive;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    enabled: false,
-    label: '$label, Em breve',
-    excludeSemantics: true,
-    child: ListTile(
-      enabled: false,
-      leading: Icon(icon),
-      title: Text(label),
-      subtitle: const Text('Em breve'),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final soon = onTap == null;
+    final row = Row(
+      spacing: AppSpacing.sm,
+      children: [
+        ExcludeSemantics(
+          child: CircleAvatar(
+            radius: 17,
+            backgroundColor: destructive
+                ? colors.errorContainer
+                : colors.surfaceContainerLow,
+            foregroundColor: destructive
+                ? colors.onErrorContainer
+                : colors.primary,
+            child: Icon(icon, size: 19),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: destructive ? colors.error : colors.onSurface,
+            ),
+          ),
+        ),
+        if (!soon)
+          const ExcludeSemantics(
+            child: Icon(Icons.chevron_right_rounded, size: 22),
+          ),
+      ],
+    );
+
+    if (soon) {
+      return Semantics(
+        enabled: false,
+        excludeSemantics: true,
+        label: '$label, Em breve',
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.minimumTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final badge = DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text('Em breve', style: theme.textTheme.bodySmall),
+                  ),
+                );
+                final compact =
+                    constraints.maxWidth < 250 ||
+                    MediaQuery.textScalerOf(context).scale(12) > 17;
+                return compact
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [row, badge],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: row),
+                          badge,
+                        ],
+                      );
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final button = TextButton(
+      focusNode: focusNode,
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        minimumSize: const Size(0, AppSizes.minimumTouchTarget),
+        alignment: Alignment.centerLeft,
+      ),
+      child: row,
+    );
+    return focusNode == null
+        ? button
+        : NinhoFocusRing(focusNode: focusNode!, child: button);
+  }
 }
 
 class _LogoutConfirmationDialog extends StatefulWidget {

@@ -13,15 +13,30 @@ import 'package:ninho/viewmodels/profile_view_model.dart';
 import 'package:ninho/views/screens/profile/profile_screen.dart';
 
 void main() {
-  testWidgets('Perfil mostra seção CONTA com ação Sair visível', (tester) async {
+  testWidgets('Perfil mostra seção Conta com ação Sair visível', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
-    expect(find.text('Perfil'), findsOneWidget);
-    expect(find.text('CONTA'), findsOneWidget);
+    expect(find.text('Perfil e configurações'), findsOneWidget);
+    expect(find.text('Conta'), findsOneWidget);
     expect(find.text('Sair'), findsOneWidget);
     expect(find.text('Sair da conta'), findsNothing);
     expect(find.text('Sair da atividade'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Opções Em breve são anunciadas sem ação de toque', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
+
+      final item = find.bySemanticsLabel('Notificações, Em breve');
+      expect(item, findsOneWidget);
+      final data = tester.getSemantics(item).getSemanticsData();
+      expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
+      expect(data.hasAction(ui.SemanticsAction.tap), isFalse);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('Sair abre confirmação acessível e não sai da conta direto',
@@ -301,11 +316,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Perfil mostra seção PRIVACIDADE E DADOS com as ações',
+  testWidgets('Perfil mostra seção Privacidade e dados com as ações',
       (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
-    expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
+    expect(find.text('Privacidade e dados'), findsOneWidget);
     expect(find.text('Termos de uso'), findsOneWidget);
     expect(find.text('Política de privacidade'), findsOneWidget);
     expect(find.text('Excluir dados da criança'), findsOneWidget);

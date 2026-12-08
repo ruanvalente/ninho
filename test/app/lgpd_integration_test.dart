@@ -144,7 +144,7 @@ void main() {
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
 
-      expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
+      expect(find.text('Privacidade e dados'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Política de privacidade'));
       await tester.tap(find.text('Política de privacidade'));
@@ -153,7 +153,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
+      expect(find.text('Privacidade e dados'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Excluir dados da criança'));
       await tester.tap(find.text('Excluir dados da criança'));

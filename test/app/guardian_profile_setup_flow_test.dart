@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,17 +42,24 @@ void main() {
 
     expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Luna');
     expect(find.text('Configurar isso mais tarde'), findsNothing);
+    final avatar = find.bySemanticsLabel('Passarinho');
+    expect(tester.getSemantics(avatar).flagsCollection.isSelected, ui.Tristate.isTrue);
+    final saveBeforeScroll = tester.getTopLeft(find.text('Salvar perfil'));
+    await tester.drag(find.byType(SingleChildScrollView).hitTestable().first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Salvar perfil')), saveBeforeScroll);
     await tester.enterText(find.byType(TextField), 'Sol');
     await tester.pumpAndSettle();
-    await _tapProfileText(tester, 'Estrela');
+    await tester.ensureVisible(find.byTooltip('Estrela'));
+    await tester.tap(find.byTooltip('Estrela'));
+    await tester.pumpAndSettle();
     await _tapProfileText(tester, '10 a 12 anos');
     await _tapProfileText(tester, 'Encontre os pares');
     await _tapProfileText(tester, 'Encontre o objeto');
     await _tapProfileText(tester, 'Salvar perfil');
 
     expect(find.text('Sol'), findsOneWidget);
-    expect(find.text('Avatar: Estrela'), findsOneWidget);
-    expect(find.text('10 a 12 anos'), findsOneWidget);
+    expect(find.text('10 a 12 anos · Estrela'), findsOneWidget);
     expect(find.text('Encontre o objeto'), findsOneWidget);
     expect(find.text('Encontre os pares'), findsNothing);
     expect(find.text('Preferências sensoriais'), findsNothing);
@@ -66,6 +74,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sol'), findsOneWidget);
     expect((await profiles.getProfile())?.name, 'Sol');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Editor em tela estreita e texto a 200% mantém ação alcançável',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final profiles = _FakeChildProfileRepository();
+    final created = DateTime.utc(2026);
+    await profiles.saveProfile(ChildProfile(
+      id: 'perfil-existente',
+      name: 'Luna',
+      createdAt: created,
+      updatedAt: created,
+      avatar: ChildAvatar.bird,
+    ));
+    await _pumpApp(tester, profiles, size: const Size(320, 640));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/home-responsavel');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
+    await tester.pumpAndSettle();
+    await _tapProfileText(tester, 'Perfil da criança');
+    await _tapProfileText(tester, 'Editar perfil');
+
+    await tester.enterText(find.byType(TextField), 'Sol');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect((await profiles.getProfile())?.name, 'Sol');
+
+    await _tapProfileText(tester, 'Editar perfil');
+    await tester.enterText(find.byType(TextField), 'Luna');
+    await tester.pumpAndSettle();
+    final save = find.text('Salvar perfil');
+    await tester.scrollUntilVisible(
+      save,
+      280,
+      scrollable: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Editar perfil'), findsOneWidget);
+    expect(find.text('Luna'), findsOneWidget);
+    expect((await profiles.getProfile())?.name, 'Luna');
     expect(tester.takeException(), isNull);
   });
 
@@ -134,8 +190,8 @@ void main() {
     await tester.tap(find.descendant(of: tabs, matching: find.text('Perfil')));
     await tester.pumpAndSettle();
     expect(find.text('Em breve'), findsNWidgets(4));
-    final help = tester.widget<ListTile>(find.widgetWithText(ListTile, 'Ajuda'));
-    expect(help.enabled, isFalse);
+    await _tapProfileText(tester, 'Ajuda');
+    expect(find.text('Perfil e configurações'), findsOneWidget);
     await tester.tap(find.text('Preferências/Acessibilidade'));
     await tester.pumpAndSettle();
     expect(find.text('Preferências sensoriais'), findsOneWidget);
@@ -353,6 +409,7 @@ Future<void> _pumpApp(
   WidgetTester tester,
   _FakeChildProfileRepository profiles, {
   _FakeSensoryPreferencesRepository? preferences,
+  Size size = const Size(800, 1600),
 }) async {
   final preferencesViewModel = SensoryPreferencesViewModel(
     repository: preferences ?? _FakeSensoryPreferencesRepository(),
@@ -360,7 +417,7 @@ Future<void> _pumpApp(
   addTearDown(preferencesViewModel.dispose);
   await preferencesViewModel.load();
 
-  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 

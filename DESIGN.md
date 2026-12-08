@@ -135,6 +135,10 @@ The first slice applies the shared theme and the approved visual composition for
 
 The guardian Home groups the active child profile, participation today, recent activity and shortcuts in a single reading order. The visual baseline uses a rounded white header, borderless cards and two columns for shortcuts only when space and text scaling allow. The day summary keeps saved routine progress even without activity sessions; the recent-activity empty state offers the existing catalog shortcut. Counts describe participation, not performance. High-contrast mode retains card outlines. The existing Android and iOS navigation bars are not changed.
 
+### Profile and child-profile editor
+
+Profile settings group family and accessibility, privacy documents, informational items and account actions in borderless panels in the standard theme. High contrast keeps visible panel outlines. “Em breve” is text, not an action; account deletion stays visually distinct and keeps the existing confirmations. Child-profile consultation pairs the avatar and identity with a separate favorites panel. Editing shows identity first, then avatar and favorites with explicit selection marks. Keep the save action reachable above the navigation bar; move it into the scroll flow in short viewports or when enlarged text reduces space. Preserve the existing setup, routes, local storage and navigation on both platforms.
+
 ## Brand & Style
 
 The design system is engineered specifically for individuals on the Autism Spectrum (ASD), their caregivers, and multidisciplinary therapy teams. It prioritizes sensory calmness, spatial predictability, psychological safety, and cognitive ease.
