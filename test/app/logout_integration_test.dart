@@ -44,7 +44,7 @@ void main() {
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
 
-      expect(find.text('CONTA'), findsOneWidget);
+      expect(find.text('Conta'), findsOneWidget);
       expect(find.text('Sair'), findsOneWidget);
       expect(find.text('Sair da atividade'), findsNothing);
 
@@ -66,7 +66,7 @@ void main() {
       expect(find.text('Que bom ter você de volta.'), findsOneWidget);
       expect(find.text('Sair da conta?'), findsNothing);
       expect(find.text('Sair'), findsNothing);
-      expect(find.text('CONTA'), findsNothing);
+      expect(find.text('Conta'), findsNothing);
       expect(navigator.canPop(), isFalse);
 
       expect(onboardingRepository.markCompletedCalls, 0);

@@ -9,6 +9,7 @@ import '../../../core/design_system/ninho_text_field.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/child_profile.dart';
 import '../../../viewmodels/child_profile_setup_view_model.dart';
+import 'child_profile_editor.dart';
 
 const double _contentMaxWidth = 480;
 
@@ -90,7 +91,8 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
-    final fromProfile = viewModel.isEditing ||
+    if (viewModel.isEditing) return ChildProfileEditor(viewModel: viewModel);
+    final fromProfile =
         ModalRoute.of(context)?.settings.arguments == ChildProfileSetupOrigin.profile;
     final textTheme = Theme.of(context).textTheme;
 
@@ -98,7 +100,7 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
-        title: Text(viewModel.isEditing ? 'Editar perfil' : 'Perfil da criança'),
+        title: const Text('Perfil da criança'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -112,17 +114,13 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                   Semantics(
                     header: true,
                     child: Text(
-                      viewModel.isEditing
-                          ? 'Confira ou atualize o perfil da criança'
-                          : 'Vamos conhecer quem vai usar o Ninho',
+                      'Vamos conhecer quem vai usar o Ninho',
                       style: textTheme.headlineSmall,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    viewModel.isEditing
-                        ? 'As alterações ficam neste aparelho. Atualize apenas o que precisar.'
-                        : 'Personalizaremos atividades, jogos e rotinas conforme o que a criança mais gosta. Você pode deixar detalhes para depois e não pedimos informações médicas.',
+                    'Personalizaremos atividades, jogos e rotinas conforme o que a criança mais gosta. Você pode deixar detalhes para depois e não pedimos informações médicas.',
                     style: textTheme.bodySmall,
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -172,9 +170,7 @@ class _ChildProfileSetupScreenState extends State<ChildProfileSetupScreen> {
                   _buildSectionTitle('Faixa etária aproximada'),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    viewModel.isEditing
-                        ? 'Opcional. Não é necessário informar a data de nascimento.'
-                        : 'Opcional. Ajuda a adaptar o tamanho das letras e o ritmo das brincadeiras.',
+                    'Opcional. Ajuda a adaptar o tamanho das letras e o ritmo das brincadeiras.',
                     style: textTheme.bodySmall,
                   ),
                   const SizedBox(height: AppSpacing.md),
