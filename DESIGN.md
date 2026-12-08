@@ -139,6 +139,10 @@ The guardian Home groups the active child profile, participation today, recent a
 
 Profile settings group family and accessibility, privacy documents, informational items and account actions in borderless panels in the standard theme. High contrast keeps visible panel outlines. “Em breve” is text, not an action; account deletion stays visually distinct and keeps the existing confirmations. Child-profile consultation pairs the avatar and identity with a separate favorites panel. Editing shows identity first, then avatar and favorites with explicit selection marks. Keep the save action reachable above the navigation bar; move it into the scroll flow in short viewports or when enlarged text reduces space. Preserve the existing setup, routes, local storage and navigation on both platforms.
 
+### Sensory preferences
+
+Group sound, movement, feedback, contrast and text in separate, borderless panels in the standard theme. Use a visible check and an accessible single-choice label for selection. Keep quiet colors and no animated or audio previews. Choices apply immediately and save locally; show the failure and retry next to the affected group without claiming the change was saved. In profile editing, keep the finish action reachable in regular viewports and use the scroll flow when space or text scaling requires it. Preserve the onboarding destinations and the option to defer. System contrast and motion settings remain effective.
+
 ## Brand & Style
 
 The design system is engineered specifically for individuals on the Autism Spectrum (ASD), their caregivers, and multidisciplinary therapy teams. It prioritizes sensory calmness, spatial predictability, psychological safety, and cognitive ease.
