@@ -470,12 +470,98 @@ void main() {
     expect(authRepository.isSignedIn, isTrue);
     expect(tester.takeException(), isNull);
   });
+  for (final highContrast in [false, true]) {
+    testWidgets('Excluir conta separa ação segura e destrutiva (contraste: $highContrast)',
+        (tester) async {
+      final auth = _RecordingAuthRepository(signedIn: true);
+      await _pumpScreen(tester, auth, highContrast: highContrast);
+
+      await tester.ensureVisible(find.text('Excluir conta'));
+      await tester.tap(find.text('Excluir conta'));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(Dialog);
+      final cancel = find.descendant(of: dialog, matching: find.text('Cancelar'));
+      final confirm = find.descendant(of: dialog, matching: find.byType(FilledButton));
+      final element = tester.element(confirm);
+      final scheme = Theme.of(element).colorScheme;
+      final buttonTheme = FilledButtonTheme.of(element).style!;
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'cancelar-exclusao');
+      expect(buttonTheme.backgroundColor?.resolve({}), scheme.error);
+      expect(buttonTheme.foregroundColor?.resolve({}), scheme.onError);
+      expect(tester.getBottomLeft(cancel).dy, lessThan(tester.getTopLeft(confirm).dy));
+      expect(tester.getSize(confirm).height, greaterThanOrEqualTo(48));
+      expect(auth.deleteAccountCalls, 0);
+
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      expect(auth.deleteAccountCalls, 0);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'excluir-conta');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Limpeza pendente com texto ampliado bloqueia voltar e repete só a limpeza local',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final auth = _RecordingAuthRepository();
+    final local = _FakeDataDeletionRepository(shouldThrow: true);
+    final viewModel = ProfileViewModel(
+      authRepository: auth,
+      dataDeletionRepository: local,
+      resumeAccountCleanup: true,
+    );
+    addTearDown(viewModel.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      navigatorKey: navigator,
+      home: const Scaffold(body: Text('Destino protegido')),
+    ));
+    navigator.currentState!.push<void>(MaterialPageRoute(
+      builder: (_) => AccountCleanupScreen(viewModel: viewModel),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Limpeza pendente'), findsOneWidget);
+    expect(find.text(ProfileViewModel.cleanupPendingMessage), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('Voltar'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountCleanupScreen), findsOneWidget);
+
+    final retry = find.text('Concluir limpeza');
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(local.deleteAccountDataCalls, 1);
+    expect(auth.deleteAccountCalls, 0);
+    expect(viewModel.isCleanupPending, isTrue);
+
+    local.shouldThrow = false;
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(local.deleteAccountDataCalls, 2);
+    expect(auth.deleteAccountCalls, 0);
+    expect(viewModel.isSuccess, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpScreen(
   WidgetTester tester,
   AuthRepository repository, {
   DataDeletionRepository? dataDeletionRepository,
+  bool highContrast = false,
 }) async {
   final viewModel = ProfileViewModel(
     authRepository: repository,
@@ -484,7 +570,11 @@ Future<void> _pumpScreen(
   addTearDown(viewModel.dispose);
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: AppTheme.forContrast(enabled: highContrast),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(highContrast: highContrast),
+        child: child!,
+      ),
       home: ProfileScreen(viewModel: viewModel),
     ),
   );
@@ -549,7 +639,7 @@ class _RecordingAuthRepository extends AuthRepository {
 class _FakeDataDeletionRepository implements DataDeletionRepository {
   _FakeDataDeletionRepository({this.shouldThrow = false});
 
-  final bool shouldThrow;
+  bool shouldThrow;
   int deleteChildDataCalls = 0;
   int deleteAccountDataCalls = 0;
 

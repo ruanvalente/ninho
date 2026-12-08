@@ -261,3 +261,7 @@ All components are optimized for accessibility, predictable motor interactions, 
 ### Account consent and legal documents
 
 The v2 consent page separates document links, the unchecked consent control and the primary action from signing out. The terms and privacy documents use a quiet editorial panel with a scrollable body, clear breaks between sections, the existing version and date, and the existing draft notice. Standard panels have no outline; the high-contrast theme retains outlines. Text scales without hiding the checkbox, links or actions. The existing account guard, consent rules, legal text and document versions remain unchanged.
+
+### Account confirmations and pending cleanup
+
+Account dialogs use a rounded, borderless panel in the standard theme and keep a visible outline in high contrast. A short title and description come before vertically separated actions. Logout is neutral; actions that remove local child data or the entire account use the theme's error and on-error colors and retain their distinct labels and consequences. The safe option receives initial focus. Failures pair the existing recovery text with an icon and alert semantics. After remote account deletion, pending local cleanup shows a scrollable, borderless card and only the neutral retry action; account guards, action callbacks and focus restoration are unchanged.
