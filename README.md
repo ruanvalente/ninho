@@ -69,9 +69,8 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (GitHub Action
 - **Analyze & test**: `flutter pub get`, `flutter analyze` e `flutter test` (canal stable, runner `ubuntu-latest`).
 - **Build debug APK**: `flutter build apk --debug`, após o job de análise e testes.
 - **Build release Android**: `flutter build apk --release` e `flutter build appbundle --release` (runner `ubuntu-latest`), após o job de análise e testes; o APK e o App Bundle são publicados como artifacts do workflow (`ninho-release-apk`, `ninho-release-aab`, retenção de 14 dias).
-- **Build release iOS**: `flutter build ios --release --no-codesign` (runner `macos-latest`), após o job de análise e testes; o `.app` é publicado como artifact (`ninho-release-ios-app`, retenção de 14 dias). Não exige conta Apple Developer nem assinatura.
 
-Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa hoje a chave de debug (ver `android/app/build.gradle.kts`); a assinatura de release e o deploy em lojas ficam para a [#58](https://github.com/ruanvalente/ninho/issues/58). As lanes do Fastlane ([`fastlane/`](fastlane/)) reproduzem os mesmos builds localmente.
+Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa hoje a chave de debug (ver `android/app/build.gradle.kts`); a assinatura de release e o deploy em lojas ficam para a [#58](https://github.com/ruanvalente/ninho/issues/58). As lanes do Fastlane ([`fastlane/`](fastlane/)) reproduzem os builds Android localmente.
 
 ## Arquitetura
 
