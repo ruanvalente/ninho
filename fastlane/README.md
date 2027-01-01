@@ -1,6 +1,6 @@
 # fastlane — Ninho
 
-Build lanes for Android and iOS. CI runs the same `flutter build` commands
+Build lanes for Android and iOS. CI runs the Android `flutter build` commands
 directly (see `.github/workflows/ci.yml`); these lanes are for local builds
 and for future release automation.
 
