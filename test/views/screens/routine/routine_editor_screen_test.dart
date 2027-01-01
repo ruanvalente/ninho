@@ -242,6 +242,26 @@ void main() {
     expect(find.byIcon(Icons.hourglass_top_outlined), findsOneWidget);
   });
 
+  testWidgets('Editor a 200% permite adicionar, editar e salvar em 320 dp', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repository = InMemoryRoutineRepository();
+    await _pumpEditor(tester, repository);
+
+    await tester.enterText(find.byKey(const Key('routine-name')), 'Minha manhã');
+    await _tap(tester, find.text('Adicionar etapa'));
+    final title = find.byType(TextField).at(2);
+    await tester.ensureVisible(title);
+    await tester.enterText(title, 'Preparar mochila');
+    await _tap(tester, find.text('Salvar rotina'));
+    expect((await repository.load()).routine?.steps.single.title, 'Preparar mochila');
+    expect(find.text('Voltou para a rotina'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final size in <Size>[
     const Size(1080, 1920),
     const Size(720, 1280),

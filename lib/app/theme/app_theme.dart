@@ -3,10 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/design_system/tokens.dart';
 import 'app_colors.dart';
 
-/// Serene Nest base theme. Typography uses Plus Jakarta Sans when the font is
-/// bundled, falling back to the platform font otherwise.
 abstract final class AppTheme {
-  static const String fontFamily = 'Plus Jakarta Sans';
+  static const String fontFamily = 'Poppins';
 
   static ThemeData light() {
     final colorScheme = const ColorScheme.light(
@@ -54,7 +52,7 @@ abstract final class AppTheme {
       headlineLarge: const TextStyle(
         fontSize: 36,
         height: 48 / 36,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.72,
         color: AppColors.onSurface,
       ),
@@ -101,7 +99,7 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
         color: AppColors.onSurface,
       ),
-    );
+    ).apply(fontFamily: fontFamily);
 
     return base.copyWith(
       textTheme: textTheme,
@@ -116,12 +114,12 @@ abstract final class AppTheme {
               minimumSize: const Size.fromHeight(AppSizes.actionHeight),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.full)),
               ),
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
             ).copyWith(
-              side: _focusOutline(focusColor: AppColors.primary),
+              side: _focusOutline(focusColor: AppColors.onPrimary),
               overlayColor: _buttonOverlay(
                 AppColors.onPrimary,
                 focusAlpha: 0.06,
@@ -138,7 +136,7 @@ abstract final class AppTheme {
               minimumSize: const Size.fromHeight(AppSizes.actionHeight),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.full)),
               ),
               textStyle: textTheme.labelLarge,
               tapTargetSize: MaterialTapTargetSize.padded,
@@ -482,7 +480,7 @@ abstract final class AppTheme {
         side: BorderSide(color: colors.outlineVariant),
       ),
       titleTextStyle: textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: colors.onSurface,
       ),
       contentTextStyle: textTheme.bodyMedium?.copyWith(
@@ -505,29 +503,29 @@ abstract final class AppTheme {
     ColorScheme colors,
     TextTheme textTheme,
   ) {
-    final labelStyle = textTheme.labelSmall ?? const TextStyle(fontSize: 12);
+    final labelStyle = (textTheme.labelSmall ?? const TextStyle()).copyWith(
+      fontSize: 10,
+      height: 1.35,
+      letterSpacing: 0,
+    );
 
     return NavigationBarThemeData(
-      backgroundColor: colors.surfaceContainer,
-      indicatorColor: colors.secondaryContainer,
+      backgroundColor: colors.surfaceContainerLowest,
+      indicatorColor: Colors.transparent,
       indicatorShape: const StadiumBorder(),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-      labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-        final selected = states.contains(WidgetState.selected);
-        return labelStyle.copyWith(
-          color: selected
-              ? colors.onSecondaryContainer
-              : colors.onSurfaceVariant,
-        );
-      }),
+      labelTextStyle: WidgetStatePropertyAll(
+        labelStyle.copyWith(color: colors.onSurfaceVariant),
+      ),
       iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
         final selected = states.contains(WidgetState.selected);
         return IconThemeData(
+          size: 20,
           color: selected
-              ? colors.onSecondaryContainer
+              ? colors.primary
               : colors.onSurfaceVariant,
         );
       }),
@@ -568,7 +566,7 @@ abstract final class AppTheme {
 
   static OutlineInputBorder _inputBorder(Color color, {double width = 1.5}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       borderSide: BorderSide(color: color, width: width),
     );
   }

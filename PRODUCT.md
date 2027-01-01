@@ -654,7 +654,13 @@ Ser o ponto de entrada para a experiência diária.
 
 ## Header
 
-"Bom dia, Lucas 👋"
+Na Home infantil, exibir “Olá, Lucas!” e, abaixo, “Bom dia!”, “Boa tarde!”
+ou “Boa noite!”, conforme a hora local (05h, 12h e 18h marcam as transições).
+Usar primeiro o nome do perfil infantil e, se não estiver preenchido, o
+primeiro nome da conta ativa. Sem nome disponível, exibir só a saudação por
+horário, sem deduzir o nome do e-mail ou usar dados de outra sessão.
+Na Home do responsável, manter a saudação em uma linha com o nome da conta
+ativa quando disponível.
 
 Subtexto:
 
@@ -760,7 +766,7 @@ Mostrar:
 
 ## Objetivo
 
-Explicar a atividade antes de começar.
+Explicar a atividade antes de começar. No redesign V2, o cabeçalho reúne ilustração, nome, categoria, duração e dificuldade; o painel seguinte agrupa o objetivo e as instruções numeradas.
 
 ## Informações
 
@@ -792,14 +798,16 @@ Executar a atividade com mínima distração.
 - Área de interação grande.
 - Feedback claro.
 - Evitar elementos decorativos excessivos.
-- Permitir sair.
+- Permitir sair com confirmação antes de abandonar uma atividade em andamento.
+- No Encontre os Pares, mostrar as cartas reveladas na prévia. A criança pode começar imediatamente ou escolher a opção de três segundos; a contagem não é obrigatória.
+- Durante a partida, mostrar o número de pares encontrados junto à barra de progresso e identificar acertos também por ícone e texto.
 
 Exemplo:
 
 ```text
 Encontre os pares
 
-3 de 8
+1 de 6 pares encontrados
 
 [ card ] [ card ]
 [ card ] [ card ]
@@ -813,7 +821,7 @@ Sair
 
 ## Objetivo
 
-Encerrar a sessão de maneira positiva.
+Encerrar a sessão de maneira positiva, sem ranking. Separar a mensagem de conclusão do resumo da partida e manter ações de jogar novamente e voltar claramente distintas.
 
 ## Conteúdo
 
@@ -839,6 +847,13 @@ Nunca transformar o resultado em avaliação clínica.
 ---
 
 # 27. Tela 16 --- Rotina
+
+## Visual v2
+
+Agrupar a data, o nome, o progresso textual e a primeira etapa pendente
+em um resumo. Usar cartões de etapas com rótulo e ícone de estado; o modo
+de alto contraste mantém os contornos. Sem uma rotina, oferecer um caminho
+direto para criar.
 
 ## Objetivo
 
@@ -867,6 +882,12 @@ Cada etapa deve possuir:
 
 # 28. Tela 17 --- Criar/editar rotina
 
+## Visual v2
+
+Separar os dados da rotina das etapas numeradas, com campos claros e ações
+de reordenação explícitas. Salvar fica no rodapé quando há espaço e dentro
+da área rolável quando o teclado ou o texto ampliado reduz a altura útil.
+
 ## Objetivo
 
 Permitir que o responsável monte uma rotina.
@@ -891,6 +912,12 @@ Permitir que o responsável monte uma rotina.
 ---
 
 # 29. Tela 18 --- Progresso criança/adolescente
+
+## Visual v2
+
+Mostrar o período e um resumo de atividades realizadas, tempo e dias
+ativos, seguido de conquistas. A barra de dias tem denominador explícito
+apenas em “Esta semana”; “Tudo” mostra somente o total.
 
 ## Objetivo
 
@@ -924,6 +951,12 @@ Não usar:
 ---
 
 # 30. Tela 19 --- Progresso responsável
+
+## Visual v2
+
+Além do resumo por período, agrupar categorias e sessões recentes.
+O Histórico mantém os registros agrupados por data, com nome, categoria,
+etapas concluídas e duração. Não muda o escopo de dados por perfil.
 
 ## Objetivo
 

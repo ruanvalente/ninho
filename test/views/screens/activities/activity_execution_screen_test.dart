@@ -57,7 +57,7 @@ void main() {
     await _tap(tester, find.text('Concluir atividade'));
 
     expect(find.text('Você completou a atividade.'), findsOneWidget);
-    expect(find.text('Brincadeira concluída com serenidade'), findsOneWidget);
+    expect(find.text('Resultado da atividade'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Brincadeira concluída com serenidade'),
       findsOneWidget,
@@ -202,12 +202,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('Ações do diálogo de saída ficam separadas com texto a 200%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _pumpScreen(tester, _makeViewModel());
+    await _tap(tester, find.byKey(const Key('sair-atividade')));
+
+    final keep = find.widgetWithText(OutlinedButton, 'Continuar atividade');
+    final exit = find.widgetWithText(FilledButton, 'Sair');
+    final keepRect = tester.getRect(keep);
+    final exitRect = tester.getRect(exit);
+    expect(exitRect.top - keepRect.bottom, greaterThanOrEqualTo(12));
+    expect(keepRect.height, greaterThanOrEqualTo(48));
+    expect(exitRect.height, greaterThanOrEqualTo(48));
+    expect(keep.hitTestable(), findsOneWidget);
+    expect(exit.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await _tap(tester, keep);
+    expect(find.text('Sair da atividade?'), findsNothing);
+  });
+
   testWidgets('Botão voltar do sistema pede confirmação antes de sair',
       (tester) async {
     final viewModel = _makeViewModel();
     await _pumpScreen(tester, viewModel);
 
-    await _tap(tester, find.byType(BackButton));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
 
     expect(find.text('Sair da atividade?'), findsOneWidget);
     expect(find.text('Olhe a cena com atenção.'), findsOneWidget);
@@ -359,15 +388,96 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Prévia anuncia a fase e começa sem pressionar a criança', (
+    tester,
+  ) async {
+    final viewModel = _makeGameViewModel();
+    final semantics = tester.ensureSemantics();
+    await _pumpScreen(tester, viewModel);
+
+    final announcement = tester.widget<Semantics>(
+      find.bySemanticsLabel('Prévia: observe as cartas no seu ritmo.'),
+    );
+    expect(announcement.properties.liveRegion, isTrue);
+    expect(
+      tester.widgetList<MemoryCard>(find.byType(MemoryCard))
+          .every((card) => card.state.isFaceUp && card.onTap == null),
+      isTrue,
+    );
+    await tester.pump(const Duration(seconds: 10));
+    expect(viewModel.status, ActivitySessionStatus.preview);
+    expect(viewModel.elapsed, Duration.zero);
+
+    await _tap(tester, find.text('Começar partida'));
+    expect(
+      find.bySemanticsLabel('Partida iniciada. Encontre os pares.'),
+      findsOneWidget,
+    );
+    expect(viewModel.deck.every((card) => !card.isFaceUp), isTrue);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('Prévia em 320 dp com texto a 200% mantém início alcançável', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(tester, viewModel, textScale: 2);
+
+    await _tap(tester, find.text('Começar partida'));
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    final progress = find.text('0 de 6 pares encontrados');
+    expect(progress, findsOneWidget);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scroll.position.pixels, 0);
+    await tester.ensureVisible(progress);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(progress).top, lessThan(568));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Início de três segundos só fecha as cartas ao final', (
+    tester,
+  ) async {
+    final viewModel = _makeGameViewModel();
+    await _pumpScreen(
+      tester,
+      viewModel,
+      preferences: const SensoryPreferences(animationMode: AnimationMode.disabled),
+    );
+
+    final immediate = find.widgetWithText(FilledButton, 'Começar partida');
+    final countdown = find.widgetWithText(OutlinedButton, 'Começar em 3 segundos');
+    expect(
+      tester.getTopLeft(countdown).dy - tester.getBottomLeft(immediate).dy,
+      greaterThanOrEqualTo(12),
+    );
+    await _tap(tester, countdown);
+    expect(countdown, findsNothing);
+    expect(find.text('A partida começa em 3 segundos.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(viewModel.status, ActivitySessionStatus.preview);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(viewModel.status, ActivitySessionStatus.ready);
+    expect(viewModel.deck.every((card) => !card.isFaceUp), isTrue);
+    expect(tester.widget<MemoryCard>(find.byType(MemoryCard).first).flipDuration,
+        Duration.zero);
+  });
+
   testWidgets('Jogo mostra grade com 12 cartas e progresso de pares',
       (tester) async {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
 
     expect(find.text('Encontre os Pares'), findsOneWidget);
-    expect(find.text('No seu ritmo, sem pressa.'), findsOneWidget);
+    expect(find.text('Observe as cartas'), findsOneWidget);
     expect(find.text('Observe as figuras com calma.'), findsOneWidget);
     expect(find.byType(MemoryCard), findsNWidgets(12));
+    await _tap(tester, find.text('Começar partida'));
     final progress = tester.widget<Semantics>(
       find.bySemanticsLabel('0 de 6 pares encontrados'),
     );
@@ -381,6 +491,7 @@ void main() {
   testWidgets('Par certo anuncia o acerto em região viva', (tester) async {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _indicesOf(viewModel, viewModel.deck[0].pairId);
     final label = memoryPairs
         .firstWhere((pair) => pair.id == viewModel.deck[0].pairId)
@@ -408,6 +519,7 @@ void main() {
       delay: (_) => delayCompleter.future,
     );
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _mismatchIndices(viewModel);
 
     await _tapCard(tester, indices[0]);
@@ -443,6 +555,7 @@ void main() {
       delay: (_) => Completer<void>().future,
     );
     await _pumpScreenLargeText(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
     final indices = _mismatchIndices(viewModel);
 
     await _tapCard(tester, indices[0]);
@@ -476,6 +589,7 @@ void main() {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
 
+    await _tap(tester, find.text('Começar partida'));
     for (final pair in memoryPairs) {
       final indices = _indicesOf(viewModel, pair.id);
       await _tapCard(tester, indices[0]);
@@ -489,7 +603,7 @@ void main() {
     expect(find.text('6'), findsOneWidget);
     expect(find.text('Acertos'), findsOneWidget);
     expect(find.text('6 de 6 tentativas'), findsOneWidget);
-    expect(find.text('Sem contagem de erros'), findsOneWidget);
+    expect(find.text('Sua partida'), findsOneWidget);
     expect(find.text('Fazer novamente'), findsOneWidget);
     expect(find.text('Voltar para atividades'), findsOneWidget);
     expect(viewModel.session, isNotNull);
@@ -502,6 +616,7 @@ void main() {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
 
+    await _tap(tester, find.text('Começar partida'));
     for (final pair in memoryPairs) {
       final indices = _indicesOf(viewModel, pair.id);
       await _tapCard(tester, indices[0]);
@@ -513,7 +628,7 @@ void main() {
 
     expect(find.byType(MemoryCard), findsNWidgets(12));
     expect(
-      find.bySemanticsLabel('0 de 6 pares encontrados'),
+      find.bySemanticsLabel('Prévia: observe as cartas no seu ritmo.'),
       findsOneWidget,
     );
     expect(viewModel.matchedPairs, 0);
@@ -552,6 +667,7 @@ void main() {
   testWidgets('Teclado vira a carta com Enter', (tester) async {
     final viewModel = _makeGameViewModel();
     await _pumpScreen(tester, viewModel);
+    await _tap(tester, find.text('Começar partida'));
 
     for (var tab = 0; tab < 16; tab++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -577,9 +693,14 @@ Future<void> _pumpScreen(
   bool settle = true,
   void Function(Future<bool?> result)? onPushed,
   SensoryPreferences? preferences,
+  double textScale = 1,
 }) async {
   Widget app = MaterialApp(
     theme: AppTheme.light(),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
     initialRoute: '/detalhe',
     routes: <String, WidgetBuilder>{
       '/execucao': (_) => ActivityExecutionScreen(viewModel: viewModel),

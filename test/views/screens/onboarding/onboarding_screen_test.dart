@@ -5,6 +5,7 @@ import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/repositories/onboarding_repository.dart';
 import 'package:ninho/viewmodels/onboarding_view_model.dart';
 import 'package:ninho/views/screens/onboarding/onboarding_screen.dart';
+import 'package:ninho/views/widgets/entry_illustration_panel.dart';
 
 void main() {
   testWidgets('Onboarding apresenta as três etapas com progresso acessível',
@@ -14,7 +15,7 @@ void main() {
     expect(find.text('Um espaço para aprender no seu ritmo'), findsOneWidget);
     expect(find.bySemanticsLabel('Etapa 1 de 3'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Continuar'), findsOneWidget);
-    expect(find.text('Já tenho uma conta'), findsNothing);
+    expect(find.text('Já tenho uma conta'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
     await tester.pumpAndSettle();
@@ -53,9 +54,9 @@ void main() {
       (tester) async {
     final repository = FakeOnboardingRepository();
     await _pumpOnboarding(tester, repository);
-    await _advanceToLastStep(tester);
-
-    await tester.tap(find.widgetWithText(TextButton, 'Já tenho uma conta'));
+    final login = find.widgetWithText(TextButton, 'Já tenho uma conta');
+    await tester.ensureVisible(login);
+    await tester.tap(login);
     await tester.pumpAndSettle();
 
     expect(repository.markCalls, 1);
@@ -88,7 +89,9 @@ void main() {
     );
 
     repository.failOnRead = false;
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Tentar novamente'));
+    final retry = find.widgetWithText(OutlinedButton, 'Tentar novamente');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pumpAndSettle();
 
     expect(find.text(message), findsNothing);
@@ -115,14 +118,16 @@ void main() {
       find.widgetWithText(OutlinedButton, 'Tentar novamente'),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Tentar novamente'));
+    final retry = find.widgetWithText(OutlinedButton, 'Tentar novamente');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pumpAndSettle();
 
     expect(repository.markCalls, 2);
     expect(find.text('Seleção de perfil'), findsOneWidget);
   });
 
-  testWidgets('Onboarding centraliza o conteúdo em tela alta', (tester) async {
+  testWidgets('Boas-vindas exibe painel acima do título e ação no rodapé', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -138,19 +143,41 @@ void main() {
         matching: find.byType(SafeArea),
       ),
     );
-    final progressRect = tester.getRect(find.byType(LinearProgressIndicator));
-    final buttonRect = tester.getRect(
-      find.widgetWithText(FilledButton, 'Continuar'),
-    );
-    final contentRect = Rect.fromLTWH(
-      progressRect.left,
-      progressRect.top,
-      progressRect.width,
-      buttonRect.bottom - progressRect.top,
+    final panel = tester.getRect(find.byType(EntryIllustrationPanel));
+    final button = tester.getRect(find.widgetWithText(FilledButton, 'Continuar'));
+
+    expect(panel.center.dx, closeTo(headlineRect.center.dx, 1));
+    expect(button.center.dx, closeTo(headlineRect.center.dx, 1));
+    expect(panel.bottom, lessThan(headlineRect.top));
+    expect(button.top, greaterThan(safeAreaRect.center.dy));
+    expect(button.bottom, lessThan(safeAreaRect.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Marca e navegação cabem em paisagem com fonte ampliada', (tester) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await _pumpOnboarding(
+      tester,
+      FakeOnboardingRepository(),
+      textScale: 3.2,
     );
 
-    expect(contentRect.center.dx, closeTo(headlineRect.center.dx, 1));
-    expect(contentRect.center.dy, closeTo(safeAreaRect.center.dy, 1));
+    final panel = find.byType(EntryIllustrationPanel);
+    final wordmark = find.text('ninho');
+    final art = find.descendant(of: panel, matching: find.byType(Image));
+    expect(tester.getRect(wordmark).bottom, lessThan(tester.getRect(art).top));
+    expect(tester.getSize(art).height, greaterThan(0));
+    expect(tester.takeException(), isNull);
+
+    final next = find.widgetWithText(FilledButton, 'Continuar');
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Organize seu dia de forma visual'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -171,11 +198,18 @@ void main() {
 
 Future<void> _pumpOnboarding(
   WidgetTester tester,
-  FakeOnboardingRepository repository,
-) async {
+  FakeOnboardingRepository repository, {
+  double textScale = 1,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: child!,
+      ),
       home: OnboardingScreen(
         viewModel: OnboardingViewModel(repository: repository),
       ),

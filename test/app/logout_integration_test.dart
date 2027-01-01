@@ -44,10 +44,11 @@ void main() {
       await tester.tap(find.widgetWithText(NavigationDestination, 'Perfil'));
       await tester.pumpAndSettle();
 
-      expect(find.text('CONTA'), findsOneWidget);
+      expect(find.text('Conta'), findsOneWidget);
       expect(find.text('Sair'), findsOneWidget);
       expect(find.text('Sair da atividade'), findsNothing);
 
+      await tester.ensureVisible(find.text('Sair'));
       await tester.tap(find.text('Sair'));
       await tester.pumpAndSettle();
 
@@ -65,7 +66,7 @@ void main() {
       expect(find.text('Que bom ter você de volta.'), findsOneWidget);
       expect(find.text('Sair da conta?'), findsNothing);
       expect(find.text('Sair'), findsNothing);
-      expect(find.text('CONTA'), findsNothing);
+      expect(find.text('Conta'), findsNothing);
       expect(navigator.canPop(), isFalse);
 
       expect(onboardingRepository.markCompletedCalls, 0);
@@ -100,6 +101,7 @@ void main() {
     navigator.pushNamed('/perfil');
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -138,6 +140,7 @@ void main() {
     navigator.pushNamed('/perfil');
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -153,7 +156,7 @@ void main() {
   });
 }
 
-class _RecordingAuthRepository implements AuthRepository {
+class _RecordingAuthRepository extends AuthRepository {
   _RecordingAuthRepository({this._signedIn = false, this.throwAsync = false});
 
   bool _signedIn;
@@ -168,7 +171,9 @@ class _RecordingAuthRepository implements AuthRepository {
       Future<AuthOutcome>.value(AuthOutcome.signedIn);
 
   @override
-  Future<SignUpOutcome> signUp({required String email, required String password}) =>
+  Future<SignUpOutcome> signUp({required String email, required String password,
+    String? displayName,
+  }) =>
       Future<SignUpOutcome>.value(SignUpOutcome.created);
 
   @override

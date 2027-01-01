@@ -47,6 +47,32 @@ void main() {
     );
   });
 
+  test('Nome do cadastro volta no login e não aparece em outra sessão',
+      () async {
+    final repository = LocalAuthRepository();
+    await repository.signUp(
+      email: 'ana@example.com',
+      password: 'senhaSegura123',
+      displayName: '  Ana Maria  ',
+    );
+    expect(repository.currentDisplayName, 'Ana Maria');
+
+    await repository.signOut();
+    expect(repository.currentDisplayName, isNull);
+    await repository.signInWithGoogle();
+    expect(repository.currentDisplayName, isNull);
+    await repository.signIn(
+      email: 'responsavel@example.com',
+      password: 'senha123',
+    );
+    expect(repository.currentDisplayName, isNull);
+    await repository.signIn(
+      email: 'ana@example.com',
+      password: 'senhaSegura123',
+    );
+    expect(repository.currentDisplayName, 'Ana Maria');
+  });
+
   test('Excluir conta remove as credenciais e encerra a sessão', () async {
     final repository = LocalAuthRepository();
 

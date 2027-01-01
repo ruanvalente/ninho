@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,15 +15,19 @@ const String _primaryLabel = 'Concluir e entrar no Ninho';
 const String _laterLabel = 'Configurar isso mais tarde';
 
 void main() {
-  testWidgets('Exibe campos, opções e ações com semântica acessível',
-      (tester) async {
+  testWidgets('Exibe campos, opções e ações com semântica acessível', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
 
     expect(find.text(_headline), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
+    final field = find.byType(TextField);
+    expect(field, findsOneWidget);
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
     expect(
-      find.bySemanticsLabel('Nome ou apelido da criança'),
-      findsOneWidget,
+      tester.getSemantics(field).label,
+      contains('Nome ou apelido da criança'),
     );
     for (final label in <String>[
       'Leãozinho Calmo',
@@ -52,17 +57,14 @@ void main() {
       expect(properties.selected, isFalse, reason: label);
       expect(properties.inMutuallyExclusiveGroup, isFalse, reason: label);
     }
-    expect(
-      _semantics(tester, _primaryLabel).properties.button,
-      isTrue,
-    );
-    expect(
-      _semantics(tester, _laterLabel).properties.button,
-      isTrue,
-    );
+    expect(_semantics(tester, _primaryLabel).properties.button, isTrue);
+    expect(_semantics(tester, _laterLabel).properties.button, isTrue);
     expect(find.widgetWithText(FilledButton, _primaryLabel), findsOneWidget);
     expect(find.widgetWithText(TextButton, _laterLabel), findsOneWidget);
-    expect(find.textContaining('não pedimos informações médicas'), findsOneWidget);
+    expect(
+      find.textContaining('não pedimos informações médicas'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Seleções refletem estado e favoritos alternam', (tester) async {
@@ -87,11 +89,49 @@ void main() {
     expect(_selected(tester, 'Encontre os pares'), isFalse);
   });
 
+  testWidgets(
+    'Avatar selecionado mantém marca, texto e contorno em alto contraste',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _pumpScreen(
+        tester,
+        _makeViewModel(),
+        theme: AppTheme.highContrast(),
+      );
+
+      await _tapSemantic(tester, 'Estrela');
+      final choice = find.widgetWithText(OutlinedButton, 'Estrela');
+      final selected = tester.widget<OutlinedButton>(choice).style!;
+      expect(_selected(tester, 'Estrela'), isTrue);
+      expect(
+        find.descendant(of: choice, matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget,
+      );
+      final colors = AppTheme.highContrast().colorScheme;
+      expect(selected.backgroundColor!.resolve({}), colors.surfaceContainer);
+      expect(selected.side!.resolve({})?.color, colors.primary);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('Estrela'))
+            .text
+            .style
+            ?.color,
+        colors.onSurface,
+      );
+    },
+  );
+
   testWidgets('Validação do nome é humana e anunciada', (tester) async {
     final repository = _FakeChildProfileRepository();
     await _pumpScreen(tester, _makeViewModel(repository: repository));
 
-    await tester.ensureVisible(find.widgetWithText(FilledButton, _primaryLabel));
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, _primaryLabel),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, _primaryLabel));
     await tester.pumpAndSettle();
@@ -112,8 +152,9 @@ void main() {
     expect(find.text('Preferências sensoriais'), findsNothing);
   });
 
-  testWidgets('Concluir salva seleções e abre preferências sensoriais',
-      (tester) async {
+  testWidgets('Concluir salva seleções e abre preferências sensoriais', (
+    tester,
+  ) async {
     final repository = _FakeChildProfileRepository();
     final viewModel = _makeViewModel(repository: repository);
     await _pumpScreen(tester, viewModel);
@@ -125,7 +166,9 @@ void main() {
     await _tapSemantic(tester, 'Minha rotina da manhã');
     expect(viewModel.nameController.text, '  Luna  ');
     expect(viewModel.canSubmit, isTrue);
-    await tester.ensureVisible(find.widgetWithText(FilledButton, _primaryLabel));
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, _primaryLabel),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, _primaryLabel));
     await tester.pumpAndSettle();
@@ -142,8 +185,9 @@ void main() {
     expect(find.text('Preferências sensoriais'), findsOneWidget);
   });
 
-  testWidgets('Configurar depois salva perfil vazio e abre preferências',
-      (tester) async {
+  testWidgets('Configurar depois salva perfil vazio e abre preferências', (
+    tester,
+  ) async {
     final repository = _FakeChildProfileRepository();
     await _pumpScreen(tester, _makeViewModel(repository: repository));
 
@@ -183,10 +227,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(
-      find.bySemanticsLabel('Carregando $_primaryLabel'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Carregando $_primaryLabel'), findsOneWidget);
     expect(
       tester.widget<Semantics>(_liveRegion(tester)).properties.label,
       'Salvando perfil...',
@@ -200,10 +241,7 @@ void main() {
       tester.widget<TextButton>(find.byType(TextButton)).onPressed,
       isNull,
     );
-    expect(
-      _semantics(tester, 'Leãozinho Calmo').properties.enabled,
-      isFalse,
-    );
+    expect(_semantics(tester, 'Leãozinho Calmo').properties.enabled, isFalse);
 
     completer.complete();
     await pending;
@@ -222,20 +260,50 @@ void main() {
     const message =
         'Não foi possível salvar o perfil agora. Tente novamente em instantes.';
     expect(find.text(message), findsOneWidget);
-    expect(tester.widget<Semantics>(_liveRegion(tester)).properties.label,
-        message);
+    expect(
+      tester.widget<Semantics>(_liveRegion(tester)).properties.label,
+      message,
+    );
     expect(find.textContaining('Exception'), findsNothing);
     expect(find.text('Preferências sensoriais'), findsNothing);
+  });
+
+  testWidgets('Ações de setup cabem em 320 dp com texto a 200%', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repository = _FakeChildProfileRepository();
+    await _pumpScreenAtSize(
+      tester,
+      _makeViewModel(repository: repository),
+      const Size(320, 640),
+    );
+    final finish = find.widgetWithText(FilledButton, _primaryLabel);
+    final later = find.widgetWithText(TextButton, _laterLabel);
+    await tester.ensureVisible(later);
+    await tester.pumpAndSettle();
+    expect(finish.hitTestable(), findsOneWidget);
+    expect(later.hitTestable(), findsOneWidget);
+    final actionText = find.text(_primaryLabel);
+    expect(
+      tester.renderObject<RenderParagraph>(actionText).didExceedMaxLines,
+      isFalse,
+    );
+    final button = tester.getRect(finish);
+    final text = tester.getRect(actionText);
+    expect(text.top, greaterThan(button.top));
+    expect(text.bottom, lessThan(button.bottom));
+    await tester.tap(later);
+    await tester.pumpAndSettle();
+    expect(find.text('Preferências sensoriais'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Mantém os rótulos legíveis com texto ampliado', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await _pumpScreenAtSize(
-      tester,
-      _makeViewModel(),
-      const Size(360, 640),
-    );
+    await _pumpScreenAtSize(tester, _makeViewModel(), const Size(360, 640));
 
     await tester.ensureVisible(find.bySemanticsLabel('4 a 6 anos'));
     await tester.pumpAndSettle();
@@ -258,10 +326,12 @@ void main() {
             tester.view.physicalSize.width / tester.view.devicePixelRatio / 2;
         final headlineRect = tester.getRect(find.text(_headline));
         final contentRect = tester.getRect(
-          find.ancestor(
-            of: find.text(_headline),
-            matching: find.byType(ConstrainedBox),
-          ).first,
+          find
+              .ancestor(
+                of: find.text(_headline),
+                matching: find.byType(ConstrainedBox),
+              )
+              .first,
         );
 
         expect(headlineRect.center.dx, closeTo(viewportCenterX, 1));
@@ -273,11 +343,7 @@ void main() {
   }
 
   testWidgets('Permanece rolável quando o conteúdo não cabe', (tester) async {
-    await _pumpScreenAtSize(
-      tester,
-      _makeViewModel(),
-      const Size(360, 360),
-    );
+    await _pumpScreenAtSize(tester, _makeViewModel(), const Size(360, 360));
 
     final scrollable = find.ancestor(
       of: find.text(_headline),
@@ -337,11 +403,12 @@ Future<void> _pumpScreenAtSize(
 
 Future<void> _pumpScreen(
   WidgetTester tester,
-  ChildProfileSetupViewModel viewModel,
-) {
+  ChildProfileSetupViewModel viewModel, {
+  ThemeData? theme,
+}) {
   return tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       initialRoute: '/child-profile-setup',
       routes: {
         '/child-profile-setup': (_) =>

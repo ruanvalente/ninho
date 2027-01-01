@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/utils/home_greeting.dart';
 import '../models/entities/guardian_home_summary.dart';
 import '../models/repositories/guardian_home_repository.dart';
 
@@ -7,9 +8,15 @@ enum GuardianHomeStatus { idle, loading, success, failure }
 
 /// State for the guardian home. No clinical inference or comparison is made.
 class GuardianHomeViewModel extends ChangeNotifier {
-  GuardianHomeViewModel({required this.repository});
+  GuardianHomeViewModel({
+    required this.repository,
+    this.accountDisplayName,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final GuardianHomeRepository repository;
+  final String? accountDisplayName;
+  final DateTime Function() _now;
 
   GuardianHomeStatus _status = GuardianHomeStatus.idle;
   GuardianHomeSummary? _summary;
@@ -21,7 +28,7 @@ class GuardianHomeViewModel extends ChangeNotifier {
   GuardianHomeSummary? get summary => _summary;
   String? get errorMessage => _errorMessage;
 
-  String get greeting => 'Olá!';
+  String get greeting => homeGreeting(_now().toLocal(), name: accountDisplayName);
 
   @override
   void dispose() {

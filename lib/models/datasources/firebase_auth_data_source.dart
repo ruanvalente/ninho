@@ -27,6 +27,14 @@ class FirebaseAuthDataSource implements AuthDataSource {
   bool get isSignedIn => _auth.currentUser != null;
 
   @override
+  String? get currentDisplayName => _auth.currentUser?.displayName;
+
+  String? get currentAccountId => _auth.currentUser?.uid;
+
+  Stream<String?> get accountChanges =>
+      _auth.authStateChanges().map((user) => user?.uid);
+
+  @override
   Future<AuthOutcome> signIn({
     required String email,
     required String password,
@@ -48,17 +56,31 @@ class FirebaseAuthDataSource implements AuthDataSource {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     try {
-      await _auth.createUserWithEmailAndPassword(
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
+      final name = displayName?.trim();
+      if (name != null && name.isNotEmpty) {
+        await _updateDisplayName(credential.user, name);
+      }
       return SignUpOutcome.created;
     } on FirebaseAuthException catch (exception) {
       return signUpOutcomeForFirebaseCode(exception.code);
     } on Object {
       return SignUpOutcome.unavailable;
+    }
+  }
+
+  Future<void> _updateDisplayName(User? user, String name) async {
+    if (user == null || _auth.currentUser?.uid != user.uid) return;
+    try {
+      await user.updateDisplayName(name);
+    } on FirebaseAuthException {
+      // Account creation already succeeded; the greeting can be generic.
     }
   }
 

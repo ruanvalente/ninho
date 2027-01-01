@@ -13,15 +13,30 @@ import 'package:ninho/viewmodels/profile_view_model.dart';
 import 'package:ninho/views/screens/profile/profile_screen.dart';
 
 void main() {
-  testWidgets('Perfil mostra seção CONTA com ação Sair visível', (tester) async {
+  testWidgets('Perfil mostra seção Conta com ação Sair visível', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
-    expect(find.text('Perfil'), findsOneWidget);
-    expect(find.text('CONTA'), findsOneWidget);
+    expect(find.text('Perfil e configurações'), findsOneWidget);
+    expect(find.text('Conta'), findsOneWidget);
     expect(find.text('Sair'), findsOneWidget);
     expect(find.text('Sair da conta'), findsNothing);
     expect(find.text('Sair da atividade'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Opções Em breve são anunciadas sem ação de toque', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
+
+      final item = find.bySemanticsLabel('Notificações, Em breve');
+      expect(item, findsOneWidget);
+      final data = tester.getSemantics(item).getSemanticsData();
+      expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
+      expect(data.hasAction(ui.SemanticsAction.tap), isFalse);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('Sair abre confirmação acessível e não sai da conta direto',
@@ -29,6 +44,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -53,6 +69,7 @@ void main() {
       (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -71,6 +88,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -99,6 +117,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -115,6 +134,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -132,6 +152,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -152,6 +173,7 @@ void main() {
     );
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -186,6 +208,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -217,6 +240,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -236,6 +260,7 @@ void main() {
     final repository = _RecordingAuthRepository(signedIn: true, throwAsync: true);
     await _pumpScreen(tester, repository);
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));
@@ -252,6 +277,7 @@ void main() {
   testWidgets('Semântica de diálogo inclui rótulo e descrição', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -272,6 +298,7 @@ void main() {
   testWidgets('Sem linguagem clínica, culpa ou perda de dados', (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
+    await tester.ensureVisible(find.text('Sair'));
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
 
@@ -289,11 +316,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Perfil mostra seção PRIVACIDADE E DADOS com as ações',
+  testWidgets('Perfil mostra seção Privacidade e dados com as ações',
       (tester) async {
     await _pumpScreen(tester, _RecordingAuthRepository(signedIn: true));
 
-    expect(find.text('PRIVACIDADE E DADOS'), findsOneWidget);
+    expect(find.text('Privacidade e dados'), findsOneWidget);
     expect(find.text('Termos de uso'), findsOneWidget);
     expect(find.text('Política de privacidade'), findsOneWidget);
     expect(find.text('Excluir dados da criança'), findsOneWidget);
@@ -312,12 +339,13 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
 
     expect(find.text('Excluir dados da criança?'), findsOneWidget);
     expect(
-      find.textContaining('perfil e a rotina da criança serão excluídos'),
+      find.textContaining('histórico de atividades da criança'),
       findsOneWidget,
     );
     expect(find.text('Cancelar'), findsOneWidget);
@@ -349,6 +377,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
@@ -369,6 +398,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir conta'));
     await tester.tap(find.text('Excluir conta'));
     await tester.pumpAndSettle();
 
@@ -395,6 +425,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir dados da criança'));
     await tester.tap(find.text('Excluir dados da criança'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir dados'));
@@ -423,6 +454,7 @@ void main() {
       dataDeletionRepository: deletionRepository,
     );
 
+    await tester.ensureVisible(find.text('Excluir conta'));
     await tester.tap(find.text('Excluir conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir conta').last);
@@ -438,12 +470,98 @@ void main() {
     expect(authRepository.isSignedIn, isTrue);
     expect(tester.takeException(), isNull);
   });
+  for (final highContrast in [false, true]) {
+    testWidgets('Excluir conta separa ação segura e destrutiva (contraste: $highContrast)',
+        (tester) async {
+      final auth = _RecordingAuthRepository(signedIn: true);
+      await _pumpScreen(tester, auth, highContrast: highContrast);
+
+      await tester.ensureVisible(find.text('Excluir conta'));
+      await tester.tap(find.text('Excluir conta'));
+      await tester.pumpAndSettle();
+
+      final dialog = find.byType(Dialog);
+      final cancel = find.descendant(of: dialog, matching: find.text('Cancelar'));
+      final confirm = find.descendant(of: dialog, matching: find.byType(FilledButton));
+      final element = tester.element(confirm);
+      final scheme = Theme.of(element).colorScheme;
+      final buttonTheme = FilledButtonTheme.of(element).style!;
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'cancelar-exclusao');
+      expect(buttonTheme.backgroundColor?.resolve({}), scheme.error);
+      expect(buttonTheme.foregroundColor?.resolve({}), scheme.onError);
+      expect(tester.getBottomLeft(cancel).dy, lessThan(tester.getTopLeft(confirm).dy));
+      expect(tester.getSize(confirm).height, greaterThanOrEqualTo(48));
+      expect(auth.deleteAccountCalls, 0);
+
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      expect(auth.deleteAccountCalls, 0);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'excluir-conta');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Limpeza pendente com texto ampliado bloqueia voltar e repete só a limpeza local',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final auth = _RecordingAuthRepository();
+    final local = _FakeDataDeletionRepository(shouldThrow: true);
+    final viewModel = ProfileViewModel(
+      authRepository: auth,
+      dataDeletionRepository: local,
+      resumeAccountCleanup: true,
+    );
+    addTearDown(viewModel.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      navigatorKey: navigator,
+      home: const Scaffold(body: Text('Destino protegido')),
+    ));
+    navigator.currentState!.push<void>(MaterialPageRoute(
+      builder: (_) => AccountCleanupScreen(viewModel: viewModel),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Limpeza pendente'), findsOneWidget);
+    expect(find.text(ProfileViewModel.cleanupPendingMessage), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('Voltar'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountCleanupScreen), findsOneWidget);
+
+    final retry = find.text('Concluir limpeza');
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(local.deleteAccountDataCalls, 1);
+    expect(auth.deleteAccountCalls, 0);
+    expect(viewModel.isCleanupPending, isTrue);
+
+    local.shouldThrow = false;
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(local.deleteAccountDataCalls, 2);
+    expect(auth.deleteAccountCalls, 0);
+    expect(viewModel.isSuccess, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpScreen(
   WidgetTester tester,
   AuthRepository repository, {
   DataDeletionRepository? dataDeletionRepository,
+  bool highContrast = false,
 }) async {
   final viewModel = ProfileViewModel(
     authRepository: repository,
@@ -452,14 +570,18 @@ Future<void> _pumpScreen(
   addTearDown(viewModel.dispose);
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: AppTheme.forContrast(enabled: highContrast),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(highContrast: highContrast),
+        child: child!,
+      ),
       home: ProfileScreen(viewModel: viewModel),
     ),
   );
   await tester.pump();
 }
 
-class _RecordingAuthRepository implements AuthRepository {
+class _RecordingAuthRepository extends AuthRepository {
   _RecordingAuthRepository({
     this._signedIn = false,
     this.signOutFuture,
@@ -482,7 +604,9 @@ class _RecordingAuthRepository implements AuthRepository {
       Future<AuthOutcome>.value(AuthOutcome.signedIn);
 
   @override
-  Future<SignUpOutcome> signUp({required String email, required String password}) =>
+  Future<SignUpOutcome> signUp({required String email, required String password,
+    String? displayName,
+  }) =>
       Future<SignUpOutcome>.value(SignUpOutcome.created);
 
   @override
@@ -515,7 +639,7 @@ class _RecordingAuthRepository implements AuthRepository {
 class _FakeDataDeletionRepository implements DataDeletionRepository {
   _FakeDataDeletionRepository({this.shouldThrow = false});
 
-  final bool shouldThrow;
+  bool shouldThrow;
   int deleteChildDataCalls = 0;
   int deleteAccountDataCalls = 0;
 

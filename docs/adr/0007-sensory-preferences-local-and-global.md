@@ -20,9 +20,9 @@ O estado é global, não de uma tela isolada: `main()` cria `SensoryPreferencesV
 
 A aplicação global usa recursos já disponíveis, sem nova dependência:
 
-- contraste alto troca `ThemeData` mantendo tipografia e formas Serene Nest;
-- `textSize` multiplica a escala de texto do sistema (1.0 / 1.2 / 1.4), em vez de substituí-la, para não reduzir a leitura de quem já ampliou o texto no dispositivo;
-- `reduceMotion` e `disableAnimations` são refletidos em `MediaQuery`, e `pageTransitionsTheme` vai de transição padrão → desvanecimento → troca instantânea;
+- alto contraste, no sistema ou no app, ativa o tema de alto contraste mantendo tipografia e formas Serene Nest;
+- `textSize` multiplica o tamanho que o sistema calcula para cada fonte (1.0 / 1.2 / 1.4), sem substituir a curva de escala do aparelho por uma escala linear;
+- vale o ajuste mais restritivo de movimento entre aparelho e app; tema, transições e telas que leem `MediaQuery` usam a mesma decisão. Quando desativado, a troca de rota e de tema é instantânea;
 - o padrão de animação é **reduzida**, evitando movimento automático agressivo;
 - `SensoryPreferencesScope` expõe as escolhas para futuros eventos de feedback sonoro. Nenhum áudio é reproduzido nesta issue e nenhum asset é adicionado.
 
@@ -50,7 +50,7 @@ Daria feedback imediato, mas não há evento de feedback modelado no MVP e exigi
 
 - Nenhuma dependência ou skill nova é adicionada.
 - O ViewModel não conhece widgets nem rotas; a View não conhece a chave nem a biblioteca de persistência.
-- Testes usam `SharedPreferences.setMockInitialValues`, seguindo a convenção existente, e cobrem aplicação no bootstrap, mudança imediata e escala de texto combinada com a do sistema.
+- Testes usam `SharedPreferences.setMockInitialValues`, seguindo a convenção existente, e cobrem aplicação no bootstrap, mudanças em tempo real, integração com o jogo e escala não linear em tela estreita.
 - A tela de splash passou a rolar quando o texto ampliado não cabe, para evitar overflow causado pelo novo escalonamento global.
 - Trocar a persistência no futuro exige alterar apenas datasource e repositório (ADR-0002).
 - Som e feedback sonoro continuam sem efeito prático até que existam eventos de feedback no app.

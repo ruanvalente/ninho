@@ -8,11 +8,11 @@ import 'package:ninho/models/repositories/consent_repository.dart';
 import 'package:ninho/viewmodels/sign_up_view_model.dart';
 
 void main() {
-  test('Estado inicial está limpo e pronto para validar', () {
+  test('Estado inicial está limpo e não permite envio', () {
     final viewModel = _makeViewModel();
 
     expect(viewModel.status, SignUpStatus.idle);
-    expect(viewModel.canSubmit, isTrue);
+    expect(viewModel.canSubmit, isFalse);
     expect(viewModel.nameError, isNull);
     expect(viewModel.emailError, isNull);
     expect(viewModel.passwordError, isNull);
@@ -80,6 +80,7 @@ void main() {
 
     expect(repository.calls, 1);
     expect(repository.email, 'Ana@Example.com');
+    expect(repository.displayName, 'Ana');
     expect(viewModel.status, SignUpStatus.success);
     expect(viewModel.isSuccess, isTrue);
     expect(viewModel.canSubmit, isFalse);
@@ -269,7 +270,7 @@ void _fill(
   viewModel.confirmPasswordController.text = confirmation;
 }
 
-class _FakeSignUpRepository implements AuthRepository {
+class _FakeSignUpRepository extends AuthRepository {
   _FakeSignUpRepository({
     this.outcome = SignUpOutcome.created,
     this.completer,
@@ -281,6 +282,7 @@ class _FakeSignUpRepository implements AuthRepository {
   final bool shouldThrow;
   int calls = 0;
   String? email;
+  String? displayName;
 
   @override
   Future<AuthOutcome> signIn({
@@ -294,9 +296,11 @@ class _FakeSignUpRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     calls += 1;
     this.email = email;
+    this.displayName = displayName;
     if (shouldThrow) throw StateError('detalhe técnico');
     return completer?.future ?? outcome;
   }

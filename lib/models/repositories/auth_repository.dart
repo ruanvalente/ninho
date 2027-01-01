@@ -17,6 +17,8 @@ enum DeleteAccountOutcome {
 abstract class AuthRepository {
   const AuthRepository();
 
+  String? get currentDisplayName => null;
+
   Future<AuthOutcome> signIn({
     required String email,
     required String password,
@@ -25,6 +27,7 @@ abstract class AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   });
 
   /// Entrada com Google. Cancelamento do fluxo não é credencial inválida.
@@ -45,18 +48,23 @@ abstract class AuthRepository {
 }
 
 /// Temporary in-memory account store; nothing is persisted.
-class LocalAuthRepository implements AuthRepository {
+class LocalAuthRepository extends AuthRepository {
   LocalAuthRepository();
 
   static const String _testEmail = 'responsavel@example.com';
   static const String _testPassword = 'senha123';
 
   final Map<String, String> _registeredCredentials = <String, String>{};
+  final Map<String, String> _displayNames = <String, String>{};
   bool _isSignedIn = false;
   String? _signedInEmail;
 
   @override
   bool get isSignedIn => _isSignedIn;
+
+  @override
+  String? get currentDisplayName =>
+      _isSignedIn ? _displayNames[_signedInEmail] : null;
 
   @override
   Future<AuthOutcome> signIn({
@@ -82,6 +90,7 @@ class LocalAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail == _testEmail ||
@@ -89,6 +98,9 @@ class LocalAuthRepository implements AuthRepository {
       return SignUpOutcome.emailAlreadyInUse;
     }
     _registeredCredentials[normalizedEmail] = password;
+    if (displayName != null && displayName.trim().isNotEmpty) {
+      _displayNames[normalizedEmail] = displayName.trim();
+    }
     _isSignedIn = true;
     _signedInEmail = normalizedEmail;
     return SignUpOutcome.created;
@@ -109,6 +121,7 @@ class LocalAuthRepository implements AuthRepository {
     if (!_isSignedIn) return DeleteAccountOutcome.unavailable;
     if (_signedInEmail != null) {
       _registeredCredentials.remove(_signedInEmail);
+      _displayNames.remove(_signedInEmail);
     }
     _signedInEmail = null;
     _isSignedIn = false;

@@ -75,7 +75,7 @@ void main() {
     navigator.pushNamed('/forgot-password');
     await tester.pumpAndSettle();
 
-    expect(find.text('Esqueci minha senha'), findsOneWidget);
+    expect(find.text('Recuperar senha'), findsOneWidget);
     expect(find.text('Enviar instruções'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -154,7 +154,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
+    final signup = find.widgetWithText(TextButton, 'Criar conta');
+    await tester.ensureVisible(signup);
+    await tester.tap(signup);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Ana');

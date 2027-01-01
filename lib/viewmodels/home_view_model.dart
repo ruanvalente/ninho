@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/utils/home_greeting.dart';
 import '../models/entities/child_profile.dart';
 import '../models/entities/home_summary.dart';
 import '../models/repositories/child_profile_repository.dart';
@@ -13,11 +14,13 @@ class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this.homeRepository,
     required this.childProfileRepository,
+    this.accountDisplayName,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final HomeRepository homeRepository;
   final ChildProfileRepository childProfileRepository;
+  final String? accountDisplayName;
   final DateTime Function() _now;
 
   HomeStatus _status = HomeStatus.idle;
@@ -32,10 +35,12 @@ class HomeViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _status == HomeStatus.loading;
 
-  String get headline {
-    final name = _childName?.trim();
-    final suffix = name == null || name.isEmpty ? '!' : ', $name 👋';
-    return '$_greeting$suffix';
+  String get greeting => homeGreeting(_now().toLocal());
+
+  String? get welcome {
+    final name = firstGreetingName(_childName) ??
+        firstGreetingName(accountDisplayName);
+    return name == null ? null : 'Olá, $name!';
   }
 
   /// Personalizes the sample achievement without storing child data in the
@@ -44,14 +49,10 @@ class HomeViewModel extends ChangeNotifier {
     final message = _summary?.achievement?.message;
     if (message == null) return null;
     final name = _childName?.trim();
-    return message.replaceAll('{name}', name == null || name.isEmpty ? '' : ', $name');
-  }
-
-  String get _greeting {
-    final hour = _now().hour;
-    if (hour < 12) return 'Bom dia';
-    if (hour < 18) return 'Boa tarde';
-    return 'Boa noite';
+    return message.replaceAll(
+      '{name}',
+      name == null || name.isEmpty ? '' : ', $name',
+    );
   }
 
   @override
@@ -81,13 +82,13 @@ class HomeViewModel extends ChangeNotifier {
     } catch (_) {
       if (!_isCurrent(generation) || hadContent) return;
       _status = HomeStatus.failure;
-      _errorMessage =
-          'Não foi possível carregar sua página inicial. Tente novamente em instantes.';
+      _errorMessage = 'Não foi possível carregar sua página inicial. Tente novamente em instantes.';
     }
     notifyListeners();
   }
 
   Future<void> retry() => load();
 
-  bool _isCurrent(int generation) => !_disposed && generation == _loadGeneration;
+  bool _isCurrent(int generation) =>
+      !_disposed && generation == _loadGeneration;
 }

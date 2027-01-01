@@ -44,6 +44,12 @@ class _InstantPageTransition extends PageTransitionsBuilder {
   const _InstantPageTransition();
 
   @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,

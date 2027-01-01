@@ -51,10 +51,10 @@ void main() {
           widget.properties.button == true,
     );
     expect(submit, findsOneWidget);
-    expect(tester.widget<Semantics>(submit).properties.enabled, isTrue);
+    expect(tester.widget<Semantics>(submit).properties.enabled, isFalse);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-      isNotNull,
+      isNull,
     );
   });
 
@@ -71,7 +71,7 @@ void main() {
     expect(checkboxSide?.width, 2);
 
     final buttonSide = theme.filledButtonTheme.style?.side?.resolve(states);
-    expect(buttonSide?.color, AppColors.primary);
+    expect(buttonSide?.color, AppColors.onPrimary);
 
     final textButtonSide = theme.textButtonTheme.style?.side?.resolve(states);
     expect(textButtonSide?.color, AppColors.primary);
@@ -273,15 +273,15 @@ void main() {
     final viewModel = _makeViewModel(repository: repository);
     await _pumpSignUp(tester, viewModel);
 
+    await tester.enterText(find.byType(TextField).at(0), 'Ana');
     await tester.enterText(find.byType(TextField).at(1), 'sem-arroba');
     await tester.enterText(find.byType(TextField).at(2), 'curta');
     await tester.enterText(find.byType(TextField).at(3), 'outra');
-    await tester.pump();
+    await _tapTerms(tester);
     await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
     expect(repository.calls, 0);
-    expect(find.text('Informe seu nome.'), findsOneWidget);
     expect(find.text('Informe um e-mail válido.'), findsOneWidget);
     expect(
       find.text('Use uma senha com pelo menos 8 caracteres.'),
@@ -300,36 +300,55 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.widget<TextField>(find.byType(TextField).at(0)).decoration?.errorText,
-      'Informe seu nome.',
-    );
-    expect(
       tester.widget<TextField>(find.byType(TextField).at(1)).decoration?.errorText,
       'Informe um e-mail válido.',
     );
     expect(find.text('Onboarding'), findsNothing);
   });
 
-  testWidgets('Consentimento é obrigatório e exibe erro acessível',
-      (tester) async {
-    final viewModel = _makeViewModel();
-    await _pumpSignUp(tester, viewModel);
 
-    await _fillValidForm(tester);
-    await _tapSubmit(tester);
-    await tester.pumpAndSettle();
+  testWidgets('Cadastro separa as ações em tela estreita com texto ampliado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpSignUp(tester, _makeViewModel(), textScale: 2);
 
-    const message =
-        'Confirme que leu e concorda com os termos e a política de privacidade.';
-    expect(find.text(message), findsOneWidget);
-    final liveRegion = find.byWidgetPredicate(
-      (widget) => widget is Semantics && widget.properties.liveRegion == true,
-    );
+    final signup = find.widgetWithText(FilledButton, 'Criar conta');
+    final login = find.widgetWithText(TextButton, 'Já tenho uma conta');
     expect(
-      find.descendant(of: liveRegion, matching: find.text(message)),
-      findsOneWidget,
+      tester.getTopLeft(login).dy - tester.getBottomLeft(signup).dy,
+      greaterThanOrEqualTo(12),
     );
-    expect(find.textContaining('Exception'), findsNothing);
+    await tester.ensureVisible(login);
+    await tester.pumpAndSettle();
+    expect(login.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Criar conta só habilita com campos preenchidos e aceite', (
+    tester,
+  ) async {
+    final repository = _FakeSignUpRepository();
+    final viewModel = _makeViewModel(repository: repository);
+    await _pumpSignUp(tester, viewModel);
+    final submit = find.widgetWithText(FilledButton, 'Criar conta');
+
+    await _tapTerms(tester);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    await _tapTerms(tester);
+    await _fillValidForm(tester);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(find.text('Campo obrigatório.'), findsOneWidget);
+    expect(repository.calls, 0);
+
+    await _tapTerms(tester);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+
+    await _tapTerms(tester);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(repository.calls, 0);
     expect(find.text('Onboarding'), findsNothing);
   });
 
@@ -467,6 +486,24 @@ void main() {
       },
     );
   }
+
+  testWidgets('Cadastro alcança o aceite e seus links com texto ampliado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final model = _makeViewModel();
+    await _pumpSignUp(tester, model, textScale: 2);
+    final privacy = find.widgetWithText(TextButton, 'política de privacidade');
+    await tester.ensureVisible(privacy);
+    await tester.pumpAndSettle();
+    await tester.tap(privacy);
+    await tester.pumpAndSettle();
+    expect(find.text('Política de privacidade'), findsWidgets);
+    expect(model.acceptedTerms, isFalse);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Link dos termos abre o documento dentro do app',
       (tester) async {
@@ -666,11 +703,15 @@ Future<void> _pumpSignUpAtSize(
   await _pumpSignUp(tester, viewModel);
 }
 
-Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel) {
+Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel, {double textScale = 1}) {
   return tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
       initialRoute: '/signup',
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       routes: {
         '/signup': (_) => SignUpScreen(viewModel: viewModel),
         '/onboarding': (_) => const Scaffold(body: Text('Onboarding')),
@@ -684,7 +725,7 @@ Future<void> _pumpSignUp(WidgetTester tester, SignUpViewModel viewModel) {
   );
 }
 
-class _FakeSignUpRepository implements AuthRepository {
+class _FakeSignUpRepository extends AuthRepository {
   _FakeSignUpRepository({
     this.outcome = SignUpOutcome.created,
     this.completer,
@@ -706,6 +747,7 @@ class _FakeSignUpRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     calls += 1;
     return completer?.future ?? outcome;

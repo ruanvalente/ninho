@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/ninho_focus_ring.dart';
-import '../../../core/design_system/tokens.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/design_system/ninho_focus_ring.dart';
+import '../../core/design_system/tokens.dart';
 import '../../models/entities/memory_card_state.dart';
 import '../../models/entities/memory_pair.dart';
 
@@ -89,15 +90,15 @@ class _MemoryCardState extends State<MemoryCard>
       child: ExcludeSemantics(
         child: NinhoFocusRing(
           focusNode: _focusNode,
-          borderRadius: AppRadius.xl,
+          borderRadius: AppRadius.lg,
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               focusNode: _focusNode,
               onTap: action,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => _buildFace(context),
@@ -136,24 +137,15 @@ class _MemoryCardState extends State<MemoryCard>
 
   Widget _buildBack(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final highContrast = MediaQuery.highContrastOf(context);
     return Container(
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.outlineVariant, width: 1),
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: highContrast ? Border.all(color: colors.outline, width: 2) : null,
       ),
       child: Center(
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: colors.onPrimaryContainer.withValues(alpha: 0.35),
-              width: 2,
-            ),
-          ),
-        ),
+        child: Icon(Icons.extension_outlined, color: colors.primary, size: 30),
       ),
     );
   }
@@ -162,19 +154,23 @@ class _MemoryCardState extends State<MemoryCard>
     final colors = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final matched = widget.state.isMatched;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final fill = matched
+        ? (highContrast ? colors.secondaryContainer : AppColors.successContainer)
+        : colors.surfaceContainerLowest;
+    final ink = matched && !highContrast
+        ? AppColors.onSuccessContainer
+        : matched ? colors.onSecondaryContainer : colors.onSurface;
     return Container(
       decoration: BoxDecoration(
-        color: matched ? colors.secondaryContainer : colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(
-          color: matched ? colors.secondary : colors.primary,
-          width: 2,
-        ),
+        color: fill,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: highContrast ? Border.all(color: colors.outline, width: 2) : null,
       ),
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
+            padding: const EdgeInsets.all(AppSpacing.xs),
             child: Column(
               children: [
                 Expanded(
@@ -185,16 +181,14 @@ class _MemoryCardState extends State<MemoryCard>
                       errorBuilder: (context, _, _) => Text(
                         widget.pair.label,
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: matched
-                              ? colors.onSecondaryContainer
-                              : colors.onSurface,
+                          color: ink,
                         ),
                         textAlign: TextAlign.center,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 2),
                 Text(
                   widget.pair.label,
                   maxLines: 2,
@@ -216,7 +210,7 @@ class _MemoryCardState extends State<MemoryCard>
               child: Icon(
                 Icons.check_rounded,
                 size: 20,
-                color: colors.onSecondaryContainer,
+                color: ink,
               ),
             ),
         ],

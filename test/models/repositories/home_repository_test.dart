@@ -22,6 +22,7 @@ void main() {
       ActivityCategory.emotions,
       ActivityCategory.autonomy,
     ]);
+    expect(summary.activities, demoActivities.take(2));
     expect(summary.isEmpty, isFalse);
   });
 

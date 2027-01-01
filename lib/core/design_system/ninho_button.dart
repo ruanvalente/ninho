@@ -13,6 +13,7 @@ class NinhoButton extends StatelessWidget {
     this.variant = NinhoButtonVariant.primary,
     this.isLoading = false,
     this.icon,
+    this.leading,
     this.autofocus = false,
   });
 
@@ -22,6 +23,7 @@ class NinhoButton extends StatelessWidget {
   final NinhoButtonVariant variant;
   final bool isLoading;
   final IconData? icon;
+  final Widget? leading;
   final bool autofocus;
 
   @override
@@ -85,12 +87,13 @@ class NinhoButton extends StatelessWidget {
       );
     }
 
-    if (icon == null) return Text(label);
+    final leadingWidget = leading ?? (icon == null ? null : Icon(icon, size: 20));
+    if (leadingWidget == null) return Text(label);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 20),
+        leadingWidget,
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(label, textAlign: TextAlign.center),

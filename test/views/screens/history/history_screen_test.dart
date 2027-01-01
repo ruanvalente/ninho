@@ -50,14 +50,34 @@ void main() {
     expect(find.text('Quarta-feira, 25 de novembro'), findsOneWidget);
     expect(find.text('Encontre os Pares'), findsOneWidget);
     expect(find.text('Encontre o Objeto'), findsOneWidget);
-    expect(find.text('Memória · 3 de 3 passos concluídos · 5 min'),
+    expect(find.text('Memória · 3 de 3 passos concluídos'),
         findsOneWidget);
-    expect(find.text('Atenção · 3 de 3 passos concluídos · 5 min'),
+    expect(find.text('Atenção · 3 de 3 passos concluídos'),
         findsOneWidget);
+    expect(find.text('5 min'), findsNWidgets(3));
     expect(
       find.bySemanticsLabel(
         'Encontre os Pares. Memória. 3 de 3 passos concluídos. Tempo: 5 min.',
       ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Histórico mantém passos e duração em 320 dp com texto a 200%', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpScreen(tester, await _seededRepository());
+
+    final duration = find.text('5 min').first;
+    await tester.ensureVisible(duration);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(duration).top, lessThan(568));
+    expect(
+      find.bySemanticsLabel('Encontre os Pares. Memória. 3 de 3 passos concluídos. Tempo: 5 min.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

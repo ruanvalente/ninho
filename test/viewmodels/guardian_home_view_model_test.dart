@@ -44,7 +44,7 @@ void main() {
 
     expect(viewModel.status, GuardianHomeStatus.idle);
     expect(viewModel.summary, isNull);
-    expect(viewModel.greeting, 'Olá!');
+    expect(viewModel.greeting, 'Bom dia!');
   });
 
   test('Carrega resumo mantendo a saudação genérica', () async {
@@ -55,7 +55,7 @@ void main() {
 
     expect(viewModel.status, GuardianHomeStatus.success);
     expect(viewModel.summary, same(_summary));
-    expect(viewModel.greeting, 'Olá!');
+    expect(viewModel.greeting, 'Bom dia!');
     expect(viewModel.errorMessage, isNull);
   });
 
@@ -69,7 +69,7 @@ void main() {
 
     await viewModel.load();
 
-    expect(viewModel.greeting, 'Olá!');
+    expect(viewModel.greeting, 'Bom dia!');
     expect(viewModel.summary?.isEmpty, isFalse);
   });
 
@@ -246,6 +246,7 @@ GuardianHomeViewModel _makeViewModel({
   GuardianHomeRepository? repository,
 }) {
   return GuardianHomeViewModel(
+    now: () => DateTime(2026, 12, 7, 9),
     repository: repository ?? _FakeGuardianHomeRepository(),
   );
 }

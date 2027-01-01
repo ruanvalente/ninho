@@ -65,6 +65,8 @@ class OnboardingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> skipIntroduction() => _finish(OnboardingExit.profileSelection);
+
   Future<void> skipToLogin() => _finish(OnboardingExit.login);
 
   Future<void> _finish(OnboardingExit exit) async {

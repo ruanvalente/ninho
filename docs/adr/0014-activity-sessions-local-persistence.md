@@ -25,6 +25,16 @@ período antigo é mantido silenciosamente; se falhar sem conteúdo, o
 retry retenta o período pedido. Nenhuma decisão arquitetural nova;
 status continua `Accepted`.
 
+## Emenda — atualização de Progresso e Histórico (#20/#21)
+
+A instância de repositório da sessão autenticada coordena as gravações e a
+limpeza de sessões locais da conta. Uma mutação concluída com sucesso sinaliza
+os ViewModels de Progresso e Histórico abertos, que releem o repositório sem
+consulta periódica. O Progresso mantém o filtro solicitado; a tela de conclusão
+continua sem esperar pela gravação. A limpeza pode usar o escopo capturado da
+conta, mas participa da mesma fila de gravações da sessão, sem sinal global
+entre contas. Falhas de gravação não disparam a atualização.
+
 ## Context
 
 A issue #51 pede que as sessões de atividade persistam localmente e que as

@@ -3,18 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../models/entities/activity.dart';
 import '../../../viewmodels/activities_view_model.dart';
-import '../../widgets/activity_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_state.dart';
-import '../../widgets/filter_chip.dart';
-import '../../widgets/search_bar.dart';
-
-const double _contentMaxWidth = 720;
+import '../discovery/discovery_layout.dart';
 
 class ActivitiesScreen extends StatefulWidget {
-  const ActivitiesScreen({super.key, required this.viewModel});
+  const ActivitiesScreen({
+    super.key,
+    required this.viewModel,
+    this.initialCategory,
+    this.openCategories = false,
+  });
 
   final ActivitiesViewModel viewModel;
+  final ActivityCategory? initialCategory;
+  final bool openCategories;
 
   @override
   State<ActivitiesScreen> createState() => _ActivitiesScreenState();
@@ -22,10 +25,14 @@ class ActivitiesScreen extends StatefulWidget {
 
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _categoriesFocus = FocusNode();
+  final GlobalKey _categoriesKey = GlobalKey();
+  bool _didFocusCategories = false;
 
   @override
   void initState() {
     super.initState();
+    widget.viewModel.setCategory(widget.initialCategory);
     widget.viewModel.addListener(_onViewModelChanged);
     widget.viewModel.load();
   }
@@ -35,6 +42,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     widget.viewModel.removeListener(_onViewModelChanged);
     widget.viewModel.dispose();
     _searchController.dispose();
+    _categoriesFocus.dispose();
     super.dispose();
   }
 
@@ -44,6 +52,14 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
       _searchController.text = widget.viewModel.query;
     }
     setState(() {});
+    if (widget.openCategories &&
+        !_didFocusCategories &&
+        widget.viewModel.status == ActivitiesStatus.success) {
+      _didFocusCategories = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusCategories();
+      });
+    }
   }
 
   void _openActivity(Activity activity) {
@@ -57,155 +73,135 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        title: Semantics(header: true, child: const Text('Ninho')),
-      ),
-      body: SafeArea(child: _buildBody()),
+      backgroundColor: colors.surfaceContainerLowest,
+      body: SafeArea(bottom: false, child: _buildBody()),
     );
   }
 
   Widget _buildBody() {
     final viewModel = widget.viewModel;
-    final theme = Theme.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    switch (viewModel.status) {
-      case ActivitiesStatus.idle:
-      case ActivitiesStatus.loading:
-        return _buildLoading(theme.textTheme);
-      case ActivitiesStatus.failure:
-        return _buildScrollableState(
-          _buildError(viewModel),
-          withFilters: false,
-        );
-      case ActivitiesStatus.success:
-        return _buildScrollableState(
-          viewModel.visibleActivities.isEmpty
-              ? _buildEmpty(viewModel)
-              : _buildActivities(viewModel, theme),
-        );
-    }
-  }
-
-  Widget _buildScrollableState(Widget child, {bool withFilters = true}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeading(Theme.of(context).textTheme),
-                  if (withFilters) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildSearch(),
-                    const SizedBox(height: AppSpacing.md),
-                    _buildFilters(),
-                  ],
-                  const SizedBox(height: AppSpacing.xl),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight > AppSpacing.xl * 2
-                          ? constraints.maxHeight - AppSpacing.xl * 3
-                          : 0,
-                    ),
-                    child: child,
-                  ),
-                ],
-              ),
+    return switch (viewModel.status) {
+      ActivitiesStatus.idle ||
+      ActivitiesStatus.loading => _buildLoading(textTheme),
+      ActivitiesStatus.failure => _buildLayout(content: _buildError(viewModel)),
+      ActivitiesStatus.success => _buildLayout(
+        withFilters: true,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Focus(
+              key: _categoriesKey,
+              focusNode: _categoriesFocus,
+              skipTraversal: true,
+              child: const DiscoverySectionTitle('Categorias'),
             ),
+            const SizedBox(height: AppSpacing.xs),
+            _buildFilters(),
+            const SizedBox(height: AppSpacing.md),
+            if (viewModel.visibleActivities.isEmpty)
+              _buildEmpty(viewModel)
+            else ...[
+              const DiscoverySectionTitle('Escolha uma atividade'),
+              const SizedBox(height: AppSpacing.xs),
+              DiscoveryActivities(
+                activities: viewModel.visibleActivities,
+                onOpen: _openActivity,
+              ),
+            ],
+          ],
+        ),
+      ),
+    };
+  }
+
+  Widget _buildLayout({required Widget content, bool withFilters = false}) {
+    return DiscoveryLayout(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DiscoveryHeading(
+            eyebrow: 'Explore no seu tempo',
+            title: 'Atividades',
+            leading: ModalRoute.of(context)?.canPop == true
+                ? const BackButton()
+                : null,
           ),
-        );
-      },
+          if (withFilters) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(child: _buildSearch()),
+                const SizedBox(width: AppSpacing.xs),
+                DiscoveryFilterButton(onPressed: _focusCategories),
+              ],
+            ),
+          ],
+        ],
+      ),
+      content: content,
     );
   }
 
-  Widget _buildHeading(TextTheme textTheme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text('Atividades', style: textTheme.headlineSmall),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Escolha algo tranquilo e divertido para fazer hoje.',
-          style: textTheme.bodyMedium,
-        ),
-      ],
-    );
+  void _focusCategories() {
+    final categories = _categoriesKey.currentContext;
+    if (categories == null) return;
+    _categoriesFocus.requestFocus();
+    Scrollable.ensureVisible(categories);
   }
 
   Widget _buildSearch() {
-    final viewModel = widget.viewModel;
-
-    return NinhoSearchBar(
-      controller: _searchController,
-      label: 'Buscar atividades',
-      hintText: 'Busque por nome ou categoria',
-      onChanged: viewModel.setQuery,
-      onClear: () {
-        _searchController.clear();
-        viewModel.setQuery('');
-      },
+    final theme = Theme.of(context);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _searchController,
+      builder: (context, value, _) => TextField(
+        controller: _searchController,
+        style: theme.textTheme.bodySmall,
+        textInputAction: TextInputAction.search,
+        onChanged: widget.viewModel.setQuery,
+        decoration: InputDecoration(
+          labelText: 'Buscar atividades',
+          labelStyle: theme.textTheme.bodySmall,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 12,
+            horizontal: 16,
+          ),
+          constraints: const BoxConstraints(minHeight: 49),
+          floatingLabelBehavior: FloatingLabelBehavior.never,
+          prefixIcon: const Icon(Icons.search_outlined),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpar busca',
+                  onPressed: () {
+                    _searchController.clear();
+                    widget.viewModel.setQuery('');
+                  },
+                  icon: const Icon(Icons.close),
+                ),
+          filled: true,
+          fillColor: theme.colorScheme.surfaceContainerLow,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildFilters() {
     final viewModel = widget.viewModel;
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _buildFilterChip(
-            label: 'Todas',
-            selected: viewModel.selectedCategory == null,
-            onSelected: (_) => viewModel.setCategory(null),
-          ),
-          for (final category in ActivityCategory.values)
-            _buildFilterChip(
-              label: category.label,
-              selected: viewModel.selectedCategory == category,
-              onSelected: (_) => viewModel.setCategory(category),
-            ),
-        ],
+    return DiscoveryCategories(
+      categories: discoveryCategoryOrder,
+      selected: viewModel.selectedCategory,
+      onSelect: (category) => viewModel.setCategory(
+        viewModel.selectedCategory == category ? null : category,
       ),
-    );
-  }
-
-  Widget _buildFilterChip({
-    required String label,
-    required bool selected,
-    required ValueChanged<bool> onSelected,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: NinhoFilterChip(
-        label: label,
-        selected: selected,
-        onSelected: onSelected,
-      ),
-    );
-  }
-
-  Widget _buildActivities(ActivitiesViewModel viewModel, ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final activity in viewModel.visibleActivities) ...[
-          ActivityCard(
-            activity: activity,
-            onTap: () => _openActivity(activity),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-      ],
     );
   }
 

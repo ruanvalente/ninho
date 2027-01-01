@@ -55,33 +55,54 @@ const List<CNTabBarItem> _nativeTabItems = <CNTabBarItem>[
   ),
 ];
 
-const List<NavigationDestination> _destinations = <NavigationDestination>[
+const List<NavigationDestination> _destinations = [
   NavigationDestination(
-    icon: Icon(Icons.home_outlined),
-    selectedIcon: Icon(Icons.home),
+    icon: Icon(Icons.home_rounded),
+    selectedIcon: _ActiveTabIcon(Icons.home_rounded),
     label: 'Início',
   ),
   NavigationDestination(
-    icon: Icon(Icons.grid_view_outlined),
-    selectedIcon: Icon(Icons.grid_view_rounded),
+    icon: Icon(Icons.grid_view_rounded),
+    selectedIcon: _ActiveTabIcon(Icons.grid_view_rounded),
     label: 'Atividades',
   ),
   NavigationDestination(
-    icon: Icon(Icons.calendar_month_outlined),
-    selectedIcon: Icon(Icons.calendar_month),
+    icon: Icon(Icons.calendar_today_outlined),
+    selectedIcon: _ActiveTabIcon(Icons.calendar_today_outlined),
     label: 'Rotina',
   ),
   NavigationDestination(
-    icon: Icon(Icons.trending_up_outlined),
-    selectedIcon: Icon(Icons.trending_up),
+    icon: Icon(Icons.trending_up_rounded),
+    selectedIcon: _ActiveTabIcon(Icons.trending_up_rounded),
     label: 'Progresso',
   ),
   NavigationDestination(
-    icon: Icon(Icons.person_outline),
-    selectedIcon: Icon(Icons.person),
+    icon: Icon(Icons.person_outline_rounded),
+    selectedIcon: _ActiveTabIcon(Icons.person_outline_rounded),
     label: 'Perfil',
   ),
 ];
+
+class _ActiveTabIcon extends StatelessWidget {
+  const _ActiveTabIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: 46,
+      height: 27,
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(
+        color: colors.surfaceContainer,
+        shape: const StadiumBorder(),
+      ),
+      child: Icon(icon),
+    );
+  }
+}
 
 /// Whether the tab subtree is the currently selected tab. Screens watch
 /// this to refresh when their tab becomes active again; outside the shell
@@ -97,7 +118,9 @@ class ShellTabVisibility extends InheritedWidget {
   final bool active;
 
   static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ShellTabVisibility>()?.active ??
+      context
+          .dependOnInheritedWidgetOfExactType<ShellTabVisibility>()
+          ?.active ??
       true;
 
   @override
@@ -220,21 +243,23 @@ class _NinhoAppShellState extends State<NinhoAppShell> {
       );
     }
 
-    // Android mantém exatamente a NavigationBar Material atual.
     final colors = theme.colorScheme;
-    return DecoratedBox(
+    final scale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    return ColoredBox(
       key: _bottomNavigationKey,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _onDestinationSelected,
-          destinations: _destinations,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      color: colors.surfaceContainerLowest,
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          child: NavigationBar(
+            height: 55 * scale.clamp(1, double.infinity),
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onDestinationSelected,
+            destinations: _destinations,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          ),
         ),
       ),
     );

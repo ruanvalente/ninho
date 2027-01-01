@@ -14,6 +14,9 @@ class FirebaseAuthRepository extends AuthRepository {
   bool get isSignedIn => _source.isSignedIn;
 
   @override
+  String? get currentDisplayName => _source.currentDisplayName;
+
+  @override
   Future<AuthOutcome> signIn({
     required String email,
     required String password,
@@ -23,7 +26,12 @@ class FirebaseAuthRepository extends AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
-  }) => _source.signUp(email: email, password: password);
+    String? displayName,
+  }) => _source.signUp(
+    email: email,
+    password: password,
+    displayName: displayName,
+  );
 
   @override
   Future<AuthOutcome> signInWithGoogle() => _source.signInWithGoogle();

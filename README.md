@@ -22,13 +22,13 @@ Trabalho guiado pela auditoria de 2026-12-04 (ver [GitHub Issues](https://github
 - Design System Serene Nest ([#55](https://github.com/ruanvalente/ninho/issues/55)) e cobertura de testes ([#56](https://github.com/ruanvalente/ninho/issues/56)).
 - README e versionamento alinhados às releases ([#57](https://github.com/ruanvalente/ninho/issues/57)).
 - LGPD: Termos/Privacidade no app, consentimento registrado e exclusão de dados/conta ([#50](https://github.com/ruanvalente/ninho/issues/50)).
+- Em aparelhos compartilhados, cada conta tem perfil, rotina, histórico, aceite e onboarding próprios; preferências sensoriais continuam globais. Dados antigos sem titularidade não são atribuídos nem apagados automaticamente ([ADR-0016](docs/adr/0016-account-local-data-scope.md)).
 - Sessões persistidas localmente, com Histórico e Progresso com dados reais ([#51](https://github.com/ruanvalente/ninho/issues/51)).
 - Primeira atividade jogável, "Encontre os Pares" ([#52](https://github.com/ruanvalente/ninho/issues/52)).
-- Homes da criança e do responsável com dados reais ([#53](https://github.com/ruanvalente/ninho/issues/53)).
+- Homes da criança e do responsável com dados reais ([#53](https://github.com/ruanvalente/ninho/issues/53)). No primeiro acesso, cada modo abre a Home correspondente; a Home do responsável oferece acesso ao perfil da criança ([#87](https://github.com/ruanvalente/ninho/issues/87)).
 
 **A seguir:**
 
-- Perfil e configurações ([#22](https://github.com/ruanvalente/ninho/issues/22)).
 - Progresso da criança ([#20](https://github.com/ruanvalente/ninho/issues/20)) e do responsável ([#21](https://github.com/ruanvalente/ninho/issues/21)).
 - Edição de acessibilidade e preferências sensoriais ([#23](https://github.com/ruanvalente/ninho/issues/23)) e estados globais de erro e carregamento ([#24](https://github.com/ruanvalente/ninho/issues/24)).
 - Validação manual do Firebase com conta real ([#40](https://github.com/ruanvalente/ninho/issues/40)); tela dedicada de conquistas ([#25](https://github.com/ruanvalente/ninho/issues/25)); assinatura de release e deploy em lojas ([#58](https://github.com/ruanvalente/ninho/issues/58)).
@@ -69,9 +69,8 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (GitHub Action
 - **Analyze & test**: `flutter pub get`, `flutter analyze` e `flutter test` (canal stable, runner `ubuntu-latest`).
 - **Build debug APK**: `flutter build apk --debug`, após o job de análise e testes.
 - **Build release Android**: `flutter build apk --release` e `flutter build appbundle --release` (runner `ubuntu-latest`), após o job de análise e testes; o APK e o App Bundle são publicados como artifacts do workflow (`ninho-release-apk`, `ninho-release-aab`, retenção de 14 dias).
-- **Build release iOS**: `flutter build ios --release --no-codesign` (runner `macos-latest`), após o job de análise e testes; o `.app` é publicado como artifact (`ninho-release-ios-app`, retenção de 14 dias). Não exige conta Apple Developer nem assinatura.
 
-Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa hoje a chave de debug (ver `android/app/build.gradle.kts`); a assinatura de release e o deploy em lojas ficam para a [#58](https://github.com/ruanvalente/ninho/issues/58). As lanes do Fastlane ([`fastlane/`](fastlane/)) reproduzem os mesmos builds localmente.
+Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa hoje a chave de debug (ver `android/app/build.gradle.kts`); a assinatura de release e o deploy em lojas ficam para a [#58](https://github.com/ruanvalente/ninho/issues/58). As lanes do Fastlane ([`fastlane/`](fastlane/)) reproduzem os builds Android localmente.
 
 ## Arquitetura
 
@@ -90,16 +89,17 @@ A navegação usa shell por perfil com bottom navigation contendo ícone **e** t
 ## Funcionalidades implementadas
 
 - Splash, onboarding, login/cadastro, recuperação de senha, seleção e setup de perfil.
-- Preferências sensoriais aplicadas de forma global (som, animação, feedback, contraste e texto).
+- Perfil e configurações ([#22](https://github.com/ruanvalente/ninho/issues/22)): consulta e edição local do perfil da criança ([#30](https://github.com/ruanvalente/ninho/issues/30)), acesso às preferências sensoriais, privacidade e logout. Notificações, Segurança, Ajuda e Sobre aparecem como “Em breve”.
+- Preferências sensoriais globais: o Ninho preserva a escala de texto do aparelho, respeita o alto contraste e aplica o ajuste mais restritivo de movimento entre o app e o sistema.
 - Home da criança e Home do responsável.
 - Biblioteca de atividades com busca, filtros, detalhes, execução passo a passo, confirmação ao sair e resultado sereno.
 - Rotina visual diária: conclusão por data, criação/edição, reordenação e remoção de etapas, integração com "Adicionar à rotina" e card da Home ([ADR-0011](docs/adr/0011-single-local-routine-with-daily-completion.md)).
 - Sessões de atividade persistidas localmente, com Histórico e Progresso mostrando dados reais e filtros "Esta semana"/"Tudo" ([ADR-0014](docs/adr/0014-activity-sessions-local-persistence.md)).
-- Primeira atividade jogável, "Encontre os Pares" (jogo da memória 3×4 com SVGs próprios, tentativas e acertos no resultado) ([ADR-0013](docs/adr/0013-memory-game-variant-b.md)).
+- Primeira atividade jogável, "Encontre os Pares" (jogo da memória 3×4 com SVGs próprios, prévia sem limite de tempo ou início em 3 segundos, tentativas e acertos no resultado) ([ADR-0013](docs/adr/0013-memory-game-variant-b.md)).
 - Homes da criança e do responsável alimentadas por dados reais (rotina salva, sessões, catálogo e perfil), com empty states honestos onde ainda não há dado ([ADR-0015](docs/adr/0015-real-home-data.md)).
 - Cliente Firebase Auth com sessão inicial; regras do Firestore mantidas em modo travado.
 - Logout (`FEAT: Logout`, issue #4): `Perfil → CONTA → Sair`, com confirmação acessível (`Sair da conta?`, `Ficar`, `Sair da conta`); `await AuthRepository.signOut()`; sucesso (`Sessão encerrada.`) leva a `/login` limpando nested navigators e a pilha raiz (sem back protegido, sem reautenticação automática, sem repetir onboarding); falha mostra `Não foi possível sair agora. Tente novamente.` com `Tentar novamente`/`Voltar` sem navegar; encerra sessão de autenticação + estado sensível em memória, **não** apaga dados locais (`child_profile`, `sensory_preferences`, `routine`, `onboarding_completed`, progresso, conquistas, configurações, preferências) e não reseta preferências; `Sair da atividade` (issue #16) é separado.
-- LGPD (`FEAT: LGPD — Terms/Privacy accessible and data/account deletion`, issue #50): Termos de Uso e Política de Privacidade (minuta v1.0, pt-BR, com data de atualização) legíveis dentro do app (`/termos-de-uso`, `/politica-de-privacidade`); o checkbox do cadastro abre os documentos e o cadastro exige aceite explícito; o consentimento (versão aceita + data) é registrado junto à conta (`consent_record`); `Perfil → PRIVACIDADE E DADOS` oferece leitura dos documentos, exclusão dos dados da criança (perfil + rotina locais) e exclusão da conta (conta remota + dados locais), ambas com confirmação. Os textos são **minuta pendente de revisão de produto/legal**, não a versão final ([ADR-0012](docs/adr/0012-lgpd-consent-and-deletion.md)).
+- LGPD (`FEAT: LGPD — Terms/Privacy accessible and data/account deletion`, issue #50): Termos de Uso e Política de Privacidade (minuta v1.0, pt-BR, com data de atualização) legíveis dentro do app (`/termos-de-uso`, `/politica-de-privacidade`); o checkbox do cadastro abre os documentos e o cadastro exige aceite explícito; o consentimento (versão aceita + data) é registrado junto à conta (`consent_record`); `Perfil → PRIVACIDADE E DADOS` oferece leitura dos documentos, exclusão dos dados da criança (perfil, rotina e histórico de atividades locais) e exclusão da conta (conta remota e dados locais), ambas com confirmação. Se apenas a limpeza local falhar, o app informa e oferece retomada sem excluir a conta remota outra vez. Os textos são **minuta pendente de revisão de produto/legal**, não a versão final ([ADR-0012](docs/adr/0012-lgpd-consent-and-deletion.md)).
 
 ## Limites do MVP
 

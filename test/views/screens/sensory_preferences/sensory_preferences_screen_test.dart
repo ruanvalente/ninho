@@ -10,39 +10,35 @@ import 'package:ninho/models/repositories/sensory_preferences_repository.dart';
 import 'package:ninho/viewmodels/sensory_preferences_view_model.dart';
 import 'package:ninho/views/screens/sensory_preferences/sensory_preferences_screen.dart';
 
-const String _headline = 'Como deixar o Ninho mais confortável para você?';
+const String _headline = 'Do seu jeito';
 const String _saveLabel = 'Salvar preferências e continuar';
 const String _laterLabel = 'Configurar isso mais tarde';
 
-const String _soundOn =
-    'Ativados. Sons orgânicos bem atenuados.';
-const String _soundOff =
-    'Desativados (Silencioso). Nenhum som emitido pelo aplicativo.';
-const String _motionReduced =
-    'Reduzidas. Apenas desvanecimento suave. Recomendado.';
-const String _contrastHigh =
-    'Alto Contraste. Máxima legibilidade e separação de planos.';
-const String _textVeryLarge =
-    'Muito grande. Maior destaque para todas as letras.';
+const String _soundOn = 'Sons: Ativados';
+const String _soundOff = 'Sons: Silencioso';
+const String _motionReduced = 'Movimento: Reduzido';
+const String _contrastHigh = 'Contraste: Alto contraste';
+const String _textVeryLarge = 'Tamanho do texto: Muito grande';
 
 void main() {
-  testWidgets('Exibe os cinco grupos com semântica de escolha única',
-      (tester) async {
+  testWidgets('Exibe os cinco grupos com semântica de escolha única', (
+    tester,
+  ) async {
     await _pumpScreen(tester, _makeViewModel());
 
     expect(find.text(_headline), findsOneWidget);
     for (final label in <String>[
       _soundOn,
       _soundOff,
-      'Normais. Transições fluidas padrão.',
+      'Movimento: Normal',
       _motionReduced,
-      'Desativadas (Estático). Troca direta de telas, sem deslizar.',
-      'Apenas Visual. Mudanças visíveis e calmas, sem áudio.',
-      'Visual + Som delicado. Feedback visual com som suave.',
-      'Tons Suaves (Padrão Calmo). Fundos suaves e sem clarões.',
+      'Movimento: Desativado',
+      'Feedback: Só visual',
+      'Feedback: Visual e som',
+      'Contraste: Suave',
       _contrastHigh,
-      'Normal. Tamanho padrão de leitura.',
-      'Grande. Letras maiores para leitura confortável.',
+      'Tamanho do texto: Normal',
+      'Tamanho do texto: Grande',
       _textVeryLarge,
     ]) {
       final properties = _semantics(tester, label).properties;
@@ -52,36 +48,22 @@ void main() {
     }
     expect(_selected(tester, _soundOn), isTrue);
     expect(_selected(tester, _motionReduced), isTrue);
-    expect(
-      _selected(
-        tester,
-        'Apenas Visual. Mudanças visíveis e calmas, sem áudio.',
-      ),
-      isTrue,
-    );
-    expect(
-      _selected(
-        tester,
-        'Tons Suaves (Padrão Calmo). Fundos suaves e sem clarões.',
-      ),
-      isTrue,
-    );
-    expect(_selected(tester, 'Normal. Tamanho padrão de leitura.'), isTrue);
-    expect(
-      _semantics(tester, _saveLabel).properties.button,
-      isTrue,
-    );
-    expect(
-      _semantics(tester, _laterLabel).properties.button,
-      isTrue,
-    );
+    expect(_selected(tester, 'Feedback: Só visual'), isTrue);
+    expect(_selected(tester, 'Contraste: Suave'), isTrue);
+    expect(_selected(tester, 'Tamanho do texto: Normal'), isTrue);
+    expect(_semantics(tester, _saveLabel).properties.button, isTrue);
+    expect(_semantics(tester, _laterLabel).properties.button, isTrue);
     expect(find.textContaining('diagnóstico'), findsNothing);
     expect(find.textContaining('clínico'), findsNothing);
-    expect(find.textContaining('aplicada e salva automaticamente'), findsOneWidget);
+    expect(
+      find.textContaining('aplicadas e salvas a cada escolha'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Seleção aplica e persiste a preferência imediatamente',
-      (tester) async {
+  testWidgets('Seleção aplica e persiste a preferência imediatamente', (
+    tester,
+  ) async {
     final repository = _FakeSensoryPreferencesRepository();
     final viewModel = _makeViewModel(repository: repository);
     await _pumpScreen(tester, viewModel);
@@ -98,12 +80,11 @@ void main() {
     expect(_selected(tester, _textVeryLarge), isTrue);
   });
 
-  testWidgets('Aplicaçãomostra estado de carregamento sem duplicar texto',
-      (tester) async {
+  testWidgets('Aplicação mostra estado de carregamento sem duplicar texto', (
+    tester,
+  ) async {
     final completer = Completer<void>();
-    final repository = _FakeSensoryPreferencesRepository(
-      completer: completer,
-    );
+    final repository = _FakeSensoryPreferencesRepository(completer: completer);
     final viewModel = _makeViewModel(repository: repository);
     await _pumpScreen(tester, viewModel);
 
@@ -115,18 +96,9 @@ void main() {
       tester.widget<Semantics>(_liveRegion(tester)).properties.label,
       'Aplicando preferência...',
     );
-    expect(
-      _semantics(tester, _contrastHigh).properties.enabled,
-      isFalse,
-    );
-    expect(
-      _semantics(tester, _saveLabel).properties.enabled,
-      isFalse,
-    );
-    expect(
-      _semantics(tester, _laterLabel).properties.enabled,
-      isFalse,
-    );
+    expect(_semantics(tester, _contrastHigh).properties.enabled, isFalse);
+    expect(_semantics(tester, _saveLabel).properties.enabled, isFalse);
+    expect(_semantics(tester, _laterLabel).properties.enabled, isFalse);
 
     completer.complete();
     await pending;
@@ -140,8 +112,9 @@ void main() {
     expect(_semantics(tester, _saveLabel).properties.enabled, isTrue);
   });
 
-  testWidgets('Falha de persistência é humana, aplicada e anunciada',
-      (tester) async {
+  testWidgets('Falha de persistência é humana, aplicada e anunciada', (
+    tester,
+  ) async {
     final repository = _FakeSensoryPreferencesRepository(shouldFail: true);
     final viewModel = _makeViewModel(repository: repository);
     await _pumpScreen(tester, viewModel);
@@ -152,7 +125,9 @@ void main() {
     const message =
         'A preferência foi aplicada, mas não pôde ser salva. Tente novamente em instantes.';
     expect(viewModel.preferences.contrastMode, ContrastMode.high);
-    expect(find.text(message), findsOneWidget);
+    expect(find.text('Ajuste aplicado, mas não salvo'), findsOneWidget);
+    expect(_semantics(tester, _saveLabel).properties.enabled, isFalse);
+    expect(_semantics(tester, _laterLabel).properties.enabled, isTrue);
     expect(
       tester.widget<Semantics>(_liveRegion(tester)).properties.label,
       message,
@@ -160,8 +135,78 @@ void main() {
     expect(find.textContaining('Exception'), findsNothing);
   });
 
-  testWidgets('Origem responsável volta para a Home do responsável',
-      (tester) async {
+  testWidgets(
+    'Tentativa de salvar novamente preserva a escolha e libera a ação',
+    (tester) async {
+      final repository = _FakeSensoryPreferencesRepository(shouldFail: true);
+      final viewModel = _makeViewModel(repository: repository);
+      await _pumpScreen(tester, viewModel);
+
+      await _tapSemantic(tester, _soundOff);
+      expect(viewModel.preferences.soundMode, SoundMode.silent);
+      expect(_selected(tester, _soundOff), isTrue);
+      expect(repository.preferences, isNull);
+      expect(_semantics(tester, _saveLabel).properties.enabled, isFalse);
+
+      repository.shouldFail = false;
+      await _tapSemantic(tester, 'Tentar salvar de novo');
+
+      expect(repository.preferences?.soundMode, SoundMode.silent);
+      expect(find.text('Ajuste aplicado, mas não salvo'), findsNothing);
+      expect(_semantics(tester, _saveLabel).properties.enabled, isTrue);
+    },
+  );
+
+  testWidgets('Falha não impede adiar no onboarding', (tester) async {
+    final repository = _FakeSensoryPreferencesRepository(shouldFail: true);
+    await _pumpScreen(tester, _makeViewModel(repository: repository));
+
+    await _tapSemantic(tester, _soundOff);
+    await _tapSemantic(tester, _laterLabel);
+
+    expect(find.text('Início'), findsOneWidget);
+    expect(repository.preferences, isNull);
+  });
+
+  testWidgets('Edição do Perfil mantém Concluir acessível e volta à origem', (
+    tester,
+  ) async {
+    final viewModel = _makeViewModel();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: Text('Origem do perfil')),
+        routes: {
+          '/preferencias-sensoriais': (_) =>
+              SensoryPreferencesScreen(viewModel: viewModel),
+        },
+      ),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(
+          '/preferencias-sensoriais',
+          arguments: ChildProfileSetupOrigin.profile,
+        );
+    await tester.pumpAndSettle();
+
+    final finish = find.text('Concluir');
+    final y = tester.getCenter(finish).dy;
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(finish).dy, y);
+    expect(find.bySemanticsLabel(_laterLabel), findsNothing);
+    await _tapSemantic(tester, 'Concluir');
+
+    expect(find.text('Origem do perfil'), findsOneWidget);
+  });
+
+  testWidgets('Origem responsável volta para a Home do responsável', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
@@ -217,11 +262,7 @@ void main() {
     testWidgets('Mantém rótulos legíveis com texto ${scale}x', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _pumpScreenAtSize(
-        tester,
-        _makeViewModel(),
-        const Size(360, 640),
-      );
+      await _pumpScreenAtSize(tester, _makeViewModel(), const Size(360, 640));
 
       await tester.ensureVisible(find.text('Muito grande'));
       await tester.pumpAndSettle();
@@ -248,13 +289,19 @@ void main() {
             tester.view.physicalSize.width / tester.view.devicePixelRatio / 2;
         final headlineRect = tester.getRect(find.text(_headline));
         final contentRect = tester.getRect(
-          find.ancestor(
-            of: find.text(_headline),
-            matching: find.byType(ConstrainedBox),
-          ).first,
+          find
+              .ancestor(
+                of: find.text(_headline),
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is ConstrainedBox &&
+                      widget.constraints.maxWidth == 480,
+                ),
+              )
+              .first,
         );
 
-        expect(headlineRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(headlineRect.left, greaterThan(contentRect.left));
         expect(contentRect.center.dx, closeTo(viewportCenterX, 1));
         expect(contentRect.width, lessThanOrEqualTo(480));
         expect(tester.takeException(), isNull);
@@ -263,11 +310,7 @@ void main() {
   }
 
   testWidgets('Permanece rolável quando o conteúdo não cabe', (tester) async {
-    await _pumpScreenAtSize(
-      tester,
-      _makeViewModel(),
-      const Size(360, 360),
-    );
+    await _pumpScreenAtSize(tester, _makeViewModel(), const Size(360, 360));
 
     await tester.ensureVisible(find.text(_laterLabel));
     await tester.pumpAndSettle();
@@ -341,13 +384,10 @@ Future<void> _pumpScreen(
 
 class _FakeSensoryPreferencesRepository
     implements SensoryPreferencesRepository {
-  _FakeSensoryPreferencesRepository({
-    this.completer,
-    this.shouldFail = false,
-  });
+  _FakeSensoryPreferencesRepository({this.completer, this.shouldFail = false});
 
   final Completer<void>? completer;
-  final bool shouldFail;
+  bool shouldFail;
   SensoryPreferences? preferences;
 
   @override

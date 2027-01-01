@@ -21,8 +21,8 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     expect(find.text('Hoje · Sexta-feira'), findsOneWidget);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
-    expect(find.text('0 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
+    expect(find.text('0 de 3 etapas concluídas'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('Etapas do dia'), findsOneWidget);
     for (final title in <String>[
@@ -61,8 +61,10 @@ void main() {
     expect(toComplete, findsOneWidget);
     await _tap(tester, toComplete);
 
-    expect(find.text('1 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.text('1 de 3 etapas concluídas'), findsOneWidget);
     expect(find.text('33%'), findsOneWidget);
+    expect(find.text('A seguir: Escovar os dentes'), findsOneWidget);
+    expect(find.text('Concluída'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Acordar. Concluída. Toque para desmarcar.'),
       findsOneWidget,
@@ -78,7 +80,7 @@ void main() {
       find.bySemanticsLabel('Acordar. Concluída. Toque para desmarcar.'),
     );
 
-    expect(find.text('0 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.text('0 de 3 etapas concluídas'), findsOneWidget);
     expect(
       (await repository.load()).dayProgress.completedIds,
       isEmpty,
@@ -114,9 +116,9 @@ void main() {
       editorRoute: true,
     );
 
-    expect(find.text('Crie uma rotina para organizar seu dia.'), findsOneWidget);
+    expect(find.text('Vamos montar sua rotina?'), findsOneWidget);
     expect(
-      find.text('Você pode acrescentar etapas no seu próprio ritmo.'),
+      find.text('Organize seu dia em etapas simples, no seu ritmo.'),
       findsOneWidget,
     );
 
@@ -144,7 +146,7 @@ void main() {
     repository.shouldFail = false;
     await _tap(tester, find.text('Tentar novamente'));
 
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -174,13 +176,13 @@ void main() {
     final viewModel = await _makeViewModel(repository);
 
     await _pumpWithVisibility(tester, viewModel, active: false);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
 
     await const DefaultDataDeletionRepository().deleteChildData();
     await _pumpWithVisibility(tester, viewModel, active: true);
 
-    expect(find.text('Crie uma rotina para organizar seu dia.'), findsOneWidget);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsNothing);
+    expect(find.text('Vamos montar sua rotina?'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -190,7 +192,7 @@ void main() {
     final viewModel = await _makeViewModel(repository);
 
     await _pumpWithVisibility(tester, viewModel, active: false);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
 
     await repository.save(
       Routine(
@@ -217,7 +219,7 @@ void main() {
     );
     await _pumpWithVisibility(tester, viewModel, active: true);
 
-    expect(find.text('Tarde calma · no seu ritmo'), findsOneWidget);
+    expect(find.text('Tarde calma'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -228,12 +230,12 @@ void main() {
     final viewModel = await _makeViewModel(repository);
 
     await _pumpWithVisibility(tester, viewModel, active: false);
-    expect(find.text('0 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.text('0 de 3 etapas concluídas'), findsOneWidget);
 
     await repository.setStepCompleted('acordar', completed: true);
     await _pumpWithVisibility(tester, viewModel, active: true);
 
-    expect(find.text('1 de 3 etapas concluídas no seu ritmo'), findsOneWidget);
+    expect(find.text('1 de 3 etapas concluídas'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -264,11 +266,11 @@ void main() {
     final viewModel = await _makeViewModel(repository);
 
     await _pumpWithVisibility(tester, viewModel, active: false);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
 
     await _pumpWithVisibility(tester, viewModel, active: true);
 
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
     expect(find.text('Etapas do dia'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -280,11 +282,11 @@ void main() {
     final viewModel = await _makeViewModel(repository);
 
     await _pumpWithVisibility(tester, viewModel, active: false);
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
 
     await _pumpWithVisibility(tester, viewModel, active: true);
 
-    expect(find.text('Manhã tranquila · no seu ritmo'), findsOneWidget);
+    expect(find.text('Manhã tranquila'), findsOneWidget);
     expect(find.text('Não foi possível carregar agora'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);

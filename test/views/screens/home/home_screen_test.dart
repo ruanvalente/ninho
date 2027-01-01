@@ -9,6 +9,7 @@ import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/entities/activity.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/home_summary.dart';
+import 'package:ninho/models/repositories/activity_repository.dart';
 import 'package:ninho/models/repositories/child_profile_repository.dart';
 import 'package:ninho/models/repositories/home_repository.dart';
 import 'package:ninho/viewmodels/home_view_model.dart';
@@ -40,14 +41,12 @@ void main() {
     await _pumpScreen(tester, _makeViewModel(childName: 'Luna'));
     final semantics = tester.ensureSemantics();
 
-    expect(find.text('Bom dia, Luna 👋'), findsOneWidget);
-    expect(find.text('O que vamos fazer hoje?'), findsOneWidget);
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     expect(find.text('Minha rotina de hoje'), findsOneWidget);
     expect(find.text('3 de 5 etapas concluídas'), findsOneWidget);
-    expect(find.text('60%'), findsOneWidget);
-    expect(find.text('Próximo: Preparar mochila'), findsOneWidget);
     expect(find.text('Continue de onde parou'), findsNothing);
-    expect(find.text('Para você'), findsOneWidget);
+    expect(find.text('Categorias'), findsOneWidget);
     for (final label in <String>[
       'Atenção',
       'Memória',
@@ -88,11 +87,11 @@ void main() {
       ).properties.onTap,
       isNotNull,
     );
-    expect(find.byIcon(Icons.home), findsOneWidget);
-    expect(find.byIcon(Icons.grid_view_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.calendar_month_outlined), findsNWidgets(2));
-    expect(find.byIcon(Icons.trending_up_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_today_outlined), findsNWidgets(2));
+    expect(find.byIcon(Icons.trending_up_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
 
     expect(find.textContaining('diagnóstico'), findsNothing);
     expect(find.textContaining('clínico'), findsNothing);
@@ -101,10 +100,65 @@ void main() {
     semantics.dispose();
   });
 
+  for (final highContrast in [false, true]) {
+    testWidgets('Cards da Home usam borda somente em alto contraste: $highContrast',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.forContrast(enabled: highContrast),
+          initialRoute: '/home',
+          routes: _routes(_makeViewModel(
+            homeRepository: _FakeHomeRepository(
+              summary: const HomeSummary(achievement: HomeAchievement(
+                title: 'Você completou 2 atividades hoje!',
+                message: 'Cada passo conta.',
+              )),
+            ),
+          )),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(highContrast: highContrast),
+            child: child!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final title in [
+        'Sua rotina',
+        'Você completou 2 atividades hoje!',
+        'Pausa para respirar',
+      ]) {
+        final card = find.ancestor(of: find.text(title), matching: find.byType(Card));
+        final shape = CardTheme.of(tester.element(card)).shape as RoundedRectangleBorder;
+        expect(shape.side.style, highContrast ? BorderStyle.solid : BorderStyle.none);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Saudação é atualizada quando o app é retomado', (tester) async {
+    var now = DateTime(2026, 12, 7, 11, 59);
+    await _pumpScreen(
+      tester,
+      _makeViewModel(childName: 'Luna Costa', clock: () => now),
+    );
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    now = DateTime(2026, 12, 7, 12);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Olá, Luna!'), findsOneWidget);
+    expect(find.text('Boa tarde!'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsNothing);
+  });
+
   testWidgets('Botões e cards levam às telas seguintes', (tester) async {
     await _pumpScreen(tester, _makeViewModel(childName: 'Luna'));
 
-    await _tapText(tester, 'Ver minha rotina');
+    await _tapText(tester, 'Minha rotina de hoje');
     expect(find.text('Destino: Rotina'), findsOneWidget);
 
     await _restartHome(tester);
@@ -117,6 +171,27 @@ void main() {
     await _restartHome(tester);
     await _tapNav(tester, 'Perfil');
     expect(find.text('Destino: Perfil'), findsOneWidget);
+  });
+
+  testWidgets('Busca do início abre o catálogo e cards abrem o detalhe',
+      (tester) async {
+    await _pumpScreen(
+      tester,
+      _makeViewModel(
+        childName: 'Luna',
+        homeRepository: _FakeHomeRepository(
+          summary: HomeSummary(activities: demoActivities.take(2).toList()),
+        ),
+      ),
+    );
+
+    expect(find.text('Para você'), findsOneWidget);
+    expect(find.text('Encontre os Pares'), findsOneWidget);
+    await _tapText(tester, 'Buscar atividades');
+    expect(find.text('Destino: Atividades'), findsOneWidget);
+    await _tapText(tester, 'Voltar');
+    await _tapText(tester, 'Encontre os Pares');
+    expect(find.text('Detalhe: pares'), findsOneWidget);
   });
 
   testWidgets('Rotina ausente mostra empty com CTA para criar rotina',
@@ -138,7 +213,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Minha rotina de hoje'), findsNothing);
-    expect(find.text('Para você'), findsOneWidget);
+    expect(find.text('Categorias'), findsOneWidget);
     expect(find.text('Pequenas conquistas de hoje'), findsOneWidget);
     expect(find.text('Suas conquistas aparecerão aqui.'), findsOneWidget);
 
@@ -164,7 +239,6 @@ void main() {
 
     expect(find.text('Minha rotina de hoje'), findsOneWidget);
     expect(find.text('0 de 2 etapas concluídas'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
     expect(find.text('Pequenas conquistas de hoje'), findsOneWidget);
     expect(find.text('Suas conquistas aparecerão aqui.'), findsOneWidget);
     expect(find.text('Criar rotina'), findsNothing);
@@ -377,7 +451,7 @@ void main() {
 
     expect(find.text('Sua rotina'), findsOneWidget);
     expect(find.text('Pequenas conquistas de hoje'), findsOneWidget);
-    expect(find.text('Para você'), findsNothing);
+    expect(find.text('Categorias'), findsNothing);
     expect(find.text('Pausa para respirar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -409,25 +483,19 @@ void main() {
     );
   }
 
-  testWidgets('Categorias mantêm largura legível em viewport intermediária',
-      (tester) async {
+  testWidgets('Categoria tem alvo de toque e rolagem horizontal', (
+    tester,
+  ) async {
     await _pumpScreen(
       tester,
       _makeViewModel(childName: 'Luna'),
-      size: const Size(500, 1000),
+      size: const Size(320, 720),
     );
-
-    final sizedBox = tester.widget<SizedBox>(
-      find
-          .ancestor(
-            of: find.text('Memória'),
-            matching: find.byType(SizedBox),
-          )
-          .first,
-    );
-
-    expect(sizedBox.width, greaterThanOrEqualTo(132));
-    expect(sizedBox.width, lessThan(300));
+    final category = find.bySemanticsLabel('Memória. Abrir atividades');
+    expect(tester.getSize(category).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(category).height, greaterThanOrEqualTo(48));
+    await _tapSemantics(tester, 'Memória. Abrir atividades');
+    expect(find.text('Destino: Atividades'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -438,17 +506,26 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.4)),
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          initialRoute: '/home',
-          routes: _routes(_makeViewModel(childName: 'Luna')),
+      MaterialApp(
+        theme: AppTheme.light(),
+        initialRoute: '/home',
+        routes: _routes(_makeViewModel(childName: 'Valentina Maria')),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.4),
+          ),
+          child: child!,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    final welcome = find.text('Olá, Valentina!');
+    final greeting = find.text('Bom dia!');
+    expect(welcome, findsOneWidget);
+    expect(greeting, findsOneWidget);
+    expect(tester.getTopLeft(greeting).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(welcome).dy));
     for (final label in <String>['Atividades', 'Progresso']) {
       expect(
         find.descendant(
@@ -544,9 +621,11 @@ Semantics _semantics(WidgetTester tester, String label) {
 HomeViewModel _makeViewModel({
   String? childName,
   HomeRepository? homeRepository,
+  DateTime Function()? clock,
 }) {
   final now = DateTime(2026, 11, 24);
   return HomeViewModel(
+    now: clock ?? () => DateTime(2026, 12, 7, 9),
     homeRepository: homeRepository ?? _FakeHomeRepository(),
     childProfileRepository: _FakeChildProfileRepository(
       childName == null
@@ -558,14 +637,12 @@ HomeViewModel _makeViewModel({
               updatedAt: now,
             ),
     ),
-    now: () => DateTime(2026, 11, 25, 9),
   );
 }
 
 Map<String, WidgetBuilder> _routes(HomeViewModel viewModel) {
   final routes = <String, WidgetBuilder>{
     for (final destination in <String>[
-      'Atividade',
       'Atividades',
       'Rotina',
       'Progresso',
@@ -574,6 +651,9 @@ Map<String, WidgetBuilder> _routes(HomeViewModel viewModel) {
       '/${destination.toLowerCase()}': (_) => Scaffold(
             body: Text('Destino: $destination'),
           ),
+    '/atividade': (context) => Scaffold(
+      body: Text('Detalhe: ${ModalRoute.of(context)?.settings.arguments}'),
+    ),
     '/criar-rotina': (_) => Scaffold(
           body: Builder(
             builder: (context) => Column(

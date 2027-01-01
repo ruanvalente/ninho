@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ninho/core/utils/home_greeting.dart';
 import 'package:ninho/app/app.dart';
 import 'package:ninho/models/entities/child_profile.dart';
 import 'package:ninho/models/entities/guardian_home_summary.dart';
@@ -52,14 +53,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, 1);
-    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('Trocar perfil abre o placeholder de seleção no app',
+  testWidgets('Ver perfil abre o cadastro existente e retorna à Home adulta',
       (tester) async {
     final preferencesViewModel = SensoryPreferencesViewModel(
       repository: _FakeSensoryPreferencesRepository(),
@@ -72,7 +73,12 @@ void main() {
         startupRepository: _PendingStartupRepository(),
         authRepository: LocalAuthRepository(),
         onboardingRepository: _FakeOnboardingRepository(),
-        childProfileRepository: _FakeChildProfileRepository(),
+        childProfileRepository: _FakeChildProfileRepository(ChildProfile(
+          id: 'luna',
+          name: 'Luna',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        )),
         sensoryPreferencesViewModel: preferencesViewModel,
         guardianHomeRepository: _FakeGuardianHomeRepository(
           const GuardianHomeSummary(
@@ -105,10 +111,19 @@ void main() {
     navigator.pushNamed('/home-responsavel');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Trocar'));
+    final profileAction = find.text('Ver perfil');
+    await tester.ensureVisible(profileAction);
+    await tester.tap(profileAction);
     await tester.pumpAndSettle();
 
-    expect(find.text('Seleção de perfil'), findsOneWidget);
+    expect(find.text('Perfil da criança'), findsOneWidget);
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Completar perfil'), findsNothing);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Ver perfil'), findsOneWidget);
+    expect(find.text(homeGreeting(DateTime.now())), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 2));
@@ -153,8 +168,12 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeChildProfileRepository implements ChildProfileRepository {
+  _FakeChildProfileRepository([this.profile]);
+
+  final ChildProfile? profile;
+
   @override
-  Future<ChildProfile?> getProfile() async => null;
+  Future<ChildProfile?> getProfile() async => profile;
 
   @override
   Future<void> saveProfile(ChildProfile profile) async {}

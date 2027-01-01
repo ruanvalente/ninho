@@ -7,8 +7,78 @@ import 'package:ninho/app/theme/app_theme.dart';
 import 'package:ninho/models/repositories/auth_repository.dart';
 import 'package:ninho/viewmodels/login_view_model.dart';
 import 'package:ninho/views/screens/login/login_screen.dart';
+import 'package:ninho/views/widgets/entry_illustration_panel.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      'Centraliza só o título Entrar e preserva Voltar em ${platform.name}',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light().copyWith(platform: platform),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: child!,
+            ),
+            routes: {
+              '/': (_) => const Scaffold(body: Text('Tela anterior')),
+              '/login': (_) => LoginScreen(
+                viewModel: LoginViewModel(authRepository: FakeAuthRepository()),
+              ),
+            },
+          ),
+        );
+        tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/login');
+        await tester.pumpAndSettle();
+
+        final appBar = find.byType(AppBar);
+        final title = find.descendant(of: appBar, matching: find.text('Entrar'));
+        final back = find.descendant(of: appBar, matching: find.byType(BackButton));
+        final submit = find.widgetWithText(FilledButton, 'Entrar');
+        final submitLabel =
+            find.descendant(of: submit, matching: find.text('Entrar'));
+
+        void expectAlignedLabels() {
+          expect(
+            tester.getCenter(title).dx,
+            closeTo(tester.getCenter(appBar).dx, 1),
+          );
+          expect(
+            tester.getCenter(submitLabel).dx,
+            closeTo(tester.getCenter(submit).dx, 1),
+          );
+          expect(tester.takeException(), isNull);
+        }
+
+        expectAlignedLabels();
+        expect(tester.getRect(title).overlaps(tester.getRect(back)), isFalse);
+
+        tester.view.physicalSize = const Size(414, 896);
+        await tester.pumpAndSettle();
+        expectAlignedLabels();
+
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(find.text('Tela anterior'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(320, 640);
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushReplacementNamed('/login');
+        await tester.pumpAndSettle();
+
+        expect(back, findsNothing);
+        expectAlignedLabels();
+      },
+    );
+  }
+
   testWidgets('Login expõe campos acessíveis e ação desabilitada', (tester) async {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
     await _pumpLogin(tester, viewModel);
@@ -176,6 +246,31 @@ void main() {
     expect(repository.calls, 1);
   });
 
+  for (final highContrast in [false, true]) {
+    testWidgets(
+      'Google mantém fundo branco e G colorido (alto contraste: $highContrast)',
+      (tester) async {
+        await _pumpLogin(
+          tester,
+          LoginViewModel(authRepository: FakeAuthRepository()),
+          theme: AppTheme.forContrast(enabled: highContrast),
+        );
+
+        final button = find.widgetWithText(OutlinedButton, 'Entrar com Google');
+        final style = tester.widget<OutlinedButton>(button).themeStyleOf(
+          tester.element(button),
+        )!;
+        expect(style.backgroundColor!.resolve({}), Colors.white);
+        final logo = tester.widget<Image>(
+          find.descendant(of: button, matching: find.byType(Image)),
+        );
+        expect((logo.image as AssetImage).assetName, endsWith('/google-g.png'));
+        expect(logo.excludeFromSemantics, isTrue);
+        expect(find.bySemanticsLabel('Entrar com Google'), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('Entrar com Google mostra mensagem acolhedora ao cancelar',
       (tester) async {
     final viewModel = LoginViewModel(
@@ -207,7 +302,9 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
+    final signup = find.widgetWithText(TextButton, 'Criar conta');
+    await tester.ensureVisible(signup);
+    await tester.tap(signup);
     await tester.pumpAndSettle();
     expect(find.text('Cadastro'), findsOneWidget);
   });
@@ -231,26 +328,46 @@ void main() {
         final lastActionRect = tester.getRect(
           find.widgetWithText(TextButton, 'Criar conta'),
         );
-        final safeAreaRect = tester.getRect(
-          find.ancestor(
-            of: find.text('Que bom ter você de volta.'),
-            matching: find.byType(SafeArea),
-          ),
-        );
-        final formRect = Rect.fromLTWH(
-          headlineRect.left,
-          headlineRect.top,
-          headlineRect.width,
-          lastActionRect.bottom - headlineRect.top,
-        );
+        final hero = tester.getRect(find.byType(EntryIllustrationPanel));
 
-        expect(formRect.center.dx, closeTo(viewportCenterX, 1));
-        expect(formRect.center.dy, closeTo(safeAreaRect.center.dy, 1));
-        expect(formRect.width, lessThanOrEqualTo(480));
+        expect(headlineRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(lastActionRect.center.dx, closeTo(viewportCenterX, 1));
+        expect(headlineRect.top, greaterThan(hero.bottom));
+        expect(headlineRect.width, lessThanOrEqualTo(480));
         expect(tester.takeException(), isNull);
       },
     );
   }
+
+
+  testWidgets('Login separa as ações em tela estreita com texto ampliado', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpLoginAtSize(
+      tester,
+      LoginViewModel(authRepository: FakeAuthRepository()),
+      const Size(320, 640),
+    );
+
+    final actions = [
+      find.widgetWithText(TextButton, 'Esqueci minha senha'),
+      find.widgetWithText(FilledButton, 'Entrar'),
+      find.widgetWithText(OutlinedButton, 'Entrar com Google'),
+      find.widgetWithText(TextButton, 'Criar conta'),
+    ];
+    for (var i = 1; i < actions.length; i++) {
+      expect(
+        tester.getTopLeft(actions[i]).dy - tester.getBottomLeft(actions[i - 1]).dy,
+        greaterThanOrEqualTo(12),
+      );
+    }
+    await tester.ensureVisible(actions.last);
+    await tester.pumpAndSettle();
+    expect(actions.last.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Login permanece rolável quando o conteúdo não cabe', (tester) async {
     final viewModel = LoginViewModel(authRepository: FakeAuthRepository());
@@ -285,10 +402,14 @@ Future<void> _pumpLoginAtSize(
   await _pumpLogin(tester, viewModel);
 }
 
-Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
+Future<void> _pumpLogin(
+  WidgetTester tester,
+  LoginViewModel viewModel, {
+  ThemeData? theme,
+}) {
   return tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       initialRoute: '/login',
       routes: {
         '/login': (_) => LoginScreen(viewModel: viewModel),
@@ -300,7 +421,7 @@ Future<void> _pumpLogin(WidgetTester tester, LoginViewModel viewModel) {
   );
 }
 
-class FakeAuthRepository implements AuthRepository {
+class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({
     this.outcome = AuthOutcome.signedIn,
     this.googleOutcome = AuthOutcome.signedIn,
@@ -323,6 +444,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     return SignUpOutcome.created;
   }
@@ -344,7 +466,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
-class PendingAuthRepository implements AuthRepository {
+class PendingAuthRepository extends AuthRepository {
   const PendingAuthRepository(this.completer);
 
   final Completer<AuthOutcome> completer;
@@ -359,6 +481,7 @@ class PendingAuthRepository implements AuthRepository {
   Future<SignUpOutcome> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) async {
     return SignUpOutcome.created;
   }

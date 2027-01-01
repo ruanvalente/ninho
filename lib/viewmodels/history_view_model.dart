@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/date_labels.dart';
@@ -37,9 +39,15 @@ class HistoryDayGroup {
 /// local date, most recent first. Shows participation only — no clinical
 /// meaning is attached to a finished session.
 class HistoryViewModel extends ChangeNotifier {
-  HistoryViewModel({required this.repository});
+  HistoryViewModel({required this.repository}) {
+    final source = repository;
+    if (source is ObservableActivitySessionRepository) {
+      _changes = source.changes.listen((_) => unawaited(load()));
+    }
+  }
 
   final ActivitySessionRepository repository;
+  StreamSubscription<void>? _changes;
 
   HistoryStatus _status = HistoryStatus.idle;
   List<HistoryDayGroup> _groups = <HistoryDayGroup>[];
@@ -54,10 +62,12 @@ class HistoryViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_changes?.cancel());
     super.dispose();
   }
 
   Future<void> load() async {
+    if (_disposed) return;
     final generation = ++_loadGeneration;
     final hadContent = _groups.isNotEmpty;
     if (!hadContent) {
